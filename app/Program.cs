@@ -49,11 +49,11 @@ static class Program {
         check(kept.Contains("-0.2") && kept.Contains("3040"), "a track that is there already is never written over");
 
         link.Puppet = true; link.Lg = true; link.Move = "mag-insert"; link.Step = 12;
-        link.Command("take");
+        link.Command("take"); link.SayAndWait();
         var said = Json.Obj(Json.Parse(File.ReadAllText(Path.Combine(data, "evp.json"))));
         check(Json.Bool(said["puppet"]) && Json.Str(said["move"]) == "mag-insert" && Json.Num(said["step"], -1) == 12, "evp.json says puppet, the move and the step");
         check(Json.Str(said["cmd"]) == "take" && Json.Num(said["cmd_seq"], 0) == 1, "a command goes out with a new number");
-        link.Command("letgo");
+        link.Command("letgo"); link.SayAndWait();
         said = Json.Obj(Json.Parse(File.ReadAllText(Path.Combine(data, "evp.json"))));
         check(Json.Num(said["cmd_seq"], 0) == 2, "the next command has the next number");
 

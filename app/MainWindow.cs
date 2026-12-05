@@ -11,7 +11,7 @@ using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 class MainWindow : Form {
-    const int TICK_MS = 16, SAY_EVERY_TICKS = 25, READ_EVERY_TICKS = 12;   // the fly camera 60 times a second; the file twice; the state five times
+    const int TICK_MS = 16, READ_EVERY_TICKS = 12;   // the fly camera 60 times a second; the state five times (the "still here" file: Link.StartBeat)
     readonly Link link = new Link();
     readonly FlyCam cam = new FlyCam();
     readonly Timer timer = new Timer();
@@ -62,6 +62,7 @@ class MainWindow : Form {
         timer.Interval = TICK_MS;
         timer.Tick += (s, e) => Tick();
         timer.Start();
+        link.StartBeat();
         FormClosing += (s, e) => CloseDown();
     }
 
@@ -153,6 +154,8 @@ class MainWindow : Form {
         Refresh2();
     }
     int letGoAt = -1;
+    const int RETAKE_AFTER_READS = 3;      // about 0.6 s of "seated" while a move is on
+    int lostReads, retakes;
     void SetStep(int step) {
         link.Step = Math.Max(0, Math.Min(Link.STEPS, step));
         link.Say();
@@ -219,10 +222,13 @@ class MainWindow : Form {
             link.Say();
             Refresh2();
         }
-        if (ticks % SAY_EVERY_TICKS == 0) link.Say();           // "the app is still here"
         if (ticks % READ_EVERY_TICKS == 0) {
             if (link.GameFolder == null) link.Use(Link.FindVillage());
             state = link.Read();
+            // the move says "in the hand" but the mod has the magazine seated (it took the app for gone and let go): take it again
+            bool lost = link.Puppet && link.Move != "" && letGoAt < 0 && state.Alive && state.Puppet && state.Mag % 10 == 0;
+            lostReads = lost ? lostReads + 1 : 0;
+            if (lostReads >= RETAKE_AFTER_READS) { lostReads = 0; retakes++; link.Command("take"); }
             if (cam.Flying && !cam.Mapped && !leaving && state.Fly) cam.Map(state.CamW, state.HmdRoom);
             Refresh2();
         }
@@ -236,7 +242,8 @@ class MainWindow : Form {
         else if (!state.Alive) s = "Village is not in play with the mod (start the game; this window waits).";
         else if (state.Gun == 0) s = "In play, no gun in hand: take the LEMI out.";
         else s = "In play, gun " + state.Gun + (state.Gun == 3046 ? " (LEMI)" : " (step 1 knows the LEMI only)") + "   |   magazine: " + MAG[Math.Max(0, Math.Min(5, state.Mag % 10))] +
-                 "   |   puppet " + (state.Puppet ? "ON" : "off") + "   |   fly " + (state.Fly ? "ON" : "off");
+                 "   |   puppet " + (state.Puppet ? "ON" : "off") + "   |   fly " + (state.Fly ? "ON" : "off") +
+                 (retakes > 0 || link.WorstGapSec > 1.0 || link.Fails > 0 ? "   |   link: worst wait " + link.WorstGapSec.ToString("0.0") + " s, missed " + link.Fails + ", taken again " + retakes : "");
         if (status.Text != s) status.Text = s;
         status.ForeColor = state.Alive && state.Gun == 3046 ? Look.Good : Look.Warn;
         bool ready = state.Alive && state.Gun == 3046, moving = link.Puppet && link.Move != "";
@@ -260,14 +267,15 @@ class MainWindow : Form {
     // itself 2 s later)
     void CloseDown() {
         timer.Stop();
-        if (link.Move != "") link.Command("letgo");
+        link.StopBeat();
+        if (link.Move != "") { link.Command("letgo"); link.SayAndWait(); }
         if (cam.Flying) {
             cam.GoHome();
             for (int i = 0; i < 200 && !cam.AtHome; i++) { cam.Tick(); System.Threading.Thread.Sleep(10); }
         }
         System.Threading.Thread.Sleep(150);
         link.Puppet = false; link.Fly = false; link.Lg = false; link.Move = ""; link.Cmd = "";
-        link.Say();
+        link.SayAndWait();
     }
 
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData) {

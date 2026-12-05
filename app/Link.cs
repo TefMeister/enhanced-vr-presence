@@ -74,15 +74,49 @@ class Link {
         return false;
     }
 
-    public void Say() {
-        if (DataDir == null || !Directory.Exists(DataDir)) return;
-        var d = new Dictionary<string, object> {
-            {"puppet", Puppet}, {"fly", Fly}, {"lg", Lg}, {"move", Move}, {"step", (double)Step}, {"cmd", Cmd}, {"cmd_seq", (double)CmdSeq},
-        };
-        Swap(Path.Combine(DataDir, "evp.json"), Json.Write(d));
+    // evp.json is written IN PLACE by THE BEAT (its own thread), never by the window's thread: every 30 ms when something
+    // changed, and every 400 ms regardless ("still here"). 2026-12-05 late, Tefa's first two tries: the file was swapped in
+    // whole from the window's thread at every slider step; the swaps failed or stalled under the drag, the mod took the app
+    // for gone (over 2 s without a rewrite) and seated the magazine, and the slider stuttered. The mod reads a half-written
+    // file as "not yet" and looks again 50 ms later, so no swap is needed.
+    readonly object sayLock = new object();
+    DateTime lastSay = DateTime.MinValue;
+    volatile bool dirty;
+    public double WorstGapSec;          // the longest wait between two rewrites since the start
+    public int Fails;                   // rewrites that could not be done (the file was held by someone)
+    public void Say() { dirty = true; }
+    void SayNow() {
+        lock (sayLock) {
+            if (DataDir == null || !Directory.Exists(DataDir)) return;
+            dirty = false;
+            var d = new Dictionary<string, object> {
+                {"puppet", Puppet}, {"fly", Fly}, {"lg", Lg}, {"move", Move}, {"step", (double)Step}, {"cmd", Cmd}, {"cmd_seq", (double)CmdSeq},
+            };
+            byte[] bytes = new System.Text.UTF8Encoding(false).GetBytes(Json.Write(d));
+            bool ok = false;
+            for (int i = 0; i < 5 && !ok; i++) {
+                try {
+                    using (var f = new FileStream(Path.Combine(DataDir, "evp.json"), FileMode.Create, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete))
+                        f.Write(bytes, 0, bytes.Length);
+                    ok = true;
+                } catch (IOException) { Thread.Sleep(2); } catch (UnauthorizedAccessException) { Thread.Sleep(2); }
+            }
+            if (!ok) { Fails++; dirty = true; return; }
+            var now = DateTime.UtcNow;
+            if (lastSay != DateTime.MinValue) WorstGapSec = Math.Max(WorstGapSec, (now - lastSay).TotalSeconds);
+            lastSay = now;
+        }
     }
+    public void SayAndWait() { SayNow(); }          // closing down: the last word must be out before the window goes
+    public const int BEAT_MS = 30, STILL_HERE_MS = 400;
+    Timer beat;
+    public void StartBeat() {
+        if (beat != null) return;
+        beat = new Timer(o => { try { if (dirty || (DateTime.UtcNow - lastSay).TotalMilliseconds >= STILL_HERE_MS) SayNow(); } catch (Exception) { } }, null, 0, BEAT_MS);
+    }
+    public void StopBeat() { if (beat != null) { var done = new ManualResetEvent(false); beat.Dispose(done); done.WaitOne(1000); beat = null; } }
 
-    public void Command(string cmd) { Cmd = cmd; CmdSeq++; Say(); }
+    public void Command(string cmd) { lock (sayLock) { Cmd = cmd; CmdSeq++; } Say(); }
 
     static double[] Seven(object v) {
         var a = Json.Arr(v);
