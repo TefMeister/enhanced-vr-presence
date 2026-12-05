@@ -23,6 +23,7 @@ class MainWindow : Form {
     SkinCheckBox puppetBox, flyBox;
     SkinButton moveButton, firstButton, lastButton, backButton, onButton, letGoButton;
     SkinButton lookGun, lookHand, orbitLeft, orbitRight, homeButton, arrangeButton;
+    const double RIGHT_IS = -1;            // "right" on the buttons = the gun's own x going DOWN (Tefa, 2026-12-06: "plus has to go right, minus left")
     readonly SkinButton[] tuneButtons = new SkinButton[6];
     Label tuneLabel;
     readonly MouseFly mouse = new MouseFly();
@@ -68,6 +69,7 @@ class MainWindow : Form {
         link.StartBeat();
         mouse.Look = (dx, dy) => { if (cam.Flying && !leaving) cam.Look(dx, dy); };
         mouse.Wheel = n => { if (cam.Flying && !leaving) Zoom(n); };
+        mouse.Touched = TakeFront;
         FormClosing += (s, e) => CloseDown();
     }
 
@@ -112,9 +114,9 @@ class MainWindow : Form {
         Label("Mouse wheel or the arrow keys on the slider move one frame.", 14, 296, 600, 22, Look.Dim, moves).Font = new Font("Segoe UI", 8.5f);
         // tune the frame the slider stands on: only the first and the last frame are kept (the move is the straight line between)
         tuneLabel = Label("", 14, 324, 676, 22, Look.Ink, moves); tuneLabel.Font = new Font("Segoe UI", 9f);
-        string[] names = { "side −", "side +", "down", "up", "back", "front" };
+        string[] names = { "◀ left", "right ▶", "down", "up", "back", "front" };
         for (int i = 0; i < 6; i++) {
-            int axis = i / 2; double sign = i % 2 == 0 ? -1 : 1;
+            int axis = i / 2; double sign = (i % 2 == 0 ? -1 : 1) * (axis == 0 ? RIGHT_IS : 1);
             tuneButtons[i] = Button(names[i], 14 + i * 96, 350, 90, 32, () => Nudge(axis, sign), moves);
         }
         Label("1 mm a click\nShift: 5 mm", 596, 350, 96, 34, Look.Dim, moves).Font = new Font("Segoe UI", 8.5f);
@@ -168,6 +170,9 @@ class MainWindow : Form {
         Refresh2();
     }
     int letGoAt = -1;
+    [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr hwnd);
+    // while flying the game must not be the window in front (it reads the mouse raw then): this window takes the front
+    void TakeFront() { if (GetForegroundWindow() != Handle) SetForegroundWindow(Handle); }
     void Zoom(int notches) { cam.Dolly(notches * (Down(Keys.ControlKey) ? FlyCam.WHEEL_FINE_M : FlyCam.WHEEL_M)); }
     // the frame under the slider, 1 mm (Shift: 5 mm) along one of the gun's axes; only frame 0 and the last are kept
     string TuneKey { get { return link.Step == 0 ? "start" : link.Step == Link.STEPS ? "end" : null; } }
@@ -239,6 +244,7 @@ class MainWindow : Form {
                 cam.Move(f, r, u, Down(Keys.ShiftKey), Down(Keys.ControlKey), TICK_MS / 1000.0);
             }
             cam.Tick();
+            if (!leaving && ticks % 6 == 0 && mouse.IsGame(GetForegroundWindow())) TakeFront();
             if (leaving && cam.AtHome) { leaving = false; cam.Stop(); link.Fly = false; link.Say(); Refresh2(); }
         }
         if (letGoAt >= 0 && ticks >= letGoAt) {
@@ -294,7 +300,7 @@ class MainWindow : Form {
             tuneShown = shown;
             var pt = key == null ? null : link.TrackPoint(key, 0, 0);
             tuneLabel.Text = key == null ? "TUNE: go to FIRST or LAST to move that frame (the move is the straight line between them)."
-                : "TUNE THE " + (key == "start" ? "FIRST" : "LAST") + " FRAME   " + (pt == null ? "" : "side " + (pt[0] * 1000).ToString("0") + "   up " + (pt[1] * 1000).ToString("0") + "   front " + (pt[2] * 1000).ToString("0") + "  mm from the seat");
+                : "TUNE THE " + (key == "start" ? "FIRST" : "LAST") + " FRAME   " + (pt == null ? "" : "right " + (pt[0] * 1000 * RIGHT_IS).ToString("0") + "   up " + (pt[1] * 1000).ToString("0") + "   front " + (pt[2] * 1000).ToString("0") + "  mm from the seat");
         }
     }
 
