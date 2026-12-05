@@ -1,15 +1,16 @@
-// Shell.cs -- Enhanced VR Presence, step 2a (2026-12-06): the window's three bands and the tab row.
+// Shell.cs -- Enhanced VR Presence, step 2a (2026-12-06): the window's bands and the tab row.
 //
 // Tefa, 2026-12-06 (his first try at the monitor): "the app does need all the window view apps baked into it ... there
 // is a little bit less than half the screen of room to make it wider, make enhanced vr presence buttons smaller and
 // placed more tightly, and then have all the apps selectable by a tab - all tabs going from left to right right under
-// the enhanced vr presence app in a row". Plan: visceral-re8-vr modding-notes/2026-12-06b-...-step-2-plan.md, D2.
+// the enhanced vr presence app in a row". Then, on the first wide version: "it can be compacted even more, there are
+// un-used spaces after the MOVES and (weapon name) tabs can go after that". Plan: visceral-re8-vr modding-notes/2026-12-06b, D2.
 //
-//   1. top band, always: the status line and the fly camera as one strip (the drag pad is gone: the mouse works on the
-//      game's own picture since 2026-12-06)
-//   2. the tab row, one row, left to right
-//   3. the middle: the open tab (only this part changes)
-//   4. bottom band, always: the timeline (the move, FIRST / LAST, the steps, the slider, LET GO)
+//   1. the status line
+//   2. the fly strip, with HELP & INFO and "Game left, app right" at its right end
+//   3. the open tab's name and the gun in hand, then the tab row on the same line
+//   4. the middle: the open tab (only this part changes)
+//   5. the timeline, always (the move, FIRST / LAST, the steps, LET GO, the slider)
 // Wider, never taller (the family rule). "Game left, app right" also sets the width to the room right of the game.
 using System;
 using System.Collections.Generic;
@@ -17,96 +18,125 @@ using System.Drawing;
 using System.Windows.Forms;
 
 partial class MainWindow {
-    const int CW = 1480, CH = 430;                       // the client area as designed (Tefa's screen: 3440 wide, the game 1936)
-    const int TOP_H = 70, TABS_Y = 74, TAB_H = 30, MID_Y = 108, TIMELINE_Y = 312;
+    const int CW = 1480, CH = 300;                       // the client area as designed (Tefa's screen: 3440 wide, the game 1936)
+    const int FLY_Y = 28, TABS_Y = 62, ROW_H = 28, MID_Y = 94, TIMELINE_Y = 200;
     static readonly string[] TABS = { "Moves", "Grip zones", "Hand poses", "Holsters", "Timings", "Collision" };
     static readonly string[] TAB_LATER = {
         null,
-        "Step 2c: the Grip Zones app's rows and sliders, on the same zones.json. Pick a zone and the puppet hand goes onto it, its sphere lit in the game.",
+        "Step 2c: the Grip Zones app's rows and sliders, on the same zones.json. Pick a zone and the held hand goes onto it, its sphere lit in the game.",
         "Step 2e: the Hand Poser's spots and fingers, on the same pose files.",
         "Step 4: the Holster Zones app's holsters, on the same files.",
         "Step 4: Animation & Timing's clips and timings, on the same files.",
         "Step 3: Player Collision: the shapes, the well, which shapes touch on which frame.",
     };
+    static readonly string[] TAB_HELP = {
+        "MOVES: hold a move's part in the left hand and step through it frame by frame; tune its first and last frame.",
+        "GRIP ZONES (step 2c, not built yet): where each hand takes hold of the gun.",
+        "HAND POSES (step 2e, not built yet): the fingers on each spot of the gun.",
+        "HOLSTERS (step 4, not built yet): where the guns and the pouches sit on the body.",
+        "TIMINGS (step 4, not built yet): the game's own clips, frozen and stepped.",
+        "COLLISION (step 3, not built yet): the shapes the hands and the magazine bump into.",
+    };
     readonly List<SkinButton> tabButtons = new List<SkinButton>();
     readonly List<SkinPanel> tabPages = new List<SkinPanel>();
+    SkinLabel tabTitle;
     int tabNow;
 
-    static Font Small() { return new Font("Segoe UI", 9f); }
-    static Font Tiny() { return new Font("Segoe UI", 8.5f); }
-
     void Build() {
+        Terminal();
         var root = new SkinPanel { Dock = DockStyle.Fill };
         Controls.Add(root);
 
-        // ---- 1. the top band: the status, then the fly strip ----
-        status = Label("", 12, 6, CW - 24, 22, Look.Dim, root);
-        status.Font = Small(); status.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-        flyBox = new SkinCheckBox { Text = "FLY", Location = new Point(12, 36), Size = new Size(70, 28), ForeColor = Look.Ink, BackColor = Color.Transparent };
-        flyBox.Font = new Font(Font, FontStyle.Bold);
+        // ---- 1. the status ----
+        status = Label("", 10, 5, CW - 20, 20, Term.Dim, root);
+        status.Font = Term.F(9.5f); status.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+        Say(status, "What the game says now: the gun in hand, where the magazine is, whether the left hand is held by a move, whether the camera flies.");
+
+        // ---- 2. the fly strip ----
+        flyBox = new SkinCheckBox { Text = "FLY", Location = new Point(10, FLY_Y + 2), Size = new Size(64, 24), ForeColor = Term.Ink, BackColor = Color.Transparent, Font = Term.Bold(10f) };
         flyBox.CheckedChanged += (s, e) => SetFly(flyBox.Checked);
         root.Controls.Add(flyBox);
-        lookGun = Button("Look at the gun", 86, 34, 126, 30, () => LookAt(true), root);
-        lookHand = Button("Look at the left hand", 218, 34, 156, 30, () => LookAt(false), root);
-        orbitLeft = Button("◀ round", 380, 34, 86, 30, () => cam.Orbit(-30), root);
-        orbitRight = Button("round ▶", 472, 34, 86, 30, () => cam.Orbit(30), root);
-        homeButton = Button("Back into the head", 564, 34, 140, 30, () => cam.GoHome(), root);
-        foreach (var b in new[] { lookGun, lookHand, orbitLeft, orbitRight, homeButton }) b.Font = Small();
-        flyHelp = Label("On the game: right button held = look, wheel = nearer / further.\nW A S D Q E fly (this window in front), Shift faster, Ctrl finest.",
-                        714, 32, CW - 714 - 190, 36, Look.Dim, root);
-        flyHelp.Font = Tiny(); flyHelp.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-        arrangeButton = Button("Game left, app right", CW - 12 - 166, 34, 166, 30, Arrange, root);
-        arrangeButton.Font = Small(); arrangeButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        Say(flyBox, "FLY: the camera leaves Ethan's head and flies on its own; Ethan and the hands stay where they are.\n\nOn the game's picture: right button held = look, wheel = nearer / further (Ctrl: finer).\nW A S D move, Q E down / up, Shift faster, Ctrl finest (this window in front).\n\nOff: the camera flies home first, then the switch goes off.");
+        lookGun = Small("Look at the gun", 78, FLY_Y, 128, () => LookAt(true), root, "The camera jumps to 20 cm from the gun and looks at it. \"round\" then circles it.");
+        lookHand = Small("Look at left hand", 210, FLY_Y, 138, () => LookAt(false), root, "The camera jumps to 20 cm from the left hand and looks at it. \"round\" then circles it.");
+        orbitLeft = Small("◀ round", 352, FLY_Y, 80, () => cam.Orbit(-30), root, "Circle the thing last looked at, a twelfth of the way round, to the left. The distance stays.");
+        orbitRight = Small("round ▶", 436, FLY_Y, 80, () => cam.Orbit(30), root, "Circle the thing last looked at, a twelfth of the way round, to the right. The distance stays.");
+        homeButton = Small("Back into the head", 520, FLY_Y, 150, () => cam.GoHome(), root, "Fly the camera back to where Ethan's head is. FLY stays on.");
+        helpButton = Small("HELP && INFO", CW - 10 - 170 - 6 - 116, FLY_Y, 116, ToggleHelp, root, "HELP & INFO: while on, whatever is under the mouse pointer says what it does, here, left of the pointer. Click again for off.");
+        helpButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        arrangeButton = Small("Game left, app right", CW - 10 - 170, FLY_Y, 170, Arrange, root, "The game's window to the left edge, this window right of it and as wide as the room there, the simulator's preview under it. Nothing is brought to the front.");
+        arrangeButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
 
-        // ---- 2. the tab row, and 3. the middle ----
-        var middle = new SkinPanel { Location = new Point(12, MID_Y), Size = new Size(CW - 24, TIMELINE_Y - MID_Y - 6) };
+        // ---- 3. the tab's name and the gun, then the tab row ----
+        tabTitle = Label("", 10, TABS_Y + 4, 250, 22, Term.Ink, root);
+        tabTitle.Font = Term.Bold(11f);
+        Say(tabTitle, "The open tab, and the gun in hand (read from the game).");
+        var middle = new SkinPanel { Location = new Point(10, MID_Y), Size = new Size(CW - 20, TIMELINE_Y - MID_Y - 4) };
         middle.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
         root.Controls.Add(middle);
         for (int i = 0; i < TABS.Length; i++) {
             int n = i;
-            var b = Button(TABS[i], 12 + i * 128, TABS_Y, 122, TAB_H, () => ShowTab(n), root);
-            b.Font = Small();
+            var b = Small(TABS[i], 266 + i * 116, TABS_Y, 110, () => ShowTab(n), root, TAB_HELP[i]);
             tabButtons.Add(b);
-            var page = new SkinPanel { Dock = DockStyle.Fill, Visible = false, Tint = Look.BoxTint };
+            var page = new SkinPanel { Dock = DockStyle.Fill, Visible = false, Tint = Term.BoxTint };
             middle.Controls.Add(page);
             tabPages.Add(page);
-            if (TAB_LATER[i] != null) {
-                Label(TABS[i].ToUpperInvariant(), 14, 10, 400, 24, Look.Ink, page).Font = new Font(Font, FontStyle.Bold);
-                Label("Not built yet. " + TAB_LATER[i], 14, 44, 900, 44, Look.Dim, page).Font = Small();
-            }
+            if (TAB_LATER[i] != null) Label("Not built yet. " + TAB_LATER[i], 10, 10, 1200, 22, Term.Dim, page).Font = Term.F(9.5f);
         }
         BuildMovesTab(tabPages[0]);
 
-        // ---- 4. the bottom band: the timeline ----
-        var timeline = new SkinPanel { Location = new Point(12, TIMELINE_Y), Size = new Size(CW - 24, CH - TIMELINE_Y - 8), Tint = Look.BoxTint };
+        // ---- 5. the timeline ----
+        var timeline = new SkinPanel { Location = new Point(10, TIMELINE_Y), Size = new Size(CW - 20, CH - TIMELINE_Y - 6), Tint = Term.BoxTint };
         timeline.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
         root.Controls.Add(timeline);
-        moveButton = Button("Magazine insert", 10, 8, 160, 34, StartMove, timeline);
-        letGoButton = Button("LET GO", 176, 8, 96, 34, LetGo, timeline);
-        firstButton = Button("FIRST", 290, 8, 76, 34, () => SetStep(0), timeline);
-        backButton = Button("◀ step back", 372, 8, 112, 34, () => SetStep(link.Step - 1), timeline);
-        onButton = Button("step on ▶", 490, 8, 112, 34, () => SetStep(link.Step + 1), timeline);
-        lastButton = Button("LAST", 608, 8, 76, 34, () => SetStep(Link.STEPS), timeline);
-        foreach (var b in new[] { moveButton, letGoButton, firstButton, backButton, onButton, lastButton }) b.Font = Small();
-        frameLabel = Label("frame 0 / 60", 696, 14, 120, 24, Look.Ink, timeline);
-        frameLabel.Font = Small();
-        Label("Mouse wheel or the arrow keys on the slider move one frame.", 826, 15, 500, 22, Look.Dim, timeline).Font = Tiny();
-        slider = new FancySlider { Location = new Point(10, 52), Size = new Size(CW - 24 - 20, 44), Minimum = 0, Maximum = Link.STEPS, SmallChange = 1, LargeChange = 5 };
+        moveButton = Small("Magazine insert", 8, 6, 150, StartMove, timeline, "MAGAZINE INSERT: the magazine leaves the gun into the left hand and the hand is put on the move's FIRST frame (the magazine at the mouth of the well). Then step through it.");
+        letGoButton = Small("LET GO", 162, 6, 84, LetGo, timeline, "LET GO: the magazine is seated with its own rounds and the left hand is the controller's again.");
+        firstButton = Small("FIRST", 262, 6, 70, () => SetStep(0), timeline, "FIRST: the move's first frame (the magazine at the mouth of the well). Its place can be tuned on the Moves tab.");
+        backButton = Small("◀ step back", 336, 6, 104, () => SetStep(link.Step - 1), timeline, "One frame back.");
+        onButton = Small("step on ▶", 444, 6, 104, () => SetStep(link.Step + 1), timeline, "One frame on.");
+        lastButton = Small("LAST", 552, 6, 70, () => SetStep(Link.STEPS), timeline, "LAST: the move's last frame (the magazine seated). Its place can be tuned on the Moves tab.");
+        frameLabel = Label("frame 0 / 60", 634, 11, 130, 20, Term.Ink, timeline);
+        frameLabel.Font = Term.F(10f);
+        Say(frameLabel, "The frame the move stands on, of 60 even steps.");
+        slider = new FancySlider { Location = new Point(8, 40), Size = new Size(CW - 20 - 16, 44), Minimum = 0, Maximum = Link.STEPS, SmallChange = 1, LargeChange = 5 };
         slider.LeftText = "AT THE MOUTH"; slider.RightText = "SEATED";
         slider.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
         slider.ValueChanged += (s, e) => { if (slider.Value != link.Step) SetStep(slider.Value); };
         timeline.Controls.Add(slider);
+        Say(slider, "THE SLIDER: drag through the move. The mouse wheel or the arrow keys on it move one frame.");
 
         ShowTab(0);
         Refresh2();
+    }
+
+    // the whole window in the terminal look
+    void Terminal() {
+        Term.Kit();
+        BackColor = Term.Back; ForeColor = Term.Ink;
+        Font = Term.F(10f);
+    }
+
+    SkinButton Small(string text, int x, int y, int w, Action click, Control parent, string help) {
+        var b = Button(text, x, y, w, ROW_H, click, parent);
+        b.Font = Term.F(9.5f);
+        Say(b, help);
+        return b;
     }
 
     void ShowTab(int n) {
         tabNow = n;
         for (int i = 0; i < tabPages.Count; i++) {
             tabPages[i].Visible = i == n;
-            tabButtons[i].BackColor = i == n ? Look.Lit : Look.ButtonBack;
-            tabButtons[i].ForeColor = TAB_LATER[i] == null ? Look.Ink : Look.Dim;
+            tabButtons[i].BackColor = i == n ? Term.Lit : Term.ButtonBack;
+            tabButtons[i].ForeColor = TAB_LATER[i] == null || i == n ? Term.Ink : Term.Dim;
         }
+        Title();
+    }
+
+    void Title() {
+        if (tabTitle == null) return;
+        string gun = !state.Alive ? "no game" : state.Gun == 0 ? "no gun" : state.Gun == 3046 ? "LEMI" : "gun " + state.Gun;
+        string t = TABS[tabNow].ToUpperInvariant() + "  ·  " + gun;
+        if (tabTitle.Text != t) tabTitle.Text = t;
     }
 }

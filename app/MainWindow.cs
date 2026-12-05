@@ -21,7 +21,7 @@ partial class MainWindow : Form {
     int ticks;
     bool leaving;                       // FLY is going off: the camera flies home first, then the switch goes off
 
-    SkinLabel status, frameLabel, flyHelp;
+    SkinLabel status, frameLabel;
     SkinCheckBox puppetBox, flyBox;
     SkinButton moveButton, firstButton, lastButton, backButton, onButton, letGoButton;
     SkinButton lookGun, lookHand, orbitLeft, orbitRight, homeButton, arrangeButton;
@@ -50,14 +50,12 @@ partial class MainWindow : Form {
     public MainWindow(string gameArg, bool quiet) {
         this.quiet = quiet;
         Text = "Enhanced VR Presence";
-        BackColor = Look.Back; ForeColor = Look.Ink;
-        Font = new Font("Segoe UI", 11f);
         ClientSize = new Size(CW, CH);
         StartPosition = FormStartPosition.Manual;
         var area = Screen.PrimaryScreen.WorkingArea;
         Location = new Point(area.Right - Width - 8, area.Top + 8);
         KeyPreview = true;
-        Backdrop.Init(this, System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "evp.ico"), Look.Back);
+        Backdrop.Init(this, System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "evp.ico"), Term.Back);
         link.Use(Link.LooksLikeVillage(gameArg) ? gameArg : Link.FindVillage());
         Build();
         link.EnsureTracks();
@@ -73,8 +71,8 @@ partial class MainWindow : Form {
     }
 
     SkinButton Button(string text, int x, int y, int w, int h, Action click, Control parent) {
-        var b = new SkinButton { Text = text, Location = new Point(x, y), Size = new Size(w, h), FlatStyle = FlatStyle.Flat, BackColor = Look.ButtonBack, ForeColor = Look.Ink };
-        b.FlatAppearance.BorderColor = Color.FromArgb(90, 96, 120);
+        var b = new SkinButton { Text = text, Location = new Point(x, y), Size = new Size(w, h), FlatStyle = FlatStyle.Flat, BackColor = Term.ButtonBack, ForeColor = Term.Ink };
+        b.FlatAppearance.BorderColor = Term.Edge;
         b.Click += (s, e) => click();
         parent.Controls.Add(b);
         return b;
@@ -196,6 +194,7 @@ partial class MainWindow : Form {
             link.Say();
             Refresh2();
         }
+        if (ticks % 12 == 3) HelpTick();
         if (ticks % READ_EVERY_TICKS == 0) {
             if (link.GameFolder == null) link.Use(Link.FindVillage());
             state = link.Read();
@@ -216,15 +215,16 @@ partial class MainWindow : Form {
         else if (!state.Alive) s = "Village is not in play with the mod (start the game; this window waits).";
         else if (state.Gun == 0) s = "In play, no gun in hand: take the LEMI out.";
         else s = "In play, gun " + state.Gun + (state.Gun == 3046 ? " (LEMI)" : " (step 1 knows the LEMI only)") + "   |   magazine: " + MAG[Math.Max(0, Math.Min(5, state.Mag % 10))] +
-                 "   |   puppet " + (state.Puppet ? "ON" : "off") + "   |   fly " + (state.Fly ? "ON" : "off") +
+                 "   |   hold " + (state.Puppet ? "ON" : "off") + "   |   fly " + (state.Fly ? "ON" : "off") +
                  (retakes > 0 || link.WorstGapSec > 1.0 || link.Fails > 0 ? "   |   link: worst wait " + link.WorstGapSec.ToString("0.0") + " s, missed " + link.Fails + ", taken again " + retakes : "");
         if (status.Text != s) status.Text = s;
-        status.ForeColor = state.Alive && state.Gun == 3046 ? Look.Good : Look.Warn;
+        Title();
+        status.ForeColor = state.Alive && state.Gun == 3046 ? Term.Good : Term.Warn;
         bool ready = state.Alive && state.Gun == 3046, moving = link.Puppet && link.Move != "";
         moveButton.Enabled = ready && !moving;
         letGoButton.Enabled = moving;
         firstButton.Enabled = backButton.Enabled = onButton.Enabled = lastButton.Enabled = slider.Enabled = moving;
-        moveButton.BackColor = moving ? Look.Lit : Look.ButtonBack;
+        moveButton.BackColor = moving ? Term.Lit : Term.ButtonBack;
         if (puppetBox.Checked != link.Puppet) puppetBox.Checked = link.Puppet;
         if (slider.Value != link.Step) slider.Value = link.Step;
         string f = "frame " + link.Step + " / " + Link.STEPS;
@@ -242,7 +242,7 @@ partial class MainWindow : Form {
         if (tuneLabel != null && shown != tuneShown) {
             tuneShown = shown;
             var pt = key == null ? null : link.TrackPoint(key, 0, 0);
-            tuneLabel.Text = key == null ? "TUNE: go to FIRST or LAST to move that frame (the move is the straight line between them)."
+            tuneLabel.Text = key == null ? "TUNE: go to FIRST or LAST to move that frame."
                 : "TUNE THE " + (key == "start" ? "FIRST" : "LAST") + " FRAME   " + (pt == null ? "" : "right " + (pt[0] * 1000 * RIGHT_IS).ToString("0") + "   up " + (pt[1] * 1000).ToString("0") + "   front " + (pt[2] * 1000).ToString("0") + "  mm from the seat");
         }
     }
@@ -251,6 +251,7 @@ partial class MainWindow : Form {
     // itself 2 s later)
     void CloseDown() {
         timer.Stop();
+        if (helpTip != null) helpTip.Close();
         mouse.Stop();
         link.StopBeat();
         if (link.Move != "") { link.Command("letgo"); link.SayAndWait(); }

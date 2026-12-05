@@ -1,27 +1,26 @@
 // TabMoves.cs -- Enhanced VR Presence, step 2a (2026-12-06): the Moves tab. The move's own buttons (the timeline) live in
-// the bottom band (Shell.cs); this tab holds what belongs to the move but not to the slider: PUPPET and tuning the frame
-// the slider stands on (Tefa, 2026-12-06: "i really need to be able to tune all the moving parts").
+// the bottom band (Shell.cs); this tab holds what belongs to the move but not to the slider: HOLD and tuning the frame the
+// slider stands on (Tefa, 2026-12-06: "i really need to be able to tune all the moving parts"; "PUPPET to be changed to
+// HOLD and no description of what it does": what everything does is in HELP & INFO).
 using System.Drawing;
 using System.Windows.Forms;
 
 partial class MainWindow {
     void BuildMovesTab(SkinPanel page) {
-        Label("MOVES  (LEMI)", 14, 10, 300, 24, Look.Ink, page).Font = new Font(Font, FontStyle.Bold);
-        puppetBox = new SkinCheckBox { Text = "PUPPET: the left hand is placed by the move", Location = new Point(14, 40), Size = new Size(380, 28), ForeColor = Look.Ink, BackColor = Color.Transparent };
-        puppetBox.Font = Small();
+        puppetBox = new SkinCheckBox { Text = "HOLD", Location = new Point(10, 8), Size = new Size(90, 24), ForeColor = Term.Ink, BackColor = Color.Transparent, Font = Term.Bold(10f) };
         puppetBox.CheckedChanged += (s, e) => SetPuppet(puppetBox.Checked);
         page.Controls.Add(puppetBox);
-        Label("\"Magazine insert\" (below) puts the magazine in the left hand at the mouth of the well. LET GO seats it and gives the hand back.",
-              400, 44, 900, 22, Look.Dim, page).Font = Tiny();
+        Say(puppetBox, "HOLD: the left hand is placed by the move instead of by the controller, so it stays exactly still while you look and tune.\nOff, or this window closed: the hand is the controller's again within 2 seconds.");
 
-        tuneLabel = Label("", 14, 84, 900, 22, Look.Ink, page);
-        tuneLabel.Font = Small();
+        tuneLabel = Label("", 10, 40, 1000, 20, Term.Ink, page);
+        tuneLabel.Font = Term.F(9.5f);
+        Say(tuneLabel, "Which frame the six buttons below move, and where it is now, in mm from where the magazine sits when seated.");
         string[] names = { "◀ left", "right ▶", "down", "up", "back", "front" };
+        string[] helps = { "Move this frame 1 mm to the LEFT (Shift: 5 mm).", "Move this frame 1 mm to the RIGHT (Shift: 5 mm).", "Move this frame 1 mm DOWN (Shift: 5 mm).",
+                           "Move this frame 1 mm UP (Shift: 5 mm).", "Move this frame 1 mm BACK, toward you (Shift: 5 mm).", "Move this frame 1 mm to the FRONT, toward the muzzle (Shift: 5 mm)." };
         for (int i = 0; i < 6; i++) {
             int axis = i / 2; double sign = (i % 2 == 0 ? -1 : 1) * (axis == 0 ? RIGHT_IS : 1);
-            tuneButtons[i] = Button(names[i], 14 + i * 84, 112, 78, 30, () => Nudge(axis, sign), page);
-            tuneButtons[i].Font = Small();
+            tuneButtons[i] = Small(names[i], 10 + i * 82, 66, 76, () => Nudge(axis, sign), page, helps[i] + "\nOnly the FIRST and the LAST frame can be moved; the move runs in a straight line between them.");
         }
-        Label("1 mm a click, Shift: 5 mm", 526, 118, 300, 22, Look.Dim, page).Font = Tiny();
     }
 }
