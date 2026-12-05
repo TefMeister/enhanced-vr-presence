@@ -1,4 +1,6 @@
-// MainWindow.cs -- Enhanced VR Presence, step 1 (the proof, 2026-12-05): a BARE window. One move ("Magazine insert" for
+// MainWindow.cs -- Enhanced VR Presence: what the window DOES (the link, the fly camera, the buttons' work, the tick). How it
+// looks: Shell.cs (the bands and the tabs, step 2a, 2026-12-06) and one Tab*.cs per tab.
+// Step 1 (the proof, 2026-12-05) was a bare window: One move ("Magazine insert" for
 // the LEMI) on a slider, puppet mode on and off, and the fly camera. Nothing in it moves by itself (the family rule:
 // no animations in a helper window); it is made for the monitor, mouse and keyboard, no headset worn.
 //
@@ -10,7 +12,7 @@ using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
-class MainWindow : Form {
+partial class MainWindow : Form {
     const int TICK_MS = 16, READ_EVERY_TICKS = 12;   // the fly camera 60 times a second; the state five times (the "still here" file: Link.StartBeat)
     readonly Link link = new Link();
     readonly FlyCam cam = new FlyCam();
@@ -25,12 +27,9 @@ class MainWindow : Form {
     SkinButton lookGun, lookHand, orbitLeft, orbitRight, homeButton, arrangeButton;
     const double RIGHT_IS = -1;            // "right" on the buttons = the gun's own x going DOWN (Tefa, 2026-12-06: "plus has to go right, minus left")
     readonly SkinButton[] tuneButtons = new SkinButton[6];
-    Label tuneLabel;
+    SkinLabel tuneLabel;
     readonly MouseFly mouse = new MouseFly();
     FancySlider slider;
-    SkinPanel pad;
-    Point padLast;
-    bool padDown;
 
     [DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
@@ -53,7 +52,7 @@ class MainWindow : Form {
         Text = "Enhanced VR Presence";
         BackColor = Look.Back; ForeColor = Look.Ink;
         Font = new Font("Segoe UI", 11f);
-        ClientSize = new Size(1180, 494);
+        ClientSize = new Size(CW, CH);
         StartPosition = FormStartPosition.Manual;
         var area = Screen.PrimaryScreen.WorkingArea;
         Location = new Point(area.Right - Width - 8, area.Top + 8);
@@ -86,68 +85,7 @@ class MainWindow : Form {
         return l;
     }
 
-    void Build() {
-        var root = new SkinPanel { Dock = DockStyle.Fill };
-        Controls.Add(root);
-        status = Label("", 16, 10, 1150, 26, Look.Dim, root);
-
-        // ---- left: the move and its slider (the timeline) ----
-        var moves = new SkinPanel { Location = new Point(12, 44), Size = new Size(700, 438), Tint = Look.BoxTint };
-        root.Controls.Add(moves);
-        Label("MOVES  (LEMI)", 14, 10, 300, 24, Look.Ink, moves).Font = new Font(Font, FontStyle.Bold);
-        puppetBox = new SkinCheckBox { Text = "PUPPET: the left hand is placed by the move", Location = new Point(14, 42), Size = new Size(420, 28), ForeColor = Look.Ink, BackColor = Color.Transparent };
-        puppetBox.CheckedChanged += (s, e) => SetPuppet(puppetBox.Checked);
-        moves.Controls.Add(puppetBox);
-        moveButton = Button("Magazine insert", 14, 84, 220, 54, StartMove, moves);
-        letGoButton = Button("LET GO", 250, 84, 150, 54, LetGo, moves);
-        Label("The button puts the magazine in the left hand at the mouth of the well. LET GO seats it and gives the hand back.", 414, 84, 276, 60, Look.Dim, moves).Font = new Font("Segoe UI", 8.5f);
-
-        firstButton = Button("FIRST", 14, 168, 100, 46, () => SetStep(0), moves);
-        backButton = Button("◀  step back", 124, 168, 150, 46, () => SetStep(link.Step - 1), moves);
-        onButton = Button("step on  ▶", 284, 168, 150, 46, () => SetStep(link.Step + 1), moves);
-        lastButton = Button("LAST", 444, 168, 100, 46, () => SetStep(Link.STEPS), moves);
-        frameLabel = Label("frame 0 / 60", 560, 178, 130, 28, Look.Ink, moves);
-        slider = new FancySlider { Location = new Point(10, 232), Size = new Size(680, 44), Minimum = 0, Maximum = Link.STEPS, SmallChange = 1, LargeChange = 5 };
-        slider.LeftText = "AT THE MOUTH"; slider.RightText = "SEATED";
-        slider.ValueChanged += (s, e) => { if (slider.Value != link.Step) SetStep(slider.Value); };
-        moves.Controls.Add(slider);
-        Label("Mouse wheel or the arrow keys on the slider move one frame.", 14, 296, 600, 22, Look.Dim, moves).Font = new Font("Segoe UI", 8.5f);
-        // tune the frame the slider stands on: only the first and the last frame are kept (the move is the straight line between)
-        tuneLabel = Label("", 14, 324, 676, 22, Look.Ink, moves); tuneLabel.Font = new Font("Segoe UI", 9f);
-        string[] names = { "◀ left", "right ▶", "down", "up", "back", "front" };
-        for (int i = 0; i < 6; i++) {
-            int axis = i / 2; double sign = (i % 2 == 0 ? -1 : 1) * (axis == 0 ? RIGHT_IS : 1);
-            tuneButtons[i] = Button(names[i], 14 + i * 96, 350, 90, 32, () => Nudge(axis, sign), moves);
-        }
-        Label("1 mm a click\nShift: 5 mm", 596, 350, 96, 34, Look.Dim, moves).Font = new Font("Segoe UI", 8.5f);
-        arrangeButton = Button("Game left, app right", 14, 392, 220, 36, Arrange, moves);
-
-        // ---- right: the fly camera ----
-        var fly = new SkinPanel { Location = new Point(722, 44), Size = new Size(446, 438), Tint = Look.BoxTint };
-        root.Controls.Add(fly);
-        Label("FLY CAMERA", 14, 10, 200, 24, Look.Ink, fly).Font = new Font(Font, FontStyle.Bold);
-        flyBox = new SkinCheckBox { Text = "FLY: the camera leaves the head", Location = new Point(14, 42), Size = new Size(320, 28), ForeColor = Look.Ink, BackColor = Color.Transparent };
-        flyBox.CheckedChanged += (s, e) => SetFly(flyBox.Checked);
-        fly.Controls.Add(flyBox);
-        pad = new SkinPanel { Location = new Point(14, 80), Size = new Size(240, 180), Tint = Color.FromArgb(190, 18, 20, 27), Cursor = Cursors.SizeAll };
-        pad.MouseDown += (s, e) => { padDown = true; padLast = e.Location; pad.Capture = true; pad.Focus(); };
-        pad.MouseUp += (s, e) => { padDown = false; pad.Capture = false; };
-        pad.MouseMove += (s, e) => { if (!padDown || !cam.Flying || leaving) return; cam.Look(e.X - padLast.X, e.Y - padLast.Y); padLast = e.Location; };
-        fly.Controls.Add(pad);
-        pad.MouseWheel += (s, e) => { if (cam.Flying && !leaving) Zoom(e.Delta / 120); };
-        var padText = Label("ON THE GAME'S PICTURE:\nright button held = look\nwheel = nearer / further\n\n(or drag here)", 20, 44, 200, 96, Look.Dim, pad);
-        padText.TextAlign = ContentAlignment.MiddleCenter; padText.Font = new Font("Segoe UI", 8.5f);
-        padText.MouseDown += (s, e) => { padDown = true; padLast = pad.PointToClient(padText.PointToScreen(e.Location)); pad.Capture = true; };
-        flyHelp = Label("W A S D   move\nQ  E      down / up\nShift     faster\nCtrl      finest\n(keys: this window in front)", 266, 80, 172, 110, Look.Dim, fly);
-        flyHelp.Font = new Font("Consolas", 9f);
-        lookGun = Button("Look at the gun", 266, 196, 168, 30, () => LookAt(true), fly);
-        lookHand = Button("Look at the left hand", 266, 230, 168, 30, () => LookAt(false), fly);
-        orbitLeft = Button("◀  round", 14, 272, 116, 40, () => cam.Orbit(-30), fly);
-        orbitRight = Button("round  ▶", 138, 272, 116, 40, () => cam.Orbit(30), fly);
-        homeButton = Button("Back into the head", 266, 272, 168, 40, () => cam.GoHome(), fly);
-        Label("Looking at the gun or the hand puts the camera 20 cm from it. \"Round\" goes a twelfth of the way round it.", 14, 320, 420, 44, Look.Dim, fly).Font = new Font("Segoe UI", 8.5f);
-        Refresh2();
-    }
+    // Build() and the bands: Shell.cs; the Moves tab: TabMoves.cs
 
     // ---- what the buttons do --------------------------------------------------------------------------------------------
     void SetPuppet(bool on) {
@@ -170,6 +108,7 @@ class MainWindow : Form {
         Refresh2();
     }
     int letGoAt = -1;
+    const int MIN_W = 1100;
     [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr hwnd);
     // while flying the game must not be the window in front (it reads the mouse raw then): this window takes the front
     void TakeFront() { if (GetForegroundWindow() != Handle) SetForegroundWindow(Handle); }
@@ -230,7 +169,11 @@ class MainWindow : Form {
             gameRight = area.Left + (r.R - r.L);
         }
         int x = Math.Max(area.Left, Math.Min(gameRight, area.Right - Width));
-        Location = new Point(x, area.Top);
+        // the width is the room right of the game (Tefa, 2026-12-06: "a little bit less than half the screen of room to make it
+        // wider"); never narrower than the bands need to stay readable, never taller
+        int w = Math.Max(MIN_W, Math.Min(area.Right - x, 1600));
+        x = Math.Max(area.Left, Math.Min(x, area.Right - w));
+        SetBounds(x, area.Top, w, Height);
         foreach (var h in others) SetWindowPos(h, IntPtr.Zero, x, area.Top + Height, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
     }
 
