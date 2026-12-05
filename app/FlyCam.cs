@@ -11,7 +11,10 @@ using System;
 
 class FlyCam {
     public const double MAX_STEP_M = 0.03, MAX_TURN_DEG = 3.0;       // per tick (60 a second): 1.8 m/s, 180 deg/s
-    public const double SPEED_MPS = 0.6, SLOW_MPS = 0.08, LOOK_DEG_PER_PIXEL = 0.18, PITCH_MAX = 85.0;
+    // Tefa, 2026-12-06: 0.6 m/s was "way too fast" for work at 20 cm. Plain = close work; Shift = faster (as in every
+    // editor); Ctrl = finest. The wheel goes nearer / further by a step.
+    public const double SPEED_MPS = 0.10, FAST_MPS = 0.40, FINE_MPS = 0.03, LOOK_DEG_PER_PIXEL = 0.18, PITCH_MAX = 85.0;
+    public const double WHEEL_M = 0.02, WHEEL_FINE_M = 0.005;
     public const double ORBIT_STEP_DEG = 2.0;
 
     public double X, Y = 1.7, Z, Yaw, Pitch;        // where the head is (as last sent)
@@ -65,14 +68,21 @@ class FlyCam {
         wpitch = Math.Max(-PITCH_MAX, Math.Min(PITCH_MAX, wpitch - dyPixels * LOOK_DEG_PER_PIXEL));
     }
     // forward / right / up: -1, 0 or 1 each; dt seconds
-    public void Move(int forward, int right, int up, bool slow, double dt) {
+    public void Move(int forward, int right, int up, bool fast, bool fine, double dt) {
         if (forward == 0 && right == 0 && up == 0) return;
         orbitLeft = 0;
-        double v = (slow ? SLOW_MPS : SPEED_MPS) * dt, yaw = Rad(wyaw), pitch = Rad(wpitch);
+        double v = (fine ? FINE_MPS : fast ? FAST_MPS : SPEED_MPS) * dt, yaw = Rad(wyaw), pitch = Rad(wpitch);
         // ahead: (-sin yaw cos pitch, sin pitch, -cos yaw cos pitch); to the right: (cos yaw, 0, -sin yaw)
         wx += v * (forward * -Math.Sin(yaw) * Math.Cos(pitch) + right * Math.Cos(yaw));
         wy += v * (forward * Math.Sin(pitch) + up);
         wz += v * (forward * -Math.Cos(yaw) * Math.Cos(pitch) + right * -Math.Sin(yaw));
+    }
+
+    // the wheel: nearer (positive) or further along where the camera looks
+    public void Dolly(double metres) {
+        orbitLeft = 0;
+        double yaw = Rad(wyaw), pitch = Rad(wpitch);
+        wx += metres * -Math.Sin(yaw) * Math.Cos(pitch); wy += metres * Math.Sin(pitch); wz += metres * -Math.Cos(yaw) * Math.Cos(pitch);
     }
 
     // ---- flying by button ------------------------------------------------------------------------------------------------

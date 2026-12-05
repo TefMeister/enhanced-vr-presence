@@ -23,6 +23,9 @@ class MainWindow : Form {
     SkinCheckBox puppetBox, flyBox;
     SkinButton moveButton, firstButton, lastButton, backButton, onButton, letGoButton;
     SkinButton lookGun, lookHand, orbitLeft, orbitRight, homeButton, arrangeButton;
+    readonly SkinButton[] tuneButtons = new SkinButton[6];
+    Label tuneLabel;
+    readonly MouseFly mouse = new MouseFly();
     FancySlider slider;
     SkinPanel pad;
     Point padLast;
@@ -49,7 +52,7 @@ class MainWindow : Form {
         Text = "Enhanced VR Presence";
         BackColor = Look.Back; ForeColor = Look.Ink;
         Font = new Font("Segoe UI", 11f);
-        ClientSize = new Size(1180, 430);
+        ClientSize = new Size(1180, 494);
         StartPosition = FormStartPosition.Manual;
         var area = Screen.PrimaryScreen.WorkingArea;
         Location = new Point(area.Right - Width - 8, area.Top + 8);
@@ -63,6 +66,8 @@ class MainWindow : Form {
         timer.Tick += (s, e) => Tick();
         timer.Start();
         link.StartBeat();
+        mouse.Look = (dx, dy) => { if (cam.Flying && !leaving) cam.Look(dx, dy); };
+        mouse.Wheel = n => { if (cam.Flying && !leaving) Zoom(n); };
         FormClosing += (s, e) => CloseDown();
     }
 
@@ -85,7 +90,7 @@ class MainWindow : Form {
         status = Label("", 16, 10, 1150, 26, Look.Dim, root);
 
         // ---- left: the move and its slider (the timeline) ----
-        var moves = new SkinPanel { Location = new Point(12, 44), Size = new Size(700, 374), Tint = Look.BoxTint };
+        var moves = new SkinPanel { Location = new Point(12, 44), Size = new Size(700, 438), Tint = Look.BoxTint };
         root.Controls.Add(moves);
         Label("MOVES  (LEMI)", 14, 10, 300, 24, Look.Ink, moves).Font = new Font(Font, FontStyle.Bold);
         puppetBox = new SkinCheckBox { Text = "PUPPET: the left hand is placed by the move", Location = new Point(14, 42), Size = new Size(420, 28), ForeColor = Look.Ink, BackColor = Color.Transparent };
@@ -105,10 +110,18 @@ class MainWindow : Form {
         slider.ValueChanged += (s, e) => { if (slider.Value != link.Step) SetStep(slider.Value); };
         moves.Controls.Add(slider);
         Label("Mouse wheel or the arrow keys on the slider move one frame.", 14, 296, 600, 22, Look.Dim, moves).Font = new Font("Segoe UI", 8.5f);
-        arrangeButton = Button("Game left, app right", 14, 326, 220, 36, Arrange, moves);
+        // tune the frame the slider stands on: only the first and the last frame are kept (the move is the straight line between)
+        tuneLabel = Label("", 14, 324, 676, 22, Look.Ink, moves); tuneLabel.Font = new Font("Segoe UI", 9f);
+        string[] names = { "side −", "side +", "down", "up", "back", "front" };
+        for (int i = 0; i < 6; i++) {
+            int axis = i / 2; double sign = i % 2 == 0 ? -1 : 1;
+            tuneButtons[i] = Button(names[i], 14 + i * 96, 350, 90, 32, () => Nudge(axis, sign), moves);
+        }
+        Label("1 mm a click\nShift: 5 mm", 596, 350, 96, 34, Look.Dim, moves).Font = new Font("Segoe UI", 8.5f);
+        arrangeButton = Button("Game left, app right", 14, 392, 220, 36, Arrange, moves);
 
         // ---- right: the fly camera ----
-        var fly = new SkinPanel { Location = new Point(722, 44), Size = new Size(446, 374), Tint = Look.BoxTint };
+        var fly = new SkinPanel { Location = new Point(722, 44), Size = new Size(446, 438), Tint = Look.BoxTint };
         root.Controls.Add(fly);
         Label("FLY CAMERA", 14, 10, 200, 24, Look.Ink, fly).Font = new Font(Font, FontStyle.Bold);
         flyBox = new SkinCheckBox { Text = "FLY: the camera leaves the head", Location = new Point(14, 42), Size = new Size(320, 28), ForeColor = Look.Ink, BackColor = Color.Transparent };
@@ -119,10 +132,11 @@ class MainWindow : Form {
         pad.MouseUp += (s, e) => { padDown = false; pad.Capture = false; };
         pad.MouseMove += (s, e) => { if (!padDown || !cam.Flying || leaving) return; cam.Look(e.X - padLast.X, e.Y - padLast.Y); padLast = e.Location; };
         fly.Controls.Add(pad);
-        var padText = Label("HOLD THE MOUSE HERE\nAND DRAG TO LOOK", 20, 70, 200, 44, Look.Dim, pad);
+        pad.MouseWheel += (s, e) => { if (cam.Flying && !leaving) Zoom(e.Delta / 120); };
+        var padText = Label("ON THE GAME'S PICTURE:\nright button held = look\nwheel = nearer / further\n\n(or drag here)", 20, 44, 200, 96, Look.Dim, pad);
         padText.TextAlign = ContentAlignment.MiddleCenter; padText.Font = new Font("Segoe UI", 8.5f);
         padText.MouseDown += (s, e) => { padDown = true; padLast = pad.PointToClient(padText.PointToScreen(e.Location)); pad.Capture = true; };
-        flyHelp = Label("W A S D   move\nQ  E      down / up\nShift     slow\n(keys work while this\nwindow is in front)", 266, 80, 172, 110, Look.Dim, fly);
+        flyHelp = Label("W A S D   move\nQ  E      down / up\nShift     faster\nCtrl      finest\n(keys: this window in front)", 266, 80, 172, 110, Look.Dim, fly);
         flyHelp.Font = new Font("Consolas", 9f);
         lookGun = Button("Look at the gun", 266, 196, 168, 30, () => LookAt(true), fly);
         lookHand = Button("Look at the left hand", 266, 230, 168, 30, () => LookAt(false), fly);
@@ -154,6 +168,17 @@ class MainWindow : Form {
         Refresh2();
     }
     int letGoAt = -1;
+    void Zoom(int notches) { cam.Dolly(notches * (Down(Keys.ControlKey) ? FlyCam.WHEEL_FINE_M : FlyCam.WHEEL_M)); }
+    // the frame under the slider, 1 mm (Shift: 5 mm) along one of the gun's axes; only frame 0 and the last are kept
+    string TuneKey { get { return link.Step == 0 ? "start" : link.Step == Link.STEPS ? "end" : null; } }
+    void Nudge(int axis, double sign) {
+        string key = TuneKey;
+        if (key == null) return;
+        link.TrackPoint(key, axis, sign * (Down(Keys.ShiftKey) ? 0.005 : 0.001));
+        tuneShown = null;
+        Refresh2();
+    }
+    string tuneShown;
     const int RETAKE_AFTER_READS = 3;      // about 0.6 s of "seated" while a move is on
     int lostReads, retakes;
     void SetStep(int step) {
@@ -211,7 +236,7 @@ class MainWindow : Form {
         if (cam.Flying) {
             if (!leaving && GetForegroundWindow() == Handle && !slider.Focused) {
                 int f = (Down(Keys.W) ? 1 : 0) - (Down(Keys.S) ? 1 : 0), r = (Down(Keys.D) ? 1 : 0) - (Down(Keys.A) ? 1 : 0), u = (Down(Keys.E) ? 1 : 0) - (Down(Keys.Q) ? 1 : 0);
-                cam.Move(f, r, u, Down(Keys.ShiftKey), TICK_MS / 1000.0);
+                cam.Move(f, r, u, Down(Keys.ShiftKey), Down(Keys.ControlKey), TICK_MS / 1000.0);
             }
             cam.Tick();
             if (leaving && cam.AtHome) { leaving = false; cam.Stop(); link.Fly = false; link.Say(); Refresh2(); }
@@ -261,12 +286,23 @@ class MainWindow : Form {
         lookGun.Enabled = flying && state.GunW != null;
         lookHand.Enabled = flying && state.LHandW != null;
         orbitLeft.Enabled = orbitRight.Enabled = homeButton.Enabled = flying;
+        if (flying && !mouse.On) mouse.Start(); else if (!flying && mouse.On) mouse.Stop();
+        string key = moving ? TuneKey : null;
+        foreach (var b in tuneButtons) if (b != null) b.Enabled = key != null;
+        string shown = (key ?? "-") + "@" + link.Step;
+        if (tuneLabel != null && shown != tuneShown) {
+            tuneShown = shown;
+            var pt = key == null ? null : link.TrackPoint(key, 0, 0);
+            tuneLabel.Text = key == null ? "TUNE: go to FIRST or LAST to move that frame (the move is the straight line between them)."
+                : "TUNE THE " + (key == "start" ? "FIRST" : "LAST") + " FRAME   " + (pt == null ? "" : "side " + (pt[0] * 1000).ToString("0") + "   up " + (pt[1] * 1000).ToString("0") + "   front " + (pt[2] * 1000).ToString("0") + "  mm from the seat");
+        }
     }
 
     // closing: the camera home, the magazine seated, everything off (and if this window dies instead, the mod lets go by
     // itself 2 s later)
     void CloseDown() {
         timer.Stop();
+        mouse.Stop();
         link.StopBeat();
         if (link.Move != "") { link.Command("letgo"); link.SayAndWait(); }
         if (cam.Flying) {
