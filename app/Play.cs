@@ -90,6 +90,7 @@ class Play : IDisposable {
                 return (IntPtr)1;
             }
             if (wasd && (msg == WM_KEYUP || msg == WM_SYSKEYUP)) held.Remove(k.Vk);
+            if ((k.Vk == 0x51 || k.Vk == 0x45) && GameInFront()) return (IntPtr)1;   // Q / E: the app's sliders (read by the window itself)
             bool hot = k.Vk == 0x46 || (k.Vk >= 0x30 && k.Vk <= 0x39);   // F, 0..9: the app's, never the game's
             if (hot && GameInFront()) {
                 if ((msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN) && HotKey != null) HotKey((int)k.Vk, (GetAsyncKeyState(0x11) & 0x8000) != 0);

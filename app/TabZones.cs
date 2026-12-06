@@ -21,6 +21,7 @@ partial class MainWindow {
     SkinPanel zoneTuner;
     readonly FancySlider[] zoneSliders = new FancySlider[4];
     readonly SkinLabel[] zoneValues = new SkinLabel[4];
+    readonly SkinCheckBox[] zoneTicks = new SkinCheckBox[4];   // ticked: Q / E step it (MainWindow.NudgeTick)
     readonly SkinButton[] zoneSteps = new SkinButton[8];
     SkinButton zoneLetGo, zoneReset;
     SkinLabel zoneInfo, zoneNone;
@@ -54,7 +55,10 @@ partial class MainWindow {
                            "the zone's size (its radius): the hand takes hold inside it" };
         for (int a = 0; a < 4; a++) {
             int axis = a, y = 6 + a * TUNE_ROW_H;
-            var name = Label(names[a], 14, y + 9, 140, 22, Term.Ink, zoneTuner);
+            zoneTicks[a] = new SkinCheckBox { Location = new Point(8, y + 10), Size = new Size(22, 22), BackColor = Color.Transparent };
+            zoneTuner.Controls.Add(zoneTicks[a]);
+            Say(zoneTicks[a], "TICK: Q moves " + helps[a] + " one way, E the other (1 mm a step, Shift 5 mm; held: over and over, no pause). Tick several to move them together.");
+            var name = Label(names[a], 34, y + 9, 124, 22, Term.Ink, zoneTuner);
             name.Font = Term.Bold(10f);
             zoneSteps[a * 2] = Small("−", 160, y + 4, 40, () => ZoneStep(axis, -1), zoneTuner, "1 mm (Shift: 5 mm): " + helps[a] + ".");
             var s = new FancySlider { Location = new Point(206, y), Size = new Size(SLIDER_W, 44), SmallChange = 1, LargeChange = 10, Signed = a < 3 };

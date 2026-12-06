@@ -65,7 +65,7 @@ partial class MainWindow {
         flyBox = new SkinCheckBox { Text = "FLY", Location = new Point(10, FLY_Y + 2), Size = new Size(64, 24), ForeColor = Term.Ink, BackColor = Color.Transparent, Font = Term.Bold(10f) };
         flyBox.CheckedChanged += (s, e) => SetFly(flyBox.Checked);
         root.Controls.Add(flyBox);
-        Say(flyBox, "FLY: the camera leaves Ethan's head and flies on its own; Ethan and the hands stay where they are.\n\nOn the game's picture: right button held = look, wheel = nearer / further (Ctrl: finer).\nW A S D move, Q E down / up, Shift faster, Ctrl finest (this window in front).\n\nOff: the camera flies home first, then the switch goes off.\nWith FLY off, click into the game to PLAY it: W A S D walk Ethan, the mouse turns him and looks up and down; Alt+Tab gives the mouse back.");
+        Say(flyBox, "FLY: the camera leaves Ethan's head and flies on its own; Ethan and the hands stay where they are.\n\nOn the game's picture: right button held = look, wheel = nearer / further (Ctrl: finer).\nW A S D move, Z X down / up, Shift faster, Ctrl finest (this window in front).\n\nOff: the camera flies home first, then the switch goes off.\nWith FLY off, click into the game to PLAY it: W A S D walk Ethan, the mouse turns him and looks up and down; Alt+Tab gives the mouse back.");
         lookGun = Small("Look at the gun", 78, FLY_Y, 128, () => LookAt(true), root, "The camera jumps to 20 cm from the gun and looks at it. \"round\" then circles it.");
         lookHand = Small("Look at left hand", 210, FLY_Y, 138, () => LookAt(false), root, "The camera jumps to 20 cm from the left hand and looks at it. \"round\" then circles it.");
         orbitLeft = Small("◀ round", 352, FLY_Y, 80, () => cam.Orbit(-30), root, "Circle the thing last looked at, a twelfth of the way round, to the left. The distance stays.");
@@ -116,12 +116,15 @@ partial class MainWindow {
         Say(frameLabel, "The frame the move stands on, of 60 even steps, and whether it is a key frame.");
         prevKeyButton = Small("◀ key", 818, 6, 70, () => JumpKey(-1), timeline, "To the key frame before this frame.");
         nextKeyButton = Small("key ▶", 892, 6, 70, () => JumpKey(+1), timeline, "To the key frame after this frame.");
-        marks = new KeyMarks { Location = new Point(8, 36), Size = new Size(CW - 20 - 16, 9), Steps = Link.STEPS };
+        frameTick = new SkinCheckBox { Location = new Point(8, 56), Size = new Size(22, 22), BackColor = Color.Transparent };
+        timeline.Controls.Add(frameTick);
+        Say(frameTick, "TICK: Q steps the frame back, E on (held: over and over, no pause), with this window or the game in front.");
+        marks = new KeyMarks { Location = new Point(32, 36), Size = new Size(CW - 20 - 40, 9), Steps = Link.STEPS };
         marks.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
         marks.Picked += at => { SetStep(at); Select("key", at.ToString()); };
         timeline.Controls.Add(marks);
         Say(marks, "THE KEY FRAMES: a mark per key, over its place on the slider. Click one to go to it; amber = the key the slider stands on.\nThe move runs straight from key to key.");
-        slider = new FancySlider { Location = new Point(8, 44), Size = new Size(CW - 20 - 16, 44), Minimum = 0, Maximum = Link.STEPS, SmallChange = 1, LargeChange = 5 };
+        slider = new FancySlider { Location = new Point(32, 44), Size = new Size(CW - 20 - 40, 44), Minimum = 0, Maximum = Link.STEPS, SmallChange = 1, LargeChange = 5 };
         slider.LeftText = "AT THE MOUTH"; slider.RightText = "SEATED";
         slider.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
         slider.ValueChanged += (s, e) => { if (slider.Value != link.Step) SetStep(slider.Value); };

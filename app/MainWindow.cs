@@ -107,6 +107,27 @@ partial class MainWindow : Form {
         Notice("PICKED: " + (t.Kind == "hand" ? "the " + t.Id + " hand" : t.Kind == "mag" ? "the magazine" : "the gun") + " (its tab comes with a later step)");
     }
 
+    // ---- Q (-) and E (+): every TICKED slider of what is open (Tefa 2026-12-06: "Q and E are for Q(-) and E(+) for the sliders
+    // that have tickmarks in the selected category - like with hand poser app in VR and RS left and RS right on the motion
+    // controllers. holding them down repeate presses it without a pause in between. the frame slider for EVP also needs a
+    // checbox for it"). With this window or the game in front; one step at once, then one every NUDGE_EVERY_TICKS while held.
+    const int NUDGE_EVERY_TICKS = 3;          // about 20 steps a second
+    int nudgeAt = -1000;
+    bool nudgeTold;
+    SkinCheckBox frameTick;
+    void NudgeTick() {
+        bool q = Down(Keys.Q), e = Down(Keys.E);
+        if (q == e || !(GetForegroundWindow() == Handle || play.GameInFront())) { nudgeAt = -1000; nudgeTold = false; return; }
+        if (ticks - nudgeAt < NUDGE_EVERY_TICKS) return;
+        nudgeAt = ticks;
+        int sign = e ? 1 : -1;
+        bool any = false;
+        if (frameTick != null && frameTick.Checked && link.Puppet && link.Move != "") { SetStep(link.Step + sign); any = true; }
+        if (zonePicked != "" && tabNow == 1)
+            for (int a = 0; a < 4; a++) if (zoneTicks[a] != null && zoneTicks[a].Checked) { ZoneStep(a, sign); any = true; }
+        if (!any && !nudgeTold) { nudgeTold = true; Notice("Q / E: tick the box beside a slider first (the frame slider, or a zone's sliders)"); }
+    }
+
     // ---- FLY off: W A S D and the mouse play Ethan (Play.cs) -------------------------------------------------------------
     void PlayStick(double x, double y) {
         if (x == playStick[0] && y == playStick[1]) return;
@@ -323,7 +344,7 @@ partial class MainWindow : Form {
         ticks++;
         if (cam.Flying) {
             if (!leaving && GetForegroundWindow() == Handle && !slider.Focused) {
-                int f = (Down(Keys.W) ? 1 : 0) - (Down(Keys.S) ? 1 : 0), r = (Down(Keys.D) ? 1 : 0) - (Down(Keys.A) ? 1 : 0), u = (Down(Keys.E) ? 1 : 0) - (Down(Keys.Q) ? 1 : 0);
+                int f = (Down(Keys.W) ? 1 : 0) - (Down(Keys.S) ? 1 : 0), r = (Down(Keys.D) ? 1 : 0) - (Down(Keys.A) ? 1 : 0), u = (Down(Keys.X) ? 1 : 0) - (Down(Keys.Z) ? 1 : 0);   // 2026-12-06 (Tefa): Z lower, X higher; Q / E step the ticked sliders
                 cam.Move(f, r, u, Down(Keys.ShiftKey), Down(Keys.ControlKey), TICK_MS / 1000.0);
             }
             cam.Tick();
@@ -337,6 +358,7 @@ partial class MainWindow : Form {
             Refresh2();
         }
         if (play.On) PlayTick();
+        NudgeTick();
         if (ticks % 12 == 3) HelpTick();
         if (ticks % 12 == 5) AutosaveTick();
         if (ticks % 30 == 7) {                            // a second start of the app asked for something (Handoff.cs)
@@ -462,8 +484,9 @@ partial class MainWindow : Form {
         bool ctrlOnly = (keyData & Keys.Modifiers) == Keys.Control, none = (keyData & Keys.Modifiers) == Keys.None;
         if (key == Keys.F && none) { HotKey(0x46, false); return true; }
         if (key >= Keys.D0 && key <= Keys.D9 && (none || ctrlOnly)) { HotKey((int)key, ctrlOnly); return true; }
-        // W A S D Q E fly the camera; they must not click the button that happens to have the focus
-        if (cam.Flying && (keyData == Keys.W || keyData == Keys.A || keyData == Keys.S || keyData == Keys.D || keyData == Keys.Q || keyData == Keys.E)) return true;
+        // W A S D Z X fly the camera, Q / E step the ticked sliders: none of them may click the button that has the focus
+        if (keyData == Keys.Q || keyData == Keys.E) return true;
+        if (cam.Flying && (keyData == Keys.W || keyData == Keys.A || keyData == Keys.S || keyData == Keys.D || keyData == Keys.Z || keyData == Keys.X)) return true;
         return base.ProcessCmdKey(ref msg, keyData);
     }
 }
