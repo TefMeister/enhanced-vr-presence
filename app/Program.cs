@@ -87,24 +87,38 @@ static class Program {
         link.SetFinish(24);
         check(link.SetFinish(-1) && link.Finish() == -1, "NO FINISH takes it away");
 
-        // SAVE SETUP / LOAD SETUP (Setup.cs), all inside the stand-in folder
+        // SAVES PER GUN (Setup.cs), all inside the stand-in folder: a save holds one gun, a load changes only that gun
+        string sroot = Path.Combine(folder, "setups");
+        Func<string, string> rd = f => File.ReadAllText(Path.Combine(data, f));
         link.AddKey(30);
-        File.WriteAllText(Path.Combine(data, "wall.txt"), "hand 6.0\n");
-        string setupFile = Path.Combine(folder, "setups", "test" + Setup.EXT);
-        check(Setup.Save(data, setupFile) == 2, "SAVE SETUP takes the tuning files that are there (tracks.json, wall.txt)");
-        string withKey = File.ReadAllText(Path.Combine(data, "tracks.json"));
+        File.WriteAllText(Path.Combine(data, "zones.json"), "{\"default\":{\"mag\":{\"r\":0.12}},\"3046\":{\"mag\":{\"x\":0.066,\"y\":-0.088,\"z\":-0.01}},\"3021\":{\"grip\":{\"r\":0.1}}}");
+        File.WriteAllText(Path.Combine(data, "gripdata.txt"), "# holds\nhold ri3046_Inventory slide 1 2 3 0 0 0 1\nhold ri3021_Inventory grip 4 5 6 0 0 0 1\n");
+        string lemiFile = Path.Combine(Setup.GunFolder(3046, sroot), "two back" + Setup.EXT);
+        string holds = Setup.Save(data, 3046, lemiFile);
+        check(holds.Contains("moves") && holds.Contains("grip zones") && holds.Contains("1 hand holds"), "SAVE SETUP keeps the LEMI's moves, zones and its one hand hold (" + holds + ")");
+        string saved = File.ReadAllText(lemiFile);
+        check(saved.Contains("ri3046") && !saved.Contains("ri3021") && !saved.Contains("\"3040\"") && !saved.Contains("\"default\""), "the LEMI's save holds no other gun and not the all-guns numbers");
+        // later: both guns changed
         link.RemoveKey(30);
-        File.WriteAllText(Path.Combine(data, "wall.txt"), "hand 9.9\n");
-        File.WriteAllText(Path.Combine(data, "zones.json"), "{\"x\":1}");
-        check(Setup.Load(data, setupFile, Path.Combine(folder, "setups")) == 2, "LOAD SETUP writes back the two files it holds");
-        check(File.ReadAllText(Path.Combine(data, "tracks.json")) == withKey && link.Keys().Exists(k => k.At == 30), "the key at 30 is back");
-        check(File.ReadAllText(Path.Combine(data, "wall.txt")) == "hand 6.0\n", "the hand wall's numbers are back");
-        check(File.ReadAllText(Path.Combine(data, "zones.json")) == "{\"x\":1}", "a file the setup does not hold is left as it is");
-        var kept2 = Directory.GetDirectories(Path.Combine(folder, "setups", "before-load"));
-        check(kept2.Length >= 1 && File.ReadAllText(Path.Combine(kept2[kept2.Length - 1], "wall.txt")) == "hand 9.9\n", "what was there before the load is kept aside");
-        File.WriteAllText(Path.Combine(folder, "setups", "not-a-setup" + Setup.EXT), "{\"app\":\"something else\"}");
-        check(Setup.Load(data, Path.Combine(folder, "setups", "not-a-setup" + Setup.EXT), Path.Combine(folder, "setups")) == -1, "a file that is not a setup is refused");
-        Directory.Delete(Path.Combine(folder, "setups"), true);
+        File.WriteAllText(Path.Combine(data, "zones.json"), "{\"default\":{\"mag\":{\"r\":0.15}},\"3046\":{\"mag\":{\"x\":0.5}},\"3021\":{\"grip\":{\"r\":0.2}}}");
+        File.WriteAllText(Path.Combine(data, "gripdata.txt"), "# holds\nhold ri3046_Inventory slide 9 9 9 0 0 0 1\nhold ri3021_Inventory grip 7 7 7 0 0 0 1\n");
+        check(Setup.Load(data, lemiFile, sroot) == 3046, "LOAD SETUP says the save is the LEMI's");
+        check(link.Keys().Exists(k => k.At == 30), "the LEMI's key at 30 is back");
+        check(rd("zones.json").Contains("0.066") && rd("zones.json").Contains("0.2") && rd("zones.json").Contains("0.15"), "the LEMI's zones are back; the shotgun's and the all-guns numbers stay as they are now");
+        check(rd("gripdata.txt").Contains("ri3046_Inventory slide 1 2 3") && rd("gripdata.txt").Contains("ri3021_Inventory grip 7 7 7") && rd("gripdata.txt").Contains("# holds"), "the LEMI's hold is back; the shotgun's stays as it is now");
+        check(rd("tracks.json").Contains("\"3040\""), "another gun's moves in tracks.json are left alone");
+        var before = Directory.GetFiles(Path.Combine(Setup.GunFolder(3046, sroot), "before-load"));
+        check(before.Length == 1 && File.ReadAllText(before[0]).Contains("ri3046_Inventory slide 9 9 9"), "what the LEMI had is kept in the LEMI's before-load folder");
+        Setup.Autosave(data, 3021, sroot);
+        string auto21 = Path.Combine(Setup.GunFolder(3021, sroot), Setup.AUTOSAVE + Setup.EXT);
+        check(File.Exists(auto21) && Setup.GunOf(auto21) == 3021 && !File.ReadAllText(auto21).Contains("ri3046"), "the shotgun's automatic save is its own file, with only the shotgun in it");
+        File.WriteAllText(Path.Combine(sroot, "not-a-setup" + Setup.EXT), "{\"app\":\"something else\"}");
+        check(Setup.Load(data, Path.Combine(sroot, "not-a-setup" + Setup.EXT), sroot) == -1, "a file that is not a setup is refused");
+        File.WriteAllText(Path.Combine(sroot, "old" + Setup.EXT), "{\"app\":\"Enhanced VR Presence\",\"kind\":\"setup\",\"version\":1,\"files\":{\"wall.txt\":\"hand 6.0\n\"}}");
+        check(Setup.Load(data, Path.Combine(sroot, "old" + Setup.EXT), sroot) == 0 && rd("wall.txt") == "hand 6.0\n", "a first-version save (everything in one) still loads, whole");
+        Directory.Delete(sroot, true);
+        foreach (string f in new[] { "zones.json", "gripdata.txt", "wall.txt" }) File.Delete(Path.Combine(data, f));
+        link.RemoveKey(30);
 
         // step 2c: the Grip zones tab writes zones.json the Grip Zones app's way (Zones.cs)
         var zall = new System.Collections.Generic.Dictionary<string, object>();

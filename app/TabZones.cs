@@ -130,6 +130,7 @@ partial class MainWindow {
         var all = Zones.Load(link.DataDir);
         Zones.Step(all, ZoneGroup, zonePicked, which, sign * (Down(Keys.ShiftKey) ? 5.0 : 1.0), ZoneLiveR);
         if (!Zones.Save(link.DataDir, all)) Notice("zones.json could not be written (held by another program?)");
+        Changed();
         zoneShown = null;
         Refresh2();
     }
@@ -141,6 +142,7 @@ partial class MainWindow {
         if (Math.Abs(now - mm) < 0.5) return;
         Zones.Step(all, ZoneGroup, zonePicked, which, mm - now, ZoneLiveR);
         Zones.Save(link.DataDir, all);
+        Changed();
         zoneShown = null;
     }
     void ZoneReset() {
@@ -148,6 +150,7 @@ partial class MainWindow {
         var all = Zones.Load(link.DataDir);
         Zones.Forget(all, ZoneGroup, zonePicked);
         Zones.Save(link.DataDir, all);
+        Changed();
         zoneShown = null;
         Refresh2();
     }

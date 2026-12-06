@@ -109,30 +109,50 @@ partial class MainWindow : Form {
         var files = e.Data.GetData(DataFormats.FileDrop) as string[];
         return files != null && files.Length == 1 && files[0].EndsWith(Setup.EXT, StringComparison.OrdinalIgnoreCase) ? files[0] : null;
     }
+    // saves per gun (Setup.cs): SAVE SETUP keeps the gun in hand's tuning only, in its own folder; LOAD SETUP puts back only the
+    // gun a file is for; every change made here is kept in that gun's automatic save a moment later
     void SaveSetup() {
         if (link.DataDir == null || !System.IO.Directory.Exists(link.DataDir)) { Notice("SAVE SETUP: Village's data folder was not found."); return; }
-        System.IO.Directory.CreateDirectory(Setup.Folder);
-        using (var d = new SaveFileDialog { InitialDirectory = Setup.Folder, Filter = "Enhanced VR Presence setup (*.evpsetup)|*.evpsetup",
-                                             FileName = "Village setup " + DateTime.Now.ToString("yyyy-MM-dd HH-mm"), DefaultExt = "evpsetup", AddExtension = true, OverwritePrompt = true }) {
+        if (!state.Alive || state.Gun <= 0) { Notice("SAVE SETUP: a gun in hand first: a save holds the tuning of the gun in hand only."); return; }
+        int gun = state.Gun;
+        string folder = Setup.GunFolder(gun);
+        System.IO.Directory.CreateDirectory(folder);
+        using (var d = new SaveFileDialog { InitialDirectory = folder, Filter = "Enhanced VR Presence setup (*.evpsetup)|*.evpsetup", Title = "Save the " + Setup.GunName(gun) + "'s tuning",
+                                             FileName = Setup.GunName(gun) + " " + DateTime.Now.ToString("yyyy-MM-dd HH-mm"), DefaultExt = "evpsetup", AddExtension = true, OverwritePrompt = true }) {
             if (d.ShowDialog(this) != DialogResult.OK) return;
-            try { int n = Setup.Save(link.DataDir, d.FileName); Notice("SAVED: " + System.IO.Path.GetFileNameWithoutExtension(d.FileName) + " (" + n + " files)"); }
+            try { string holds = Setup.Save(link.DataDir, gun, d.FileName); Notice("SAVED, " + Setup.GunName(gun) + " only: " + System.IO.Path.GetFileNameWithoutExtension(d.FileName) + " (" + holds + ")"); }
             catch (Exception ex) { Notice("NOT SAVED: " + ex.Message); }
         }
     }
     void LoadSetup(string path) {
         if (link.DataDir == null || !System.IO.Directory.Exists(link.DataDir)) { Notice("LOAD SETUP: Village's data folder was not found."); return; }
         if (path == null) {
-            System.IO.Directory.CreateDirectory(Setup.Folder);
-            using (var d = new OpenFileDialog { InitialDirectory = Setup.Folder, Filter = "Enhanced VR Presence setup (*.evpsetup)|*.evpsetup" }) {
+            string folder = state.Gun > 0 ? Setup.GunFolder(state.Gun) : Setup.Root;
+            System.IO.Directory.CreateDirectory(folder);
+            using (var d = new OpenFileDialog { InitialDirectory = folder, Filter = "Enhanced VR Presence setup (*.evpsetup)|*.evpsetup", Title = "Load a gun's tuning (only that gun changes)" }) {
                 if (d.ShowDialog(this) != DialogResult.OK) return;
                 path = d.FileName;
             }
         }
         try {
-            int n = Setup.Load(link.DataDir, path);
-            Notice(n < 0 ? "NOT LOADED: that file is not a setup of this app." : "LOADED: " + System.IO.Path.GetFileNameWithoutExtension(path) + " (" + n + " files; the old ones kept aside)");
+            int gun = Setup.Load(link.DataDir, path);
+            Notice(gun < 0 ? "NOT LOADED: that file is not a setup of this app."
+                 : gun == 0 ? "LOADED (an older save for everything, loaded whole): " + System.IO.Path.GetFileNameWithoutExtension(path)
+                 : "LOADED, " + Setup.GunName(gun) + " only: " + System.IO.Path.GetFileNameWithoutExtension(path) + " (what it had is kept in its before-load folder)");
             ReadKeys();
+            zoneShown = null;
+            if (gun > 0) Setup.Autosave(link.DataDir, gun);
         } catch (Exception ex) { Notice("NOT LOADED: " + ex.Message); }
+    }
+    // a change made here: the gun in hand's automatic save a moment later (one write after a burst of clicks)
+    const int AUTOSAVE_AFTER_TICKS = 90;      // about 1.5 s
+    int autosaveAt = -1, autosaveGun;
+    readonly System.Collections.Generic.HashSet<int> autosaveSeen = new System.Collections.Generic.HashSet<int>();
+    void Changed() { if (state.Gun > 0) { autosaveAt = ticks + AUTOSAVE_AFTER_TICKS; autosaveGun = state.Gun; } }
+    void AutosaveTick() {
+        if (autosaveAt >= 0 && ticks >= autosaveAt) { autosaveAt = -1; Setup.Autosave(link.DataDir, autosaveGun); }
+        // a gun seen for the first time this run gets its automatic save at once (what it has now is kept)
+        if (state.Alive && state.Gun > 0 && link.DataDir != null && autosaveSeen.Add(state.Gun)) Setup.Autosave(link.DataDir, state.Gun);
     }
 
     SkinButton Button(string text, int x, int y, int w, int h, Action click, Control parent) {
@@ -184,6 +204,7 @@ partial class MainWindow : Form {
     void SetFinish(int step) {
         if (!link.SetFinish(step)) { Notice("the finish mark could not be written"); return; }
         ReadKeys();
+        Changed();
         Notice(step > 0 ? "FINISH FROM frame " + step + ": past it the game pushes the magazine home by itself" : "NO FINISH: the magazine goes in by itself at the well, as before");
         Refresh2();
     }
@@ -191,10 +212,11 @@ partial class MainWindow : Form {
         if (!OnKey) return;
         link.NudgeKey(link.Step, axis, sign * (Down(Keys.ShiftKey) ? 0.005 : 0.001));
         ReadKeys();
+        Changed();
         Refresh2();
     }
-    void KeyHere() { link.AddKey(link.Step); ReadKeys(); Refresh2(); }
-    void RemoveKey() { link.RemoveKey(link.Step); ReadKeys(); Refresh2(); }
+    void KeyHere() { link.AddKey(link.Step); ReadKeys(); Changed(); Refresh2(); }
+    void RemoveKey() { link.RemoveKey(link.Step); ReadKeys(); Changed(); Refresh2(); }
     void JumpKey(int way) {
         if (keysNow == null) return;
         var to = way < 0 ? keysNow.FindLast(k => k.At < link.Step) : keysNow.Find(k => k.At > link.Step);
@@ -276,6 +298,7 @@ partial class MainWindow : Form {
             Refresh2();
         }
         if (ticks % 12 == 3) HelpTick();
+        if (ticks % 12 == 5) AutosaveTick();
         if (ticks % 30 == 7) {                            // a second start of the app asked for something (Handoff.cs)
             string asked = Handoff.Take();
             if (asked != null) {
