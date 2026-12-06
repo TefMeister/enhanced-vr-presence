@@ -245,6 +245,7 @@ partial class MainWindow : Form {
         int w = Math.Max(MIN_W, Math.Min(area.Right - x, 1600));
         x = Math.Max(area.Left, Math.Min(x, area.Right - w));
         SetBounds(x, area.Top, w, Height);
+        FitHeight();                                   // the open tab's page, as tall as the screen allows below the top
         foreach (var h in others) SetWindowPos(h, IntPtr.Zero, x, area.Top + Height, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
     }
 

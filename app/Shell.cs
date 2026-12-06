@@ -19,7 +19,13 @@ using System.Windows.Forms;
 
 partial class MainWindow {
     const int CW = 1480, CH = 300;                       // the client area as designed (Tefa's screen: 3440 wide, the game 1936)
-    const int FLY_Y = 28, TABS_Y = 62, ROW_H = 28, MID_Y = 94, TIMELINE_Y = 200;
+    // 2026-12-06 (Tefa: "i want the EVP controls to always be visible and the others - grip zones and Hand poser and so on, to
+    // extend out downwards ... as low as the screen allowes"): the status, the fly strip, the tab row and the timeline stay on
+    // top; the open tab's page hangs below them, as tall as it needs, and the window's height follows it (FitHeight), never
+    // past the bottom of the screen. Smaller than its content, the window scrolls like any other ("or introduce sliders at
+    // the bottom and right hand side, like normal windows do").
+    const int FLY_Y = 28, TABS_Y = 62, ROW_H = 28, TIMELINE_Y = 94, TIMELINE_H = 94, PAGE_Y = TIMELINE_Y + TIMELINE_H + 6;
+    const int PAGE_SHORT = 44, PAGE_MOVES = 102;
     static readonly string[] TABS = { "Moves", "Grip zones", "Hand poses", "Holsters", "Timings", "Collision" };
     static readonly string[] TAB_LATER = {
         null,
@@ -39,13 +45,16 @@ partial class MainWindow {
     };
     readonly List<SkinButton> tabButtons = new List<SkinButton>();
     readonly List<SkinPanel> tabPages = new List<SkinPanel>();
+    readonly List<int> pageHeights = new List<int>();      // each tab's page height as it last said (SetPageHeight)
+    SkinPanel root, middle;
     SkinLabel tabTitle;
     int tabNow;
 
     void Build() {
         Terminal();
-        var root = new SkinPanel { Dock = DockStyle.Fill };
+        root = new SkinPanel { Dock = DockStyle.Fill, AutoScroll = true };
         Controls.Add(root);
+        root.AutoScrollMinSize = new Size(CW, CH);
 
         // ---- 1. the status ----
         status = Label("", 10, 5, CW - 20, 20, Term.Dim, root);
@@ -76,7 +85,7 @@ partial class MainWindow {
         tabTitle = Label("", 10, TABS_Y + 4, 250, 22, Term.Ink, root);
         tabTitle.Font = Term.Bold(11f);
         Say(tabTitle, "The open tab, and the gun in hand (read from the game).");
-        var middle = new SkinPanel { Location = new Point(10, MID_Y), Size = new Size(CW - 20, TIMELINE_Y - MID_Y - 4) };
+        middle = new SkinPanel { Location = new Point(10, PAGE_Y), Size = new Size(CW - 20, PAGE_MOVES) };
         middle.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
         root.Controls.Add(middle);
         for (int i = 0; i < TABS.Length; i++) {
@@ -86,13 +95,14 @@ partial class MainWindow {
             var page = new SkinPanel { Dock = DockStyle.Fill, Visible = false, Tint = Term.BoxTint };
             middle.Controls.Add(page);
             tabPages.Add(page);
+            pageHeights.Add(TAB_LATER[i] != null ? PAGE_SHORT : PAGE_MOVES);
             if (TAB_LATER[i] != null) Label("Not built yet. " + TAB_LATER[i], 10, 10, 1200, 22, Term.Dim, page).Font = Term.F(9.5f);
         }
         BuildMovesTab(tabPages[0]);
         BuildZonesTab(tabPages[1]);
 
         // ---- 5. the timeline ----
-        var timeline = new SkinPanel { Location = new Point(10, TIMELINE_Y), Size = new Size(CW - 20, CH - TIMELINE_Y - 6), Tint = Term.BoxTint };
+        var timeline = new SkinPanel { Location = new Point(10, TIMELINE_Y), Size = new Size(CW - 20, TIMELINE_H), Tint = Term.BoxTint };
         timeline.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
         root.Controls.Add(timeline);
         moveButton = Small("Magazine insert", 8, 6, 150, StartMove, timeline, "MAGAZINE INSERT: the magazine leaves the gun into the left hand and the hand is put on the move's FIRST frame (the magazine at the mouth of the well). Then step through it.");
@@ -144,6 +154,29 @@ partial class MainWindow {
             tabButtons[i].ForeColor = TAB_LATER[i] == null || i == n ? Term.Ink : Term.Dim;
         }
         Title();
+        FitHeight();
+    }
+
+    // a tab says how tall its page is now (a row opened or closed); the window follows when that tab is open
+    void SetPageHeight(int tab, int h) {
+        if (tab < 0 || tab >= pageHeights.Count || pageHeights[tab] == h) return;
+        pageHeights[tab] = h;
+        if (tab == tabNow) FitHeight();
+    }
+
+    // the page as tall as the open tab needs; the window as tall as that, but never past the bottom of the screen (then it
+    // scrolls); the width is left as it is (Tefa sets it, or "Game left, app right")
+    void FitHeight() {
+        if (middle == null || pageHeights.Count == 0) return;
+        int h = pageHeights[tabNow];
+        middle.Height = h;
+        int need = PAGE_Y + h + 8;
+        root.AutoScrollMinSize = new Size(CW, need);
+        var area = Screen.FromControl(this).WorkingArea;
+        int chrome = Height - ClientSize.Height;
+        int room = Math.Max(CH, area.Bottom - Top - chrome);
+        int ch = Math.Min(need, room);
+        if (ClientSize.Height != ch) ClientSize = new Size(ClientSize.Width, ch);
     }
 
     void Title() {

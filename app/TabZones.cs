@@ -1,54 +1,112 @@
 // TabZones.cs -- Enhanced VR Presence, step 2c (2026-12-06): the Grip zones tab (plan 2026-12-06b, D1, D3, D6). Tefa,
-// 2026-12-06: "the app does need all the window view apps baked into it"; then "i can finally start hand tuning things to a
-// fine detail. please ... build the rest of the app".
+// 2026-12-06: "the app does need all the window view apps baked into it"; "i can finally start hand tuning things to a fine
+// detail"; then (the same day, on the first version's one row of buttons): "the others - grip zones and Hand poser and so
+// on, to extend out downwards ... there is all that free space where the drop down additional sliders and tuners can fit".
 //
-// One button per zone the gun in hand has (the mod lists them, b209). Picking one: the held left hand goes onto it (the
-// dock takes it where the part has a kept hold, so the hand sits as it would in play), its sphere lights in the game, and the
-// four tune rows move it: right / left, up / down, forward / back, size, 1 mm a click (Shift 5 mm). Every click goes into
-// zones.json at once (the same file the Grip Zones app and the mod use, Zones.cs), for THIS gun; RESET drops this gun's
-// numbers for the zone. LET GO OF IT: the hand is the controller's again.
+// A list, as the Grip Zones app has it: one row per zone the gun in hand has (the mod lists them, b209), each with an arrow.
+// Opening a row picks the zone: the held left hand goes onto it (the dock takes it where the part has a kept hold, so the
+// hand sits as it would in play), its sphere's row opens in the game, and under the row its tuners drop down: right / left,
+// up / down, forward / back and size, each a slider with - and + (1 mm a click, Shift 5 mm) and its value; RESET and LET
+// GO OF IT. Every change goes into zones.json at once (the same file the Grip Zones app and the mod use, Zones.cs), for THIS
+// gun. Opening another row closes the open one; clicking the open row's arrow closes it and the hand is let go.
 using System;
 using System.Drawing;
 using System.Windows.Forms;
 
 partial class MainWindow {
     static readonly string[] ZONE_ROWS = { "mag", "mag-hc", "well", "part", "slide-left", "grip" };
-    readonly SkinButton[] zoneButtons = new SkinButton[ZONE_ROWS.Length];
+    const int ZONE_HEAD_H = 30, ZONE_ROW_GAP = 4, TUNE_ROW_H = 46, SLIDER_W = 720;
+    const int PLACE_MM = 200, SIZE_MIN_MM = 10, SIZE_MAX_MM = 300;
+    readonly SkinButton[] zoneHeads = new SkinButton[ZONE_ROWS.Length];
+    SkinPanel zoneTuner;
+    readonly FancySlider[] zoneSliders = new FancySlider[4];
     readonly SkinLabel[] zoneValues = new SkinLabel[4];
     readonly SkinButton[] zoneSteps = new SkinButton[8];
     SkinButton zoneLetGo, zoneReset;
-    SkinLabel zoneInfo;
-    string zonePicked = "";              // the row picked here ("" = none): the selection's zone (D3)
+    SkinLabel zoneInfo, zoneNone;
+    SkinPanel zonePage;
+    string zonePicked = "";              // the row open here ("" = none): the selection's zone (D3)
     int zoneOpenWritten = -1000;
+    bool zoneSyncing;
+    string zoneLayout = "";
 
     void BuildZonesTab(SkinPanel page) {
+        zonePage = page;
         page.Controls.Clear();
         for (int i = 0; i < ZONE_ROWS.Length; i++) {
             string row = ZONE_ROWS[i];
-            zoneButtons[i] = Small(Zones.Label(row), 10 + i * 128, 6, 122, () => PickZone(row), page,
-                "Put the held left hand on the " + Zones.Label(row).ToUpperInvariant() + " zone and light its sphere in the game; the rows below then move that zone.");
+            var h = Small("", 10, 6, 1100, () => PickZone(zonePicked == row ? "" : row), page,
+                "The " + Zones.Label(row).ToUpperInvariant() + " zone. Open it: the held left hand goes onto it, its sphere lights in the game, and its tuners drop down here. Click again to close it and let go.");
+            h.TextAlign = ContentAlignment.MiddleLeft;
+            h.Height = ZONE_HEAD_H;
+            h.Font = Term.Bold(10f);
+            zoneHeads[i] = h;
         }
-        zoneLetGo = Small("LET GO OF IT", 10 + ZONE_ROWS.Length * 128 + 12, 6, 130, () => PickZone(""), page, "LET GO OF IT: the left hand is the controller's again and the sphere goes out. The numbers stay as tuned.");
-        string[] names = { "right", "up", "forward", "size" };
-        string[] minus = { "◀ left", "▼ down", "back", "smaller" }, plus = { "right ▶", "up ▲", "front", "bigger" };
-        string[] helps = { "the zone 1 mm to the LEFT / RIGHT of the gun, as you see it (Shift: 5 mm)", "the zone 1 mm DOWN / UP (Shift: 5 mm)",
-                           "the zone 1 mm BACK toward you / to the FRONT toward the muzzle (Shift: 5 mm)", "the zone's size 1 mm smaller / bigger (Shift: 5 mm); the hand takes hold inside it" };
+        zoneNone = Label("", 10, 10, 1100, 22, Term.Dim, page);
+        zoneNone.Font = Term.F(9.5f);
+
+        // the tuners of the open row: one panel moved under it
+        zoneTuner = new SkinPanel { Location = new Point(10, 40), Size = new Size(1300, 4 * TUNE_ROW_H + 48), Tint = Term.BoxTint };
+        page.Controls.Add(zoneTuner);
+        string[] names = { "left / right", "down / up", "back / front", "size" };
+        string[] lefts = { "LEFT", "DOWN", "BACK", "SMALLER" }, rights = { "RIGHT", "UP", "FRONT", "BIGGER" };
+        string[] helps = { "the zone LEFT / RIGHT of the gun, as you see it", "the zone DOWN / UP", "the zone BACK toward you / to the FRONT toward the muzzle",
+                           "the zone's size (its radius): the hand takes hold inside it" };
         for (int a = 0; a < 4; a++) {
-            int axis = a, x = 10 + a * 300;
-            zoneSteps[a * 2] = Small(minus[a], x, 40, 82, () => ZoneStep(axis, -1), page, "Move " + helps[a] + ".");
-            zoneValues[a] = Label("", x + 86, 45, 120, 20, Term.Ink, page);
-            zoneValues[a].Font = Term.F(9.5f);
-            zoneValues[a].TextAlign = ContentAlignment.TopCenter;
+            int axis = a, y = 6 + a * TUNE_ROW_H;
+            var name = Label(names[a], 14, y + 9, 140, 22, Term.Ink, zoneTuner);
+            name.Font = Term.Bold(10f);
+            zoneSteps[a * 2] = Small("−", 160, y + 4, 40, () => ZoneStep(axis, -1), zoneTuner, "1 mm (Shift: 5 mm): " + helps[a] + ".");
+            var s = new FancySlider { Location = new Point(206, y), Size = new Size(SLIDER_W, 44), SmallChange = 1, LargeChange = 10, Signed = a < 3 };
+            if (a < 3) { s.Minimum = -PLACE_MM; s.Maximum = PLACE_MM; } else { s.Minimum = SIZE_MIN_MM; s.Maximum = SIZE_MAX_MM; }
+            s.LeftText = lefts[a]; s.RightText = rights[a];
+            s.ValueChanged += (o, e) => { if (!zoneSyncing) ZoneSet(axis, zoneSliders[axis].Value); };
+            zoneTuner.Controls.Add(s);
+            zoneSliders[a] = s;
+            Say(s, "Drag: " + helps[a] + ", in millimetres. The mouse wheel or the arrow keys on it: 1 mm.");
+            zoneSteps[a * 2 + 1] = Small("+", 206 + SLIDER_W + 6, y + 4, 40, () => ZoneStep(axis, +1), zoneTuner, "1 mm (Shift: 5 mm): " + helps[a] + ".");
+            zoneValues[a] = Label("", 206 + SLIDER_W + 54, y + 9, 160, 22, Term.Ink, zoneTuner);
+            zoneValues[a].Font = Term.F(10f);
             Say(zoneValues[a], "The zone's " + names[a] + (a == 3 ? " (its radius), in mm." : ", in mm from where the mod puts it by itself."));
-            zoneSteps[a * 2 + 1] = Small(plus[a], x + 210, 40, 82, () => ZoneStep(axis, +1), page, "Move " + helps[a] + ".");
         }
-        zoneReset = Small("RESET", 10 + 4 * 300, 40, 80, ZoneReset, page, "RESET: this gun's numbers for the picked zone go; the numbers for all guns (or the mod's own) apply again.");
-        zoneInfo = Label("", 10, 76, 1400, 20, Term.Dim, page);
+        int by = 6 + 4 * TUNE_ROW_H + 2;
+        zoneReset = Small("RESET", 160, by, 90, ZoneReset, zoneTuner, "RESET: this gun's numbers for the open zone go; the numbers for all guns (or the mod's own) apply again.");
+        zoneLetGo = Small("LET GO OF IT", 256, by, 130, () => PickZone(""), zoneTuner, "LET GO OF IT: the row closes, the left hand is the controller's again and the sphere goes out. The numbers stay as tuned.");
+        zoneInfo = Label("", 400, by + 5, 880, 20, Term.Dim, zoneTuner);
         zoneInfo.Font = Term.F(9.5f);
-        Say(zoneInfo, "What the hand is doing on the picked zone, and whose numbers the buttons change.");
+        Say(zoneInfo, "What the hand is doing on the open zone, and whose numbers the tuners change.");
+        LayoutZones();
     }
 
-    // pick a zone (or "" = none): the hand onto it, its sphere lit, its numbers shown (D3: the selection)
+    // the rows top to bottom, the tuners under the open one; the page's height follows, and the window with it (Shell.cs FitHeight)
+    void LayoutZones() {
+        if (zonePage == null) return;
+        var sig = new System.Text.StringBuilder(zonePicked + "|" + state.Alive + "|");
+        foreach (var z in state.Zones) sig.Append(z.Id).Append(z.Fitted ? "+" : "-");
+        if (sig.ToString() == zoneLayout) return;
+        zoneLayout = sig.ToString();
+        int y = 6;
+        bool any = false;
+        for (int i = 0; i < ZONE_ROWS.Length; i++) {
+            var z = state.Zones.Find(q => q.Id == ZONE_ROWS[i]);
+            var h = zoneHeads[i];
+            h.Visible = z != null;
+            if (z == null) continue;
+            any = true;
+            h.Location = new Point(10, y);
+            h.Enabled = z.Fitted;
+            y += ZONE_HEAD_H + ZONE_ROW_GAP;
+            if (zonePicked == ZONE_ROWS[i]) { zoneTuner.Location = new Point(30, y); y += zoneTuner.Height + ZONE_ROW_GAP; }
+        }
+        zoneTuner.Visible = zonePicked != "" && any;
+        zoneNone.Visible = !any;
+        zoneNone.Text = !state.Alive ? "Start the game with a gun in hand: its zones show here." : "This gun has no grip zones.";
+        if (!any) y = 40;
+        SetPageHeight(1, y + 6);
+        zoneShown = null;
+    }
+
+    // open a zone (or "" = none): the hand onto it, its sphere lit, its tuners under it (D3: the selection)
     void PickZone(string row) {
         zonePicked = row;
         if (row == "") {
@@ -60,6 +118,7 @@ partial class MainWindow {
             Select("zone", row);
         }
         if (link.DataDir != null) { Zones.WriteOpen(link.DataDir, row); zoneOpenWritten = ticks; }
+        LayoutZones();
         Refresh2();
     }
 
@@ -74,6 +133,16 @@ partial class MainWindow {
         zoneShown = null;
         Refresh2();
     }
+    // a slider dragged: that number set outright
+    void ZoneSet(int which, int mm) {
+        if (zonePicked == "" || link.DataDir == null) return;
+        var all = Zones.Load(link.DataDir);
+        double now = which == 3 ? Zones.SizeMm(all, ZoneGroup, zonePicked, ZoneLiveR) : Zones.PlaceMm(all, ZoneGroup, zonePicked)[which];
+        if (Math.Abs(now - mm) < 0.5) return;
+        Zones.Step(all, ZoneGroup, zonePicked, which, mm - now, ZoneLiveR);
+        Zones.Save(link.DataDir, all);
+        zoneShown = null;
+    }
     void ZoneReset() {
         if (zonePicked == "" || link.DataDir == null) return;
         var all = Zones.Load(link.DataDir);
@@ -83,38 +152,41 @@ partial class MainWindow {
         Refresh2();
     }
 
-    // five times a second (Refresh2): which zones this gun has, the picked one's numbers, the open row kept fresh
+    // five times a second (Refresh2): the rows, the open zone's numbers, the open row kept fresh for the game
     string zoneShown;
     void RefreshZones() {
         if (zoneInfo == null) return;
+        LayoutZones();
         for (int i = 0; i < ZONE_ROWS.Length; i++) {
             var z = state.Zones.Find(q => q.Id == ZONE_ROWS[i]);
-            var b = zoneButtons[i];
-            b.Visible = z != null || !state.Alive;
-            b.Enabled = state.Alive && z != null && z.Fitted;
-            b.BackColor = zonePicked == ZONE_ROWS[i] ? Term.Lit : Term.ButtonBack;
+            if (z == null) continue;
+            bool open = zonePicked == ZONE_ROWS[i];
+            string t = (open ? "▼   " : "▶   ") + Zones.Label(ZONE_ROWS[i]) + (z.Fitted ? "" : "   (not fitted)") + "   ·   size " + (z.R * 1000).ToString("0") + " mm";
+            if (zoneHeads[i].Text != t) zoneHeads[i].Text = t;
+            zoneHeads[i].BackColor = open ? Term.Lit : Term.ButtonBack;
         }
-        bool on = zonePicked != "" && state.Alive;
-        zoneLetGo.Enabled = zonePicked != "";
-        foreach (var s in zoneSteps) s.Enabled = on;
-        zoneReset.Enabled = on;
         if (zonePicked != "" && link.DataDir != null && ticks - zoneOpenWritten > 60) { Zones.WriteOpen(link.DataDir, zonePicked); zoneOpenWritten = ticks; }
-        string sig = zonePicked + "|" + state.Gun + "|" + state.Zone + "|" + state.Dock + "|" + ZoneLiveR.ToString("0.000") + "|" + (link.DataDir == null ? 0 : System.IO.File.GetLastWriteTimeUtc(System.IO.Path.Combine(link.DataDir, "zones.json")).Ticks);
+        if (zonePicked == "" || link.DataDir == null) return;
+        bool dragging = false;
+        foreach (var s in zoneSliders) if (s.Capture) dragging = true;
+        string sig = zonePicked + "|" + state.Gun + "|" + state.Zone + "|" + state.Dock + "|" + ZoneLiveR.ToString("0.000") + "|" + System.IO.File.GetLastWriteTimeUtc(System.IO.Path.Combine(link.DataDir, "zones.json")).Ticks;
         if (sig == zoneShown) return;
         zoneShown = sig;
-        if (zonePicked == "" || link.DataDir == null) {
-            foreach (var v in zoneValues) v.Text = "";
-            zoneInfo.Text = !state.Alive ? "Start the game with a gun in hand: its zones show here." : "Pick a zone: the held left hand goes onto it and its sphere lights up.";
-            return;
-        }
         var all = Zones.Load(link.DataDir);
         var p = Zones.PlaceMm(all, ZoneGroup, zonePicked);
+        double size = Zones.SizeMm(all, ZoneGroup, zonePicked, ZoneLiveR);
         zoneValues[0].Text = (p[0] >= 0 ? "right " : "left ") + Math.Abs(p[0]).ToString("0") + " mm";
         zoneValues[1].Text = (p[1] >= 0 ? "up " : "down ") + Math.Abs(p[1]).ToString("0") + " mm";
         zoneValues[2].Text = (p[2] >= 0 ? "front " : "back ") + Math.Abs(p[2]).ToString("0") + " mm";
-        zoneValues[3].Text = "size " + Zones.SizeMm(all, ZoneGroup, zonePicked, ZoneLiveR).ToString("0") + " mm";
+        zoneValues[3].Text = "size " + size.ToString("0") + " mm";
+        if (!dragging) {
+            zoneSyncing = true;
+            for (int a = 0; a < 3; a++) zoneSliders[a].Value = (int)Math.Round(Math.Max(-PLACE_MM, Math.Min(PLACE_MM, p[a])));
+            zoneSliders[3].Value = (int)Math.Round(Math.Max(SIZE_MIN_MM, Math.Min(SIZE_MAX_MM, size)));
+            zoneSyncing = false;
+        }
         string gun = state.Gun == 3046 ? "the LEMI" : state.Gun > 0 ? "gun " + state.Gun : "all guns";
         string hand = state.Zone != zonePicked ? "the hand is on its way" : state.Dock != 0 ? "the hand holds it as in play (its kept hold)" : "the hand at its middle (no kept hold for this part yet)";
-        zoneInfo.Text = Zones.Label(zonePicked).ToUpperInvariant() + ": " + hand + ".   The buttons set " + gun + "'s own numbers; RESET goes back to the numbers for all guns.";
+        zoneInfo.Text = hand + ".   Setting " + gun + "'s own numbers (RESET: back to all guns').";
     }
 }

@@ -13,8 +13,10 @@ class TermButton : SkinButton {
         var r = ClientRectangle;
         using (var back = new SolidBrush(BackColor)) g.FillRectangle(back, r);
         using (var edge = new Pen(Term.OffEdge)) g.DrawRectangle(edge, 0, 0, r.Width - 1, r.Height - 1);
-        TextRenderer.DrawText(g, Text, Font, r, Term.Off,
-            TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
+        var across = TextAlign == ContentAlignment.MiddleLeft || TextAlign == ContentAlignment.TopLeft || TextAlign == ContentAlignment.BottomLeft ? TextFormatFlags.Left
+                   : TextAlign == ContentAlignment.MiddleRight || TextAlign == ContentAlignment.TopRight || TextAlign == ContentAlignment.BottomRight ? TextFormatFlags.Right : TextFormatFlags.HorizontalCenter;
+        var inner = new Rectangle(r.X + Padding.Left + 3, r.Y, r.Width - Padding.Horizontal - 6, r.Height);
+        TextRenderer.DrawText(g, Text, Font, inner, Term.Off, across | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
     }
     protected override void OnEnabledChanged(System.EventArgs e) { Invalidate(); base.OnEnabledChanged(e); }
 }
