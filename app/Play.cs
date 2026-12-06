@@ -41,20 +41,24 @@ class Play : IDisposable {
     uint gamePid; DateTime pidAt = DateTime.MinValue;
     public double TurnYaw, TurnPitch;          // degrees asked by the mouse since the last Tick took them
     public Action<int, bool> HotKey;           // F or a number key pressed with the game in front (the key, Ctrl held): Hotkeys.cs
-    public bool On { get { return kHook != IntPtr.Zero; } }
-
+    // 2026-12-06 (Tefa: "pressing F again doesn't untick it"): the keys hook is on all the time the window is open, so F and
+    // the numbers reach the app from the game in FLY too; W A S D and the mouse turning only while Playing (FLY off).
+    public bool On { get { return mHook != IntPtr.Zero; } }      // playing
     public Play() { kProc = OnKey; mProc = OnMouse; }
     public void Start() {
-        if (kHook != IntPtr.Zero) return;
-        kHook = SetWindowsHookEx(WH_KEYBOARD_LL, kProc, GetModuleHandle(null), 0);
-        mHook = SetWindowsHookEx(WH_MOUSE_LL, mProc, GetModuleHandle(null), 0);
+        if (kHook == IntPtr.Zero) kHook = SetWindowsHookEx(WH_KEYBOARD_LL, kProc, GetModuleHandle(null), 0);
+        if (mHook == IntPtr.Zero) mHook = SetWindowsHookEx(WH_MOUSE_LL, mProc, GetModuleHandle(null), 0);
     }
-    public void Stop() {
-        if (kHook != IntPtr.Zero) { UnhookWindowsHookEx(kHook); kHook = IntPtr.Zero; }
+    public void Stop() {   // playing off; the keys hook stays for F and the numbers
+        if (kHook == IntPtr.Zero) kHook = SetWindowsHookEx(WH_KEYBOARD_LL, kProc, GetModuleHandle(null), 0);
         if (mHook != IntPtr.Zero) { UnhookWindowsHookEx(mHook); mHook = IntPtr.Zero; }
         held.Clear(); TurnYaw = TurnPitch = 0;
     }
-    public void Dispose() { Stop(); }
+    public void Close() {
+        Stop();
+        if (kHook != IntPtr.Zero) { UnhookWindowsHookEx(kHook); kHook = IntPtr.Zero; }
+    }
+    public void Dispose() { Close(); }
 
     // the game (or the simulator's preview, the same program) is the window in front
     public bool GameInFront() {
@@ -69,7 +73,7 @@ class Play : IDisposable {
 
     // the left stick from W A S D (x right, y ahead); 0, 0 when the game is not in front
     public double[] Stick() {
-        if (!GameInFront()) { held.Clear(); return new[] { 0.0, 0.0 }; }
+        if (!On || !GameInFront()) { held.Clear(); return new[] { 0.0, 0.0 }; }
         double x = (held.Contains(0x44) ? 1 : 0) - (held.Contains(0x41) ? 1 : 0), y = (held.Contains(0x57) ? 1 : 0) - (held.Contains(0x53) ? 1 : 0);
         if (x != 0 && y != 0) { x *= 0.7071; y *= 0.7071; }
         return new[] { x, y };
@@ -80,7 +84,7 @@ class Play : IDisposable {
             var k = (KBLL)Marshal.PtrToStructure(lParam, typeof(KBLL));
             bool wasd = k.Vk == 0x57 || k.Vk == 0x41 || k.Vk == 0x53 || k.Vk == 0x44;
             int msg = wParam.ToInt32();
-            if (wasd && GameInFront()) {
+            if (wasd && On && GameInFront()) {
                 if (msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN) held.Add(k.Vk);
                 else if (msg == WM_KEYUP || msg == WM_SYSKEYUP) held.Remove(k.Vk);
                 return (IntPtr)1;

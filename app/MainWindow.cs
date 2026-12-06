@@ -220,7 +220,21 @@ partial class MainWindow : Form {
     const int MIN_W = 1100;
     [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr hwnd);
     // while flying the game must not be the window in front (it reads the mouse raw then): this window takes the front
-    void TakeFront() { if (GetForegroundWindow() != Handle) SetForegroundWindow(Handle); }
+    // 2026-12-06 (Tefa: F in the game ticked FLY, "but then i get to rotate ethan left and right without pressing anything"):
+    // the game stayed in front and read the mouse itself, because Windows refuses a plain SetForegroundWindow from a program
+    // that is not in front. Joining the front window's input for a moment is allowed.
+    [DllImport("user32.dll")] static extern bool AttachThreadInput(uint a, uint b, bool attach);
+    [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+    [DllImport("user32.dll")] static extern bool BringWindowToTop(IntPtr hwnd);
+    void TakeFront() {
+        IntPtr front = GetForegroundWindow();
+        if (front == Handle) return;
+        uint pid, theirs = GetWindowThreadProcessId(front, out pid), mine = GetCurrentThreadId();
+        bool joined = theirs != 0 && theirs != mine && AttachThreadInput(mine, theirs, true);
+        BringWindowToTop(Handle);
+        SetForegroundWindow(Handle);
+        if (joined) AttachThreadInput(mine, theirs, false);
+    }
     void Zoom(int notches) { cam.Dolly(notches * (Down(Keys.ControlKey) ? FlyCam.WHEEL_FINE_M : FlyCam.WHEEL_M)); }
     // step 2b: the key the slider stands on, 1 mm (Shift: 5 mm) along one of the gun's axes; making and removing keys
     bool OnKey { get { return keysNow != null && keysNow.Exists(k => k.At == link.Step); } }
@@ -256,6 +270,7 @@ partial class MainWindow : Form {
     }
     void SetFly(bool on) {
         if (on) {
+            TakeFront();
             cam.Start(Link.HeadNow());
             leaving = false;
             link.Fly = true;
@@ -378,6 +393,7 @@ partial class MainWindow : Form {
         if (flying && !mouse.On) mouse.Start(); else if (!flying && mouse.On) mouse.Stop();
         bool playable = !cam.Flying && !leaving;
         if (playable && !play.On) play.Start(); else if (!playable && play.On) { play.Stop(); PlayStick(0, 0); }
+        else if (!playable) play.Stop();   // (the keys hook on, for F and the numbers in FLY)
         bool onKey = moving && OnKey, end = link.Step == 0 || link.Step == Link.STEPS;
         foreach (var b in tuneButtons) if (b != null) b.Enabled = onKey;
         keyHereButton.Enabled = moving && keysNow != null && !OnKey && !end;
@@ -406,7 +422,7 @@ partial class MainWindow : Form {
         timer.Stop();
         if (helpTip != null) helpTip.Close();
         mouse.Stop();
-        play.Stop(); RobotStick.Left(0, 0);
+        play.Close(); RobotStick.Left(0, 0);
         link.StopBeat();
         if (link.Move != "") { link.Command("letgo"); link.SayAndWait(); }
         if (cam.Flying) {
