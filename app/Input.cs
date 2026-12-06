@@ -8,8 +8,9 @@
 // else runs. What the hooks find is handed to the window (Post, its BeginInvoke) or kept for it to read (Held, TakeTurn).
 //
 // FLY on, the pointer over a picture of the game (its own window or the simulator's preview):
-//   right button held + move = look (turn the camera);  LEFT button held + move = the camera moves LEVEL the way the mouse
-//   goes (up = ahead, right = right);  the wheel = nearer / further.  Those buttons and the wheel are kept from the game.
+//   right button held + move = turn the camera;  LEFT button held + move = ahead / back, level;  MIDDLE button held + move =
+//   the picture slides: right / left and up / down;  the wheel = nearer / further.  Those buttons and the wheel are kept
+//   from the game.
 // FLY off, the game in front ("playing"): W A S D = the robot's left stick; mouse moves = the simulator's head turns (the
 //   pointer stays put); both kept from the game and the simulator.
 // Always, with this app (its window or its help box) or the game in front: F (FLY on / off), 1..0 (the gun's zones; Ctrl +
@@ -27,7 +28,7 @@ class Input : IDisposable {
     // what the window sets
     public volatile bool Flying, Playing;
     public Action<Action> Post;                           // runs an action on the window's thread (BeginInvoke)
-    public Action<int, int> Look, Pan;                    // pixels moved with the right / left button held (FLY)
+    public Action<int, int> Look, Pan, Slide;             // pixels moved with the right / left / middle button held (FLY)
     public Action<int> Wheel;                             // notches: positive = away from the user = nearer (FLY)
     public Action Touched;                                // a button or the wheel used on the game's picture: the window takes the front
     public Action<int, bool> HotKey;                      // F or a number key (the key, Ctrl held)
@@ -52,6 +53,7 @@ class Input : IDisposable {
     [DllImport("kernel32.dll")] static extern IntPtr GetModuleHandle(string name);
     const int WH_KEYBOARD_LL = 13, WH_MOUSE_LL = 14;
     const int WM_MOUSEMOVE = 0x200, WM_LBUTTONDOWN = 0x201, WM_LBUTTONUP = 0x202, WM_RBUTTONDOWN = 0x204, WM_RBUTTONUP = 0x205, WM_MOUSEWHEEL = 0x20A;
+    const int WM_MBUTTONDOWN = 0x207, WM_MBUTTONUP = 0x208;
     const int WM_KEYDOWN = 0x100, WM_KEYUP = 0x101, WM_SYSKEYDOWN = 0x104, WM_SYSKEYUP = 0x105;
     const uint WM_QUIT = 0x12, GA_ROOT = 2, LLMHF_INJECTED = 1;
 
@@ -61,7 +63,7 @@ class Input : IDisposable {
     readonly object gate = new object();
     readonly HashSet<uint> held = new HashSet<uint>();    // keys held that the hooks keep from others (W A S D, Q, E)
     double turnYaw, turnPitch;
-    bool looking, panning, leftHeld;
+    bool looking, panning, leftHeld, sliding;
     POINT last;
     uint gamePid; DateTime pidAt = DateTime.MinValue;
     readonly uint myPid = (uint)Process.GetCurrentProcess().Id;
@@ -163,10 +165,10 @@ class Input : IDisposable {
             int msg = wParam.ToInt32();
             var m = (MSLL)Marshal.PtrToStructure(lParam, typeof(MSLL));
             if (msg == WM_MOUSEMOVE) {
-                if (looking || panning) {
+                if (looking || panning || sliding) {
                     int dx = m.Pt.X - last.X, dy = m.Pt.Y - last.Y;
                     last = m.Pt;
-                    if (dx != 0 || dy != 0) { var f = looking ? Look : Pan; Send(() => { if (f != null) f(dx, dy); }); }
+                    if (dx != 0 || dy != 0) { var f = looking ? Look : sliding ? Slide : Pan; Send(() => { if (f != null) f(dx, dy); }); }
                 } else if (Playing && !Flying && (m.Flags & LLMHF_INJECTED) == 0 && GameInFront()) {
                     POINT now;
                     if (GetCursorPos(out now)) lock (gate) {   // the pointer stays put: the move asked is where it would have gone
@@ -175,21 +177,22 @@ class Input : IDisposable {
                     }
                     return (IntPtr)1;
                 }
-            } else if (Flying && (msg == WM_RBUTTONDOWN || msg == WM_LBUTTONDOWN)) {
+            } else if (Flying && (msg == WM_RBUTTONDOWN || msg == WM_LBUTTONDOWN || msg == WM_MBUTTONDOWN)) {
                 if (OverGame(m.Pt)) {
-                    if (msg == WM_RBUTTONDOWN) looking = true; else { panning = true; leftHeld = true; }
+                    if (msg == WM_RBUTTONDOWN) looking = true; else if (msg == WM_MBUTTONDOWN) sliding = true; else { panning = true; leftHeld = true; }
                     last = m.Pt;
                     Send(Touched);
                     return (IntPtr)1;
                 }
             } else if (msg == WM_RBUTTONUP && looking) { looking = false; return (IntPtr)1; }
             else if (msg == WM_LBUTTONUP && leftHeld) { leftHeld = false; panning = false; return (IntPtr)1; }
-            else if (msg == WM_MOUSEWHEEL && Flying && (looking || panning || OverGame(m.Pt))) {
+            else if (msg == WM_MBUTTONUP && sliding) { sliding = false; return (IntPtr)1; }
+            else if (msg == WM_MOUSEWHEEL && Flying && (looking || panning || sliding || OverGame(m.Pt))) {
                 int notches = (short)(m.MouseData >> 16) / 120;
                 if (notches != 0) { var w = Wheel; Send(() => { if (w != null) w(notches); }); }
                 return (IntPtr)1;
             }
-            if (!Flying) { looking = panning = leftHeld = false; }
+            if (!Flying) { looking = panning = leftHeld = sliding = false; }
         }
         return CallNextHookEx(mHook, code, wParam, lParam);
     }

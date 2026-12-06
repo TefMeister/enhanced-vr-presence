@@ -75,7 +75,8 @@ partial class MainWindow : Form {
         link.StartBeat();
         input.Post = a => { try { if (IsHandleCreated && !IsDisposed) BeginInvoke(a); } catch (InvalidOperationException) { } };
         input.Look = (dx, dy) => { if (cam.Flying && !leaving) cam.Look(dx, dy); };
-        input.Pan = (dx, dy) => { if (cam.Flying && !leaving) cam.Pan(dx, dy, Down(Keys.ShiftKey), Down(Keys.ControlKey)); };
+        input.Pan = (dx, dy) => { if (cam.Flying && !leaving) cam.Ahead(dy, Down(Keys.ShiftKey), Down(Keys.ControlKey)); };
+        input.Slide = (dx, dy) => { if (cam.Flying && !leaving) cam.Slide(dx, dy, Down(Keys.ShiftKey), Down(Keys.ControlKey)); };
         input.Wheel = n => { if (cam.Flying && !leaving) Zoom(n); };
         input.Touched = TakeFront;
         input.HotKey = HotKey;

@@ -78,15 +78,23 @@ class FlyCam {
         wz += v * (forward * -Math.Cos(yaw) * Math.Cos(pitch) + right * -Math.Sin(yaw));
     }
 
-    // 2026-12-06 (Tefa: "left click to just move the camera flat in the direction of the mouse"): the left button held on the
-    // game's picture: the camera moves LEVEL the way the mouse goes (up = ahead, right = right), PAN_M_PER_PIXEL a pixel
+    // 2026-12-06 (Tefa: "middle mouse button move the picture up down left right flat, then left mb does the forward and back
+    // part, mittle does the up and down and rmb does the rotation"). On the game's picture, PAN_M_PER_PIXEL a pixel
+    // (Shift 4 times, Ctrl a third):
+    //   Ahead: the left button held, the mouse up = ahead, down = back, level (the height stays)
+    //   Slide: the middle button held, the picture slides with the mouse: right / left and up / down
     public const double PAN_M_PER_PIXEL = 0.002;
-    public void Pan(int dxPixels, int dyPixels, bool fast, bool fine) {
+    static double PanK(bool fast, bool fine) { return PAN_M_PER_PIXEL * (fast ? 4.0 : fine ? 0.3 : 1.0); }
+    public void Ahead(int dyPixels, bool fast, bool fine) {
         orbitLeft = 0;
-        double k = PAN_M_PER_PIXEL * (fast ? 4.0 : fine ? 0.3 : 1.0), yaw = Rad(wyaw);
-        double right = dxPixels * k, ahead = -dyPixels * k;
-        wx += ahead * -Math.Sin(yaw) + right * Math.Cos(yaw);
-        wz += ahead * -Math.Cos(yaw) + right * -Math.Sin(yaw);
+        double ahead = -dyPixels * PanK(fast, fine), yaw = Rad(wyaw);
+        wx += ahead * -Math.Sin(yaw); wz += ahead * -Math.Cos(yaw);
+    }
+    public void Slide(int dxPixels, int dyPixels, bool fast, bool fine) {
+        orbitLeft = 0;
+        double k = PanK(fast, fine), yaw = Rad(wyaw), right = dxPixels * k;
+        wx += right * Math.Cos(yaw); wz += right * -Math.Sin(yaw);
+        wy -= dyPixels * k;
     }
 
     // the wheel: nearer (positive) or further along where the camera looks
