@@ -50,7 +50,7 @@ partial class MainWindow : Form {
     readonly bool quiet;
     protected override bool ShowWithoutActivation { get { return quiet; } }
 
-    public MainWindow(string gameArg, bool quiet) {
+    public MainWindow(string gameArg, bool quiet, string setupArg = null) {
         this.quiet = quiet;
         Text = "Enhanced VR Presence";
         ClientSize = new Size(CW, CH);
@@ -72,6 +72,46 @@ partial class MainWindow : Form {
         mouse.Wheel = n => { if (cam.Flying && !leaving) Zoom(n); };
         mouse.Touched = TakeFront;
         FormClosing += (s, e) => CloseDown();
+        // setups: dropped on the window, given on the command line (a double click on one), or handed over by a second start
+        AllowDrop = true;
+        DragEnter += (s, e) => { if (DroppedSetup(e) != null) e.Effect = DragDropEffects.Copy; };
+        DragDrop += (s, e) => { string f = DroppedSetup(e); if (f != null) LoadSetup(f); };
+        Handoff.Take();                                   // a request left from before this copy started is old
+        Setup.Register(Application.ExecutablePath);
+        if (setupArg != null) Shown += (s, e) => LoadSetup(setupArg);
+    }
+
+    // ---- setups (Setup.cs) ----------------------------------------------------------------------------------------------
+    string notice; int noticeUntil;
+    void Notice(string text) { notice = text; noticeUntil = ticks + 60 * 8; Refresh2(); }
+    static string DroppedSetup(DragEventArgs e) {
+        var files = e.Data.GetData(DataFormats.FileDrop) as string[];
+        return files != null && files.Length == 1 && files[0].EndsWith(Setup.EXT, StringComparison.OrdinalIgnoreCase) ? files[0] : null;
+    }
+    void SaveSetup() {
+        if (link.DataDir == null || !System.IO.Directory.Exists(link.DataDir)) { Notice("SAVE SETUP: Village's data folder was not found."); return; }
+        System.IO.Directory.CreateDirectory(Setup.Folder);
+        using (var d = new SaveFileDialog { InitialDirectory = Setup.Folder, Filter = "Enhanced VR Presence setup (*.evpsetup)|*.evpsetup",
+                                             FileName = "Village setup " + DateTime.Now.ToString("yyyy-MM-dd HH-mm"), DefaultExt = "evpsetup", AddExtension = true, OverwritePrompt = true }) {
+            if (d.ShowDialog(this) != DialogResult.OK) return;
+            try { int n = Setup.Save(link.DataDir, d.FileName); Notice("SAVED: " + System.IO.Path.GetFileNameWithoutExtension(d.FileName) + " (" + n + " files)"); }
+            catch (Exception ex) { Notice("NOT SAVED: " + ex.Message); }
+        }
+    }
+    void LoadSetup(string path) {
+        if (link.DataDir == null || !System.IO.Directory.Exists(link.DataDir)) { Notice("LOAD SETUP: Village's data folder was not found."); return; }
+        if (path == null) {
+            System.IO.Directory.CreateDirectory(Setup.Folder);
+            using (var d = new OpenFileDialog { InitialDirectory = Setup.Folder, Filter = "Enhanced VR Presence setup (*.evpsetup)|*.evpsetup" }) {
+                if (d.ShowDialog(this) != DialogResult.OK) return;
+                path = d.FileName;
+            }
+        }
+        try {
+            int n = Setup.Load(link.DataDir, path);
+            Notice(n < 0 ? "NOT LOADED: that file is not a setup of this app." : "LOADED: " + System.IO.Path.GetFileNameWithoutExtension(path) + " (" + n + " files; the old ones kept aside)");
+            ReadKeys();
+        } catch (Exception ex) { Notice("NOT LOADED: " + ex.Message); }
     }
 
     SkinButton Button(string text, int x, int y, int w, int h, Action click, Control parent) {
@@ -206,6 +246,14 @@ partial class MainWindow : Form {
             Refresh2();
         }
         if (ticks % 12 == 3) HelpTick();
+        if (ticks % 30 == 7) {                            // a second start of the app asked for something (Handoff.cs)
+            string asked = Handoff.Take();
+            if (asked != null) {
+                if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+                Activate();
+                if (asked != Handoff.SHOW) LoadSetup(asked);
+            }
+        }
         if (ticks % READ_EVERY_TICKS == 0) {
             if (link.GameFolder == null) link.Use(Link.FindVillage());
             state = link.Read();
@@ -229,6 +277,7 @@ partial class MainWindow : Form {
         else s = "In play, gun " + state.Gun + (state.Gun == 3046 ? " (LEMI)" : " (step 1 knows the LEMI only)") + "   |   magazine: " + MAG[Math.Max(0, Math.Min(5, state.Mag % 10))] +
                  "   |   hold " + (state.Puppet ? "ON" : "off") + "   |   fly " + (state.Fly ? "ON" : "off") +
                  (retakes > 0 || link.WorstGapSec > 1.0 || link.Fails > 0 ? "   |   link: worst wait " + link.WorstGapSec.ToString("0.0") + " s, missed " + link.Fails + ", taken again " + retakes : "");
+        if (notice != null && ticks < noticeUntil) s = notice + "   |   " + s; else notice = null;
         if (status.Text != s) status.Text = s;
         Title();
         status.ForeColor = state.Alive && state.Gun == 3046 ? Term.Good : Term.Warn;

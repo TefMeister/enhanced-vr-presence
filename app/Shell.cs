@@ -64,6 +64,11 @@ partial class MainWindow {
         homeButton = Small("Back into the head", 520, FLY_Y, 150, () => cam.GoHome(), root, "Fly the camera back to where Ethan's head is. FLY stays on.");
         helpButton = Small("HELP && INFO", CW - 10 - 170 - 6 - 116, FLY_Y, 116, ToggleHelp, root, "HELP & INFO: while on, whatever is under the mouse pointer says what it does, here, left of the pointer. Click again for off.");
         helpButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        // 2026-12-06, Tefa: "a save button next to HELP & INFO, so i can actually save this setup as a file that the app recognizes"
+        var saveButton = Small("SAVE SETUP", helpButton.Left - 6 - 110, FLY_Y, 110, SaveSetup, root, "SAVE SETUP: everything tuned (the move's key frames, the grip zones, the hand on the gun, the reload and the hand wall's numbers) into ONE file, a name of your choice.\nThe app opens it again with LOAD SETUP, or by a double click on the file, or by dropping it on this window.");
+        saveButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        var loadButton = Small("LOAD SETUP", saveButton.Left - 6 - 110, FLY_Y, 110, () => LoadSetup(null), root, "LOAD SETUP: put a saved setup back into the game; the game takes it within a second.\nWhat is there now is copied aside first (Documents, Enhanced VR Presence, setups, before-load), so nothing is lost.");
+        loadButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         arrangeButton = Small("Game left, app right", CW - 10 - 170, FLY_Y, 170, Arrange, root, "The game's window to the left edge, this window right of it and as wide as the room there, the simulator's preview under it. Nothing is brought to the front.");
         arrangeButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
 

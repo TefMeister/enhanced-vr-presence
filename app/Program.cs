@@ -6,6 +6,9 @@
 //   EnhancedVRPresence.exe --game <folder>   use this game folder instead of looking for Village
 //   EnhancedVRPresence.exe --quiet           open without taking the keyboard from the window in front
 //   EnhancedVRPresence.exe --selftest <folder>   no window: the file rules in a stand-in game folder, prints PASS / FAIL
+//   EnhancedVRPresence.exe <file>.evpsetup  the window, with that setup loaded (Setup.cs); what a double click on one does
+// ONE copy at a time (2026-12-06: two copies were found running, both writing evp.json): a second start hands its setup
+// file (or just "show yourself") to the running copy through Handoff and ends.
 using System;
 using System.IO;
 using System.Windows.Forms;
@@ -13,16 +16,21 @@ using System.Windows.Forms;
 static class Program {
     [STAThread]
     static int Main(string[] args) {
-        string gameArg = null;
+        string gameArg = null, setupArg = null;
         bool quiet = false;
         for (int i = 0; i < args.Length; i++) {
             if (args[i] == "--game" && i + 1 < args.Length) gameArg = args[++i];
             else if (args[i] == "--quiet") quiet = true;
             else if (args[i] == "--selftest" && i + 1 < args.Length) return SelfTest(args[++i]) ? 0 : 1;
+            else if (args[i].EndsWith(Setup.EXT, StringComparison.OrdinalIgnoreCase)) setupArg = Path.GetFullPath(args[i]);
         }
-        Application.EnableVisualStyles();
-        Application.SetCompatibleTextRenderingDefault(false);
-        Application.Run(new MainWindow(gameArg, quiet));
+        bool first;
+        using (var one = new System.Threading.Mutex(true, "EnhancedVRPresence.OneCopy", out first)) {
+            if (!first) { Handoff.Send(setupArg ?? Handoff.SHOW); return 0; }
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            Application.Run(new MainWindow(gameArg, quiet, setupArg));
+        }
         return 0;
     }
 
@@ -68,6 +76,27 @@ static class Program {
               "the file has the keys AND start / end the same as the ends (a build before b208 still runs it)");
         check(File.ReadAllText(Path.Combine(data, "tracks.json")).Contains("3040"), "the other guns in tracks.json are kept");
         check(link.RemoveKey(20) && link.Keys().Count == 2, "REMOVE KEY on frame 20");
+
+        // SAVE SETUP / LOAD SETUP (Setup.cs), all inside the stand-in folder
+        link.AddKey(30);
+        File.WriteAllText(Path.Combine(data, "wall.txt"), "hand 6.0\n");
+        string setupFile = Path.Combine(folder, "setups", "test" + Setup.EXT);
+        check(Setup.Save(data, setupFile) == 2, "SAVE SETUP takes the tuning files that are there (tracks.json, wall.txt)");
+        string withKey = File.ReadAllText(Path.Combine(data, "tracks.json"));
+        link.RemoveKey(30);
+        File.WriteAllText(Path.Combine(data, "wall.txt"), "hand 9.9\n");
+        File.WriteAllText(Path.Combine(data, "zones.json"), "{\"x\":1}");
+        check(Setup.Load(data, setupFile, Path.Combine(folder, "setups")) == 2, "LOAD SETUP writes back the two files it holds");
+        check(File.ReadAllText(Path.Combine(data, "tracks.json")) == withKey && link.Keys().Exists(k => k.At == 30), "the key at 30 is back");
+        check(File.ReadAllText(Path.Combine(data, "wall.txt")) == "hand 6.0\n", "the hand wall's numbers are back");
+        check(File.ReadAllText(Path.Combine(data, "zones.json")) == "{\"x\":1}", "a file the setup does not hold is left as it is");
+        var kept2 = Directory.GetDirectories(Path.Combine(folder, "setups", "before-load"));
+        check(kept2.Length >= 1 && File.ReadAllText(Path.Combine(kept2[kept2.Length - 1], "wall.txt")) == "hand 9.9\n", "what was there before the load is kept aside");
+        File.WriteAllText(Path.Combine(folder, "setups", "not-a-setup" + Setup.EXT), "{\"app\":\"something else\"}");
+        check(Setup.Load(data, Path.Combine(folder, "setups", "not-a-setup" + Setup.EXT), Path.Combine(folder, "setups")) == -1, "a file that is not a setup is refused");
+        Directory.Delete(Path.Combine(folder, "setups"), true);
+        foreach (string f in new[] { "wall.txt", "zones.json" }) File.Delete(Path.Combine(data, f));
+        link.RemoveKey(30);
 
         link.Puppet = true; link.Lg = true; link.Move = "mag-insert"; link.Step = 12;
         link.Command("take"); link.SayAndWait();
