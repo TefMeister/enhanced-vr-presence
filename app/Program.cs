@@ -95,6 +95,41 @@ static class Program {
         File.WriteAllText(Path.Combine(folder, "setups", "not-a-setup" + Setup.EXT), "{\"app\":\"something else\"}");
         check(Setup.Load(data, Path.Combine(folder, "setups", "not-a-setup" + Setup.EXT), Path.Combine(folder, "setups")) == -1, "a file that is not a setup is refused");
         Directory.Delete(Path.Combine(folder, "setups"), true);
+
+        // step 2c: the Grip zones tab writes zones.json the Grip Zones app's way (Zones.cs)
+        var zall = new System.Collections.Generic.Dictionary<string, object>();
+        zall["default"] = Json.Obj(Json.Parse("{\"mag\":{\"x\":0.01,\"y\":-0.02,\"z\":0.0,\"r\":0.12}}"));
+        var zp = Zones.PlaceMm(zall, "3046", "mag");
+        check(Math.Abs(zp[0] + 10) < 1e-9 && Math.Abs(zp[1] + 20) < 1e-9, "a gun with no own numbers shows the all-guns ones (right = -x, as Grip Zones shows it)");
+        Zones.Step(zall, "3046", "mag", 0, 1, 0);
+        var own = Json.Obj(Json.Obj(zall["3046"])["mag"]);
+        check(Math.Abs(Json.Num(own["x"], 9) - 0.009) < 1e-9 && Math.Abs(Json.Num(own["y"], 9) + 0.02) < 1e-9 && own.ContainsKey("z"),
+              "1 mm to the right writes all three of x y z for this gun (the gun's +x points left, so x goes down 1 mm)");
+        check(Math.Abs(Zones.PlaceMm(zall, "3046", "mag")[0] + 9) < 1e-9, "and it reads back 1 mm further right");
+        Zones.Step(zall, "3046", "part", 3, 5, 0);
+        check(Math.Abs(Json.Num(Json.Obj(Json.Obj(zall["3046"])["slide"])["r"], 0) - 0.145) < 1e-9, "the slide's row is the file's \"slide\"; size 5 mm bigger from the mod's own 14 cm");
+        Zones.Forget(zall, "3046", "mag");
+        check(Math.Abs(Zones.PlaceMm(zall, "3046", "mag")[0] + 10) < 1e-9, "RESET drops this gun's numbers: the all-guns ones again");
+        check(Zones.Save(data, zall) && Zones.Load(data).ContainsKey("default"), "zones.json written and read back");
+        Zones.WriteOpen(data, "well");
+        check(File.ReadAllText(Path.Combine(data, "zones_open.json")).Contains("\"key\": \"well\""), "the open row goes into zones_open.json");
+        foreach (string f in new[] { "zones.json", "zones_open.json" }) File.Delete(Path.Combine(data, f));
+
+        // step 2d: a click on the window becomes a line, and the line picks the thing under it (Pick.cs)
+        var pcam = new[] { 27.45, -32.72, 89.31, 0.211085, 0.751041, 0.284544, -0.55715 };   // a camera of 2026-12-06's run
+        var pst = new GameState { GunW = new[] { 27.6, -33.0, 89.0, 0, 0, 0, 1.0 } };
+        var pw = Pick.ToWindow(pcam, pst.GunW);
+        check(pw != null && pw[0] > 0 && pw[0] < 1 && pw[1] > 0 && pw[1] < 1, "a thing in front lands inside the window");
+        double[] po, pd;
+        Pick.Ray(pcam, pw[0], pw[1], out po, out pd);
+        double along = (pst.GunW[0] - po[0]) * pd[0] + (pst.GunW[1] - po[1]) * pd[1] + (pst.GunW[2] - po[2]) * pd[2];
+        double miss = Math.Sqrt(Math.Pow(pst.GunW[0] - po[0] - along * pd[0], 2) + Math.Pow(pst.GunW[1] - po[1] - along * pd[1], 2) + Math.Pow(pst.GunW[2] - po[2] - along * pd[2], 2));
+        check(miss < 1e-6, "the line through that point of the window passes through the thing");
+        pst.Zones.Add(new ZoneSeen { Id = "mag", W = new[] { 27.6, -33.08, 89.0 }, R = 0.11, Fitted = true });
+        var picked = Pick.Best(Pick.Things(pst), po, pd);
+        check(picked != null && picked.Kind == "gun", "a click on the gun picks the gun, though a zone's big ball is near");
+        Pick.Ray(pcam, 0.02, 0.02, out po, out pd);
+        check(Pick.Best(Pick.Things(pst), po, pd) == null, "a click far from everything picks nothing");
         foreach (string f in new[] { "wall.txt", "zones.json" }) File.Delete(Path.Combine(data, f));
         link.RemoveKey(30);
 

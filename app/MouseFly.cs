@@ -23,6 +23,7 @@ class MouseFly : IDisposable {
     public Action<int, int> Look;          // pixels moved with the right button held
     public Action<int> Wheel;              // notches: positive = away from the user = nearer
     public Action Touched;                 // a button or the wheel was used on the game's picture (the window takes the front)
+    public Action<IntPtr, int, int> Clicked;   // step 2d: a left click on the game's picture: its top window and the screen point (Pick.cs)
 
     delegate IntPtr HookProc(int code, IntPtr wParam, IntPtr lParam);
     [StructLayout(LayoutKind.Sequential)] struct POINT { public int X, Y; }
@@ -86,7 +87,12 @@ class MouseFly : IDisposable {
                 if (looking) { looking = false; return (IntPtr)1; }
             } else if (msg == WM_LBUTTONDOWN) {
                 var m = (MSLL)Marshal.PtrToStructure(lParam, typeof(MSLL));
-                if (OverGame(m.Pt)) { leftHeld = true; if (Touched != null) Touched(); return (IntPtr)1; }
+                if (OverGame(m.Pt)) {
+                    leftHeld = true;
+                    if (Touched != null) Touched();
+                    if (Clicked != null) { IntPtr w = WindowFromPoint(m.Pt), root = GetAncestor(w, GA_ROOT); Clicked(root != IntPtr.Zero ? root : w, m.Pt.X, m.Pt.Y); }
+                    return (IntPtr)1;
+                }
             } else if (msg == WM_LBUTTONUP) {
                 if (leftHeld) { leftHeld = false; return (IntPtr)1; }
             } else if (msg == WM_MOUSEWHEEL) {

@@ -1,0 +1,116 @@
+// Zones.cs -- Enhanced VR Presence, step 2c (2026-12-06): the Grip zones tab's files, the SAME ones the Grip Zones app
+// (grip-zones-vr app\ZoneFile.cs, ZonesUi.cs) and the mod use (plan 2026-12-06b, D1: one source of truth; the five poser apps
+// stay as they are). The rules below are the Grip Zones app's, lifted, not new:
+//
+//   zones.json       per gun number ("3046") over "default": each zone's offset from its anchor in the gun's own axes
+//                    (x, y, z metres; the gun's +x points LEFT, so "right" is -x, measured 2026-11-08) and its size r.
+//                    The mod takes x, y and z together once any is set, so all three are written. Read again by the mod
+//                    within a third of a second.
+//   zones_open.json  { "key": "<row>", "t": <unix seconds> }: the row open, whose sphere the mod draws. Written on every
+//                    pick and once a second while one is open; "" when none.
+// Row names: "part" (the slide / pump / bolt; in the file its key is "slide"), "slide-left", "mag", "mag-hc", "grip", "well".
+using System;
+using System.Collections.Generic;
+using System.IO;
+
+static class Zones {
+    // the row's name to the key zones.json uses for it
+    public static string FileKey(string row) { return row == "part" ? "slide" : row; }
+
+    public static string Label(string row) {
+        switch (row) {
+            case "mag": return "magazine";
+            case "mag-hc": return "big magazine";
+            case "well": return "the well";
+            case "part": return "slide, right";
+            case "slide-left": return "slide, left";
+            case "grip": return "front grip";
+            case "handle": return "grip handle";
+            case "drum": return "the drum";
+            case "insert": return "insert point";
+            default: return row;
+        }
+    }
+    // the mod's own sizes when zones.json names none (leftgrip.cpp; the well: reload.cpp), centimetres
+    public static double BuiltInCm(string row) { return row == "mag" || row == "mag-hc" ? 12 : row == "well" ? 16 : row == "grip" ? 10 : row == "slide-left" ? 10 : 14; }
+
+    public static Dictionary<string, object> Load(string dataDir) {
+        try {
+            string p = Path.Combine(dataDir, "zones.json");
+            if (File.Exists(p)) { var o = Json.Obj(Json.Parse(File.ReadAllText(p))); if (o != null) return o; }
+        } catch (IOException) { } catch (FormatException) { } catch (UnauthorizedAccessException) { }
+        return new Dictionary<string, object>();
+    }
+
+    public static bool Save(string dataDir, Dictionary<string, object> all) {
+        string p = Path.Combine(dataDir, "zones.json"), tmp = p + ".evp-new";
+        for (int i = 0; i < 20; i++) {
+            try {
+                File.WriteAllText(tmp, Json.Write(all));
+                if (File.Exists(p)) File.Replace(tmp, p, null); else File.Move(tmp, p);
+                return true;
+            } catch (IOException) { System.Threading.Thread.Sleep(5); } catch (UnauthorizedAccessException) { System.Threading.Thread.Sleep(5); }
+        }
+        return false;
+    }
+
+    static Dictionary<string, object> Child(Dictionary<string, object> o, string key, bool make) {
+        object v;
+        if (o.TryGetValue(key, out v) && v is Dictionary<string, object>) return (Dictionary<string, object>)v;
+        if (!make) return null;
+        var c = new Dictionary<string, object>();
+        o[key] = c;
+        return c;
+    }
+
+    // a number as the mod resolves it: the gun's own over "default"; NaN = neither (the mod's built-in applies)
+    public static double Effective(Dictionary<string, object> all, string group, string key, string axis) {
+        foreach (var g in group == "default" ? new[] { "default" } : new[] { group, "default" }) {
+            var gr = Child(all, g, false);
+            var z = gr == null ? null : Child(gr, key, false);
+            object v;
+            if (z != null && z.TryGetValue(axis, out v) && v is double) return (double)v;
+        }
+        return double.NaN;
+    }
+
+    // the zone's place as the window shows it: millimetres right, up, forward (right = -x)
+    public static double[] PlaceMm(Dictionary<string, object> all, string group, string row) {
+        string k = FileKey(row);
+        Func<string, double> mm = a => { double v = Effective(all, group, k, a); return double.IsNaN(v) ? 0 : v * 1000; };
+        return new[] { -mm("x"), mm("y"), mm("z") };
+    }
+    public static double SizeMm(Dictionary<string, object> all, string group, string row, double liveR) {
+        double r = Effective(all, group, FileKey(row), "r");
+        return !double.IsNaN(r) ? r * 1000 : liveR > 0 ? liveR * 1000 : BuiltInCm(row) * 10;
+    }
+
+    // a step on one of the window's directions (0 right, 1 up, 2 forward, 3 size), in millimetres, written for this group
+    public static void Step(Dictionary<string, object> all, string group, string row, int which, double mm, double liveR) {
+        string k = FileKey(row);
+        var e = Child(Child(all, group, true), k, true);
+        if (which == 3) {
+            double r = SizeMm(all, group, row, liveR) + mm;
+            e["r"] = Math.Round(Math.Max(10, Math.Min(400, r)) / 1000.0, 4);
+            return;
+        }
+        var p = PlaceMm(all, group, row);
+        p[which] += mm;
+        e["x"] = Math.Round(-p[0] / 1000.0, 4); e["y"] = Math.Round(p[1] / 1000.0, 4); e["z"] = Math.Round(p[2] / 1000.0, 4);
+    }
+
+    // RESET: this group's numbers for the zone go; "default" (or the built-in) applies again
+    public static void Forget(Dictionary<string, object> all, string group, string row) {
+        var g = Child(all, group, false);
+        if (g != null) g.Remove(FileKey(row));
+    }
+
+    public static void WriteOpen(string dataDir, string row) {
+        try {
+            long t = (long)(DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalSeconds;
+            string path = Path.Combine(dataDir, "zones_open.json"), tmp = path + ".evp-new";
+            File.WriteAllText(tmp, "{ \"key\": \"" + (row ?? "").Replace("\"", "") + "\", \"t\": " + t + " }");
+            if (File.Exists(path)) File.Replace(tmp, path, null); else File.Move(tmp, path);
+        } catch (IOException) { } catch (UnauthorizedAccessException) { }
+    }
+}

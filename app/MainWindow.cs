@@ -71,6 +71,7 @@ partial class MainWindow : Form {
         mouse.Look = (dx, dy) => { if (cam.Flying && !leaving) cam.Look(dx, dy); };
         mouse.Wheel = n => { if (cam.Flying && !leaving) Zoom(n); };
         mouse.Touched = TakeFront;
+        mouse.Clicked = PickAt;
         FormClosing += (s, e) => CloseDown();
         // setups: dropped on the window, given on the command line (a double click on one), or handed over by a second start
         AllowDrop = true;
@@ -79,6 +80,25 @@ partial class MainWindow : Form {
         Handoff.Take();                                   // a request left from before this copy started is old
         Setup.Register(Application.ExecutablePath);
         if (setupArg != null) Shown += (s, e) => LoadSetup(setupArg);
+    }
+
+    // ---- step 2d: a left click on the game's own window picks the part under it (Pick.cs) ----------------------------------
+    [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr hwnd, out RECT r);
+    [StructLayout(LayoutKind.Sequential)] struct PT { public int X, Y; }
+    [DllImport("user32.dll")] static extern bool ClientToScreen(IntPtr hwnd, ref PT p);
+    void PickAt(IntPtr window, int sx, int sy) {
+        var name = new System.Text.StringBuilder(64); GetClassName(window, name, 64);
+        if (name.ToString() != "via") { Notice("PICK: click on the game's own window (the simulator's preview is not worked out)"); return; }
+        RECT c; if (!GetClientRect(window, out c) || c.R <= 0 || c.B <= 0) return;
+        var tl = new PT(); ClientToScreen(window, ref tl);
+        double fx = (sx - tl.X) / (double)c.R, fy = (sy - tl.Y) / (double)c.B;
+        double[] o, d;
+        if (!Pick.Ray(state.CamW, fx, fy, out o, out d)) return;
+        var t = Pick.Best(Pick.Things(state), o, d);
+        if (t == null) { Notice("PICK: nothing there (a zone, the gun, a hand or the magazine)"); return; }
+        if (t.Kind == "zone") { PickZone(t.Id); Notice("PICKED: the " + Zones.Label(t.Id) + " zone"); return; }
+        Select(t.Kind, t.Id);
+        Notice("PICKED: " + (t.Kind == "hand" ? "the " + t.Id + " hand" : t.Kind == "mag" ? "the magazine" : "the gun") + " (its tab comes with a later step)");
     }
 
     // ---- setups (Setup.cs) ----------------------------------------------------------------------------------------------
@@ -132,13 +152,15 @@ partial class MainWindow : Form {
     // ---- what the buttons do --------------------------------------------------------------------------------------------
     void SetPuppet(bool on) {
         if (!on && link.Puppet && link.Move != "") { LetGo(); return; }
+        if (!on && link.Zone != "") { PickZone(""); return; }
         link.Puppet = on;
         if (!on) { link.Lg = false; link.Move = ""; }
         link.Say();
         Refresh2();
     }
     void StartMove() {
-        link.Puppet = true; link.Lg = true; link.Move = "mag-insert"; link.Step = 0;
+        if (zonePicked != "") { zonePicked = ""; if (link.DataDir != null) Zones.WriteOpen(link.DataDir, ""); }
+        link.Puppet = true; link.Lg = true; link.Move = "mag-insert"; link.Step = 0; link.Zone = "";
         link.Say();
         link.Command("take");
         Refresh2();
@@ -241,7 +263,7 @@ partial class MainWindow : Form {
         }
         if (letGoAt >= 0 && ticks >= letGoAt) {
             letGoAt = -1;
-            link.Puppet = false; link.Lg = false; link.Move = ""; link.Cmd = "";
+            link.Puppet = false; link.Lg = false; link.Move = ""; link.Cmd = ""; link.Zone = "";
             link.Say();
             Refresh2();
         }
@@ -280,6 +302,7 @@ partial class MainWindow : Form {
         if (notice != null && ticks < noticeUntil) s = notice + "   |   " + s; else notice = null;
         if (status.Text != s) status.Text = s;
         Title();
+        RefreshZones();
         status.ForeColor = state.Alive && state.Gun == 3046 ? Term.Good : Term.Warn;
         bool ready = state.Alive && state.Gun == 3046, moving = link.Puppet && link.Move != "";
         moveButton.Enabled = ready && !moving;
@@ -328,8 +351,9 @@ partial class MainWindow : Form {
             for (int i = 0; i < 200 && !cam.AtHome; i++) { cam.Tick(); System.Threading.Thread.Sleep(10); }
         }
         System.Threading.Thread.Sleep(150);
-        link.Puppet = false; link.Fly = false; link.Lg = false; link.Move = ""; link.Cmd = "";
+        link.Puppet = false; link.Fly = false; link.Lg = false; link.Move = ""; link.Cmd = ""; link.Zone = "";
         link.SayAndWait();
+        if (zonePicked != "" && link.DataDir != null) Zones.WriteOpen(link.DataDir, "");
     }
 
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData) {

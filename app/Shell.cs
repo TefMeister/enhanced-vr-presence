@@ -23,7 +23,7 @@ partial class MainWindow {
     static readonly string[] TABS = { "Moves", "Grip zones", "Hand poses", "Holsters", "Timings", "Collision" };
     static readonly string[] TAB_LATER = {
         null,
-        "Step 2c: the Grip Zones app's rows and sliders, on the same zones.json. Pick a zone and the held hand goes onto it, its sphere lit in the game.",
+        null,
         "Step 2e: the Hand Poser's spots and fingers, on the same pose files.",
         "Step 4: the Holster Zones app's holsters, on the same files.",
         "Step 4: Animation & Timing's clips and timings, on the same files.",
@@ -31,7 +31,7 @@ partial class MainWindow {
     };
     static readonly string[] TAB_HELP = {
         "MOVES: hold a move's part in the left hand and step through it frame by frame; make key frames and tune each one.",
-        "GRIP ZONES (step 2c, not built yet): where each hand takes hold of the gun.",
+        "GRIP ZONES: where the left hand takes hold of the gun. Pick a zone: the held hand goes onto it and its sphere lights; move and size it to the millimetre.",
         "HAND POSES (step 2e, not built yet): the fingers on each spot of the gun.",
         "HOLSTERS (step 4, not built yet): where the guns and the pouches sit on the body.",
         "TIMINGS (step 4, not built yet): the game's own clips, frozen and stepped.",
@@ -89,6 +89,7 @@ partial class MainWindow {
             if (TAB_LATER[i] != null) Label("Not built yet. " + TAB_LATER[i], 10, 10, 1200, 22, Term.Dim, page).Font = Term.F(9.5f);
         }
         BuildMovesTab(tabPages[0]);
+        BuildZonesTab(tabPages[1]);
 
         // ---- 5. the timeline ----
         var timeline = new SkinPanel { Location = new Point(10, TIMELINE_Y), Size = new Size(CW - 20, CH - TIMELINE_Y - 6), Tint = Term.BoxTint };
@@ -107,7 +108,7 @@ partial class MainWindow {
         nextKeyButton = Small("key ▶", 892, 6, 70, () => JumpKey(+1), timeline, "To the key frame after this frame.");
         marks = new KeyMarks { Location = new Point(8, 36), Size = new Size(CW - 20 - 16, 9), Steps = Link.STEPS };
         marks.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-        marks.Picked += at => SetStep(at);
+        marks.Picked += at => { SetStep(at); Select("key", at.ToString()); };
         timeline.Controls.Add(marks);
         Say(marks, "THE KEY FRAMES: a mark per key, over its place on the slider. Click one to go to it; amber = the key the slider stands on.\nThe move runs straight from key to key.");
         slider = new FancySlider { Location = new Point(8, 44), Size = new Size(CW - 20 - 16, 44), Minimum = 0, Maximum = Link.STEPS, SmallChange = 1, LargeChange = 5 };

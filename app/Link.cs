@@ -17,6 +17,13 @@ using System.Globalization;
 using System.IO;
 using System.Threading;
 
+class ZoneSeen {                       // a zone of the gun in hand as the mod measured it (evp_state.json "zones", b209)
+    public string Id;                  // the Grip Zones window's row name: part (the slide), slide-left, mag, mag-hc, grip, well
+    public double[] W;                 // its middle in the world
+    public double R;                   // its size (metres)
+    public bool Fitted;
+}
+
 class GameState {
     public bool Alive;                 // the state file is fresh: the game is in play with the mod in
     public int Gun;
@@ -24,6 +31,9 @@ class GameState {
     public double Step;
     public int Steps, Mag, Dock;
     public double[] GunW, LHandW, CamW, HmdRoom;   // 7 numbers each (x y z, then the turn x y z w), or null
+    public double[] RHandW, MagW;
+    public string Zone = "";           // the zone the held hand is on (b209), "" = none
+    public System.Collections.Generic.List<ZoneSeen> Zones = new System.Collections.Generic.List<ZoneSeen>();
 }
 
 partial class Link {
@@ -34,7 +44,7 @@ partial class Link {
 
     // what the window says to the mod
     public bool Puppet, Fly, Lg;
-    public string Move = "", Cmd = "";
+    public string Move = "", Cmd = "", Zone = "";   // Zone: step 2c, the held hand on that grip zone (puppet.h "zone")
     public int Step, CmdSeq;
 
     public void Use(string folder) { GameFolder = folder; }
@@ -90,7 +100,7 @@ partial class Link {
             if (DataDir == null || !Directory.Exists(DataDir)) return;
             dirty = false;
             var d = new Dictionary<string, object> {
-                {"puppet", Puppet}, {"fly", Fly}, {"lg", Lg}, {"move", Move}, {"step", (double)Step}, {"cmd", Cmd}, {"cmd_seq", (double)CmdSeq},
+                {"puppet", Puppet}, {"fly", Fly}, {"lg", Lg}, {"move", Move}, {"zone", Zone}, {"step", (double)Step}, {"cmd", Cmd}, {"cmd_seq", (double)CmdSeq},
             };
             byte[] bytes = new System.Text.UTF8Encoding(false).GetBytes(Json.Write(d));
             bool ok = false;
@@ -141,6 +151,18 @@ partial class Link {
             s.Step = Json.Num(get("step"), 0); s.Steps = (int)Json.Num(get("steps"), 0);
             s.Mag = (int)Json.Num(get("mag"), 0); s.Dock = (int)Json.Num(get("dock"), 0);
             s.GunW = Seven(get("gun_w")); s.LHandW = Seven(get("lhand_w")); s.CamW = Seven(get("cam_w")); s.HmdRoom = Seven(get("hmd_room"));
+            s.RHandW = Seven(get("rhand_w")); s.MagW = Seven(get("mag_w"));
+            s.Zone = Json.Str(get("zone")) ?? "";
+            var zl = Json.Arr(get("zones"));
+            if (zl != null) foreach (var o in zl) {
+                var z = Json.Obj(o);
+                if (z == null) continue;
+                object id, w, r, f;
+                var ww = z.TryGetValue("w", out w) ? Json.Arr(w) : null;
+                if (!z.TryGetValue("id", out id) || Json.Str(id) == null || ww == null || ww.Count < 3) continue;
+                s.Zones.Add(new ZoneSeen { Id = Json.Str(id), W = new[] { Json.Num(ww[0], 0), Json.Num(ww[1], 0), Json.Num(ww[2], 0) },
+                                           R = z.TryGetValue("r", out r) ? Json.Num(r, 0.1) : 0.1, Fitted = !z.TryGetValue("fitted", out f) || Json.Bool(f) });
+            }
         } catch (IOException) { } catch (FormatException) { } catch (UnauthorizedAccessException) { }
         return s;
     }
