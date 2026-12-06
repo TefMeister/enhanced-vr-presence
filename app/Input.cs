@@ -1,0 +1,205 @@
+// Input.cs -- Enhanced VR Presence (2026-12-06): THE KEYS AND THE MOUSE, watched on a thread of their own. It replaces MouseFly.cs
+// and Play.cs (same jobs) after Tefa: "when HELP & INFO box is showing, then F stops working. also the cursor becomes laggy",
+// and "what needs to be removed is the choosing parts with left click ... left click to just move the camera flat in the
+// direction of the mouse, right mouse to rotate".
+//
+// Why a thread of its own: Windows' low-level hooks run on the thread that set them, and EVERY mouse move in Windows waits for
+// them. On the window's thread, whatever the window was busy with (drawing the help box) made the pointer lag. Here nothing
+// else runs. What the hooks find is handed to the window (Post, its BeginInvoke) or kept for it to read (Held, TakeTurn).
+//
+// FLY on, the pointer over a picture of the game (its own window or the simulator's preview):
+//   right button held + move = look (turn the camera);  LEFT button held + move = the camera moves LEVEL the way the mouse
+//   goes (up = ahead, right = right);  the wheel = nearer / further.  Those buttons and the wheel are kept from the game.
+// FLY off, the game in front ("playing"): W A S D = the robot's left stick; mouse moves = the simulator's head turns (the
+//   pointer stays put); both kept from the game and the simulator.
+// Always, with this app (its window or its help box) or the game in front: F (FLY on / off), 1..0 (the gun's zones; Ctrl +
+//   a number sets one) and Q / E (the ticked sliders) are the app's, never the game's.
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Threading;
+
+class Input : IDisposable {
+    public const double TURN_DEG_PER_PIXEL = 0.15, PITCH_MAX = 70.0;
+
+    // what the window sets
+    public volatile bool Flying, Playing;
+    public Action<Action> Post;                           // runs an action on the window's thread (BeginInvoke)
+    public Action<int, int> Look, Pan;                    // pixels moved with the right / left button held (FLY)
+    public Action<int> Wheel;                             // notches: positive = away from the user = nearer (FLY)
+    public Action Touched;                                // a button or the wheel used on the game's picture: the window takes the front
+    public Action<int, bool> HotKey;                      // F or a number key (the key, Ctrl held)
+
+    delegate IntPtr HookProc(int code, IntPtr wParam, IntPtr lParam);
+    [StructLayout(LayoutKind.Sequential)] struct POINT { public int X, Y; }
+    [StructLayout(LayoutKind.Sequential)] struct MSLL { public POINT Pt; public uint MouseData, Flags, Time; public IntPtr Extra; }
+    [StructLayout(LayoutKind.Sequential)] struct KBLL { public uint Vk, Scan, Flags, Time; public IntPtr Extra; }
+    [StructLayout(LayoutKind.Sequential)] struct MSG { public IntPtr Hwnd; public uint Message; public IntPtr W, L; public uint Time; public POINT Pt; }
+    [DllImport("user32.dll")] static extern IntPtr SetWindowsHookEx(int id, HookProc proc, IntPtr module, uint thread);
+    [DllImport("user32.dll")] static extern bool UnhookWindowsHookEx(IntPtr hook);
+    [DllImport("user32.dll")] static extern IntPtr CallNextHookEx(IntPtr hook, int code, IntPtr wParam, IntPtr lParam);
+    [DllImport("user32.dll")] static extern int GetMessage(out MSG m, IntPtr hwnd, uint min, uint max);
+    [DllImport("user32.dll")] static extern bool PostThreadMessage(uint thread, uint msg, IntPtr w, IntPtr l);
+    [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(POINT p);
+    [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr hwnd, uint flags);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
+    [DllImport("user32.dll")] static extern bool GetCursorPos(out POINT p);
+    [DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
+    [DllImport("kernel32.dll")] static extern IntPtr GetModuleHandle(string name);
+    const int WH_KEYBOARD_LL = 13, WH_MOUSE_LL = 14;
+    const int WM_MOUSEMOVE = 0x200, WM_LBUTTONDOWN = 0x201, WM_LBUTTONUP = 0x202, WM_RBUTTONDOWN = 0x204, WM_RBUTTONUP = 0x205, WM_MOUSEWHEEL = 0x20A;
+    const int WM_KEYDOWN = 0x100, WM_KEYUP = 0x101, WM_SYSKEYDOWN = 0x104, WM_SYSKEYUP = 0x105;
+    const uint WM_QUIT = 0x12, GA_ROOT = 2, LLMHF_INJECTED = 1;
+
+    HookProc kProc, mProc;                                // kept, so the delegates are never collected while Windows holds them
+    IntPtr kHook, mHook;
+    Thread thread; uint threadId;
+    readonly object gate = new object();
+    readonly HashSet<uint> held = new HashSet<uint>();    // keys held that the hooks keep from others (W A S D, Q, E)
+    double turnYaw, turnPitch;
+    bool looking, panning, leftHeld;
+    POINT last;
+    uint gamePid; DateTime pidAt = DateTime.MinValue;
+    readonly uint myPid = (uint)Process.GetCurrentProcess().Id;
+
+    public void Start() {
+        if (thread != null) return;
+        var ready = new ManualResetEvent(false);
+        thread = new Thread(() => {
+            threadId = GetCurrentThreadId();
+            kProc = OnKey; mProc = OnMouse;
+            kHook = SetWindowsHookEx(WH_KEYBOARD_LL, kProc, GetModuleHandle(null), 0);
+            mHook = SetWindowsHookEx(WH_MOUSE_LL, mProc, GetModuleHandle(null), 0);
+            ready.Set();
+            MSG m;
+            while (GetMessage(out m, IntPtr.Zero, 0, 0) > 0) { }
+            UnhookWindowsHookEx(kHook); UnhookWindowsHookEx(mHook);
+        }) { IsBackground = true, Name = "EVP input" };
+        thread.Start();
+        ready.WaitOne(2000);
+    }
+    public void Dispose() { if (thread != null) { PostThreadMessage(threadId, WM_QUIT, IntPtr.Zero, IntPtr.Zero); thread.Join(1000); thread = null; } }
+
+    // ---- what the window reads -------------------------------------------------------------------------------------------
+    public bool IsHeld(uint vk) { lock (gate) return held.Contains(vk); }
+    // the left stick from W A S D (x right, y ahead); 0, 0 unless playing with the game in front
+    public double[] Stick() {
+        if (!Playing || !GameInFront()) { lock (gate) { held.Remove(0x57); held.Remove(0x41); held.Remove(0x53); held.Remove(0x44); } return new[] { 0.0, 0.0 }; }
+        double x = (IsHeld(0x44) ? 1 : 0) - (IsHeld(0x41) ? 1 : 0), y = (IsHeld(0x57) ? 1 : 0) - (IsHeld(0x53) ? 1 : 0);
+        if (x != 0 && y != 0) { x *= 0.7071; y *= 0.7071; }
+        return new[] { x, y };
+    }
+    // the head turn the mouse asked for since the last read (degrees: yaw positive = left, pitch positive = up)
+    public bool TakeTurn(out double yaw, out double pitch) {
+        lock (gate) { yaw = turnYaw; pitch = turnPitch; turnYaw = turnPitch = 0; }
+        return yaw != 0 || pitch != 0;
+    }
+
+    // ---- whose window is in front ---------------------------------------------------------------------------------------
+    uint GamePid() {
+        if ((DateTime.UtcNow - pidAt).TotalSeconds > 5) {
+            pidAt = DateTime.UtcNow; gamePid = 0;
+            foreach (var g in Process.GetProcessesByName("re8")) { gamePid = (uint)g.Id; break; }
+        }
+        return gamePid;
+    }
+    uint FrontPid() { uint pid; GetWindowThreadProcessId(GetForegroundWindow(), out pid); return pid; }
+    public bool GameInFront() { uint g = GamePid(); return g != 0 && FrontPid() == g; }
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr hwnd, System.Text.StringBuilder name, int max);
+    // this app's window or its help box in front (not one of its dialogs: a save's name may have numbers in it)
+    public bool OursInFront() {
+        IntPtr f = GetForegroundWindow(); uint pid; GetWindowThreadProcessId(f, out pid);
+        if (pid != myPid) return false;
+        var c = new System.Text.StringBuilder(64); GetClassName(f, c, 64);
+        return c.ToString() != "#32770";
+    }
+    public bool IsGame(IntPtr window) {
+        uint g = GamePid(); if (window == IntPtr.Zero || g == 0) return false;
+        uint pid; GetWindowThreadProcessId(window, out pid); return pid == g;
+    }
+    bool OverGame(POINT p) {
+        IntPtr w = WindowFromPoint(p); if (w == IntPtr.Zero) return false;
+        IntPtr root = GetAncestor(w, GA_ROOT);
+        return IsGame(root != IntPtr.Zero ? root : w);
+    }
+    void Send(Action a) { var p = Post; if (p != null && a != null) p(a); }
+
+    // ---- the hooks --------------------------------------------------------------------------------------------------------
+    IntPtr OnKey(int code, IntPtr wParam, IntPtr lParam) {
+        if (code >= 0) {
+            var k = (KBLL)Marshal.PtrToStructure(lParam, typeof(KBLL));
+            int msg = wParam.ToInt32();
+            bool down = msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN, up = msg == WM_KEYUP || msg == WM_SYSKEYUP;
+            uint vk = k.Vk;
+            bool hot = vk == 0x46 || (vk >= 0x30 && vk <= 0x39), qe = vk == 0x51 || vk == 0x45;
+            bool wasd = vk == 0x57 || vk == 0x41 || vk == 0x53 || vk == 0x44;
+            if (up) lock (gate) held.Remove(vk);
+            bool game = GameInFront(), ours = !game && OursInFront();
+            if ((hot || qe) && (game || ours)) {
+                if (down && hot) { bool ctrl = (GetAsyncKeyState(0x11) & 0x8000) != 0; var h = HotKey; Send(() => { if (h != null) h((int)vk, ctrl); }); }
+                if (down && qe) lock (gate) held.Add(vk);
+                return (IntPtr)1;
+            }
+            if (wasd && Playing && game) {
+                if (down) lock (gate) held.Add(vk);
+                return (IntPtr)1;
+            }
+        }
+        return CallNextHookEx(kHook, code, wParam, lParam);
+    }
+
+    IntPtr OnMouse(int code, IntPtr wParam, IntPtr lParam) {
+        if (code >= 0) {
+            int msg = wParam.ToInt32();
+            var m = (MSLL)Marshal.PtrToStructure(lParam, typeof(MSLL));
+            if (msg == WM_MOUSEMOVE) {
+                if (looking || panning) {
+                    int dx = m.Pt.X - last.X, dy = m.Pt.Y - last.Y;
+                    last = m.Pt;
+                    if (dx != 0 || dy != 0) { var f = looking ? Look : Pan; Send(() => { if (f != null) f(dx, dy); }); }
+                } else if (Playing && !Flying && (m.Flags & LLMHF_INJECTED) == 0 && GameInFront()) {
+                    POINT now;
+                    if (GetCursorPos(out now)) lock (gate) {   // the pointer stays put: the move asked is where it would have gone
+                        turnYaw -= (m.Pt.X - now.X) * TURN_DEG_PER_PIXEL;
+                        turnPitch -= (m.Pt.Y - now.Y) * TURN_DEG_PER_PIXEL;
+                    }
+                    return (IntPtr)1;
+                }
+            } else if (Flying && (msg == WM_RBUTTONDOWN || msg == WM_LBUTTONDOWN)) {
+                if (OverGame(m.Pt)) {
+                    if (msg == WM_RBUTTONDOWN) looking = true; else { panning = true; leftHeld = true; }
+                    last = m.Pt;
+                    Send(Touched);
+                    return (IntPtr)1;
+                }
+            } else if (msg == WM_RBUTTONUP && looking) { looking = false; return (IntPtr)1; }
+            else if (msg == WM_LBUTTONUP && leftHeld) { leftHeld = false; panning = false; return (IntPtr)1; }
+            else if (msg == WM_MOUSEWHEEL && Flying && (looking || panning || OverGame(m.Pt))) {
+                int notches = (short)(m.MouseData >> 16) / 120;
+                if (notches != 0) { var w = Wheel; Send(() => { if (w != null) w(notches); }); }
+                return (IntPtr)1;
+            }
+            if (!Flying) { looking = panning = leftHeld = false; }
+        }
+        return CallNextHookEx(mHook, code, wParam, lParam);
+    }
+}
+
+// the robot's left stick, written into puppet.py's command file (the rest of it kept)
+static class RobotStick {
+    static string Cmd { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "github-backups", "visceral-re8-vr", "dev-archive", "rebuild2", "tools", "sim", "puppet_cmd.json"); } }
+    public static bool There { get { return File.Exists(Cmd); } }
+    public static void Left(double x, double y) {
+        try {
+            var d = Json.Obj(Json.Parse(File.ReadAllText(Cmd))) ?? new Dictionary<string, object>();
+            d["lstick"] = new List<object> { Math.Round(x, 3), Math.Round(y, 3) };
+            string tmp = Cmd + ".evp-new";
+            File.WriteAllText(tmp, Json.Write(d));
+            File.Copy(tmp, Cmd, true); File.Delete(tmp);
+        } catch (Exception) { }
+    }
+}

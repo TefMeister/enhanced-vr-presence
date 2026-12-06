@@ -32,8 +32,7 @@ partial class MainWindow : Form {
     int finishNow = -1;                    // the move's finish mark as tracks.json has it (read with the keys)
     KeyMarks marks;
     System.Collections.Generic.List<TrackKey> keysNow;   // the move's key frames as tracks.json has them (read five times a second and after every change here)
-    readonly MouseFly mouse = new MouseFly();
-    readonly Play play = new Play();        // FLY off, the game in front: W A S D and the mouse play Ethan (Play.cs)
+    readonly Input input = new Input();     // the keys and the mouse, on a thread of their own (Input.cs)
     double[] playHead;                      // the simulator's head as play mode last put it (x y z, yaw and pitch in degrees)
     int playTurnedAt = -1000;
     double[] playStick = { 0, 0 };
@@ -73,11 +72,15 @@ partial class MainWindow : Form {
         timer.Tick += (s, e) => Tick();
         timer.Start();
         link.StartBeat();
-        mouse.Look = (dx, dy) => { if (cam.Flying && !leaving) cam.Look(dx, dy); };
-        mouse.Wheel = n => { if (cam.Flying && !leaving) Zoom(n); };
-        mouse.Touched = TakeFront;
-        mouse.Clicked = PickAt;
-        play.HotKey = (vk, ctrl) => BeginInvoke((Action)(() => HotKey(vk, ctrl)));
+        input.Post = a => { try { if (IsHandleCreated && !IsDisposed) BeginInvoke(a); } catch (InvalidOperationException) { } };
+        input.Look = (dx, dy) => { if (cam.Flying && !leaving) cam.Look(dx, dy); };
+        input.Pan = (dx, dy) => { if (cam.Flying && !leaving) cam.Pan(dx, dy, Down(Keys.ShiftKey), Down(Keys.ControlKey)); };
+        input.Wheel = n => { if (cam.Flying && !leaving) Zoom(n); };
+        input.Touched = TakeFront;
+        input.HotKey = HotKey;
+        // (step 2d's left click picking a part is off: Tefa, 2026-12-06: "it's making things worse ... changes things when i
+        // don't want them to". Pick.cs is kept, not wired.)
+        HandleCreated += (s, e) => input.Start();
         FormClosing += (s, e) => CloseDown();
         // setups: dropped on the window, given on the command line (a double click on one), or handed over by a second start
         AllowDrop = true;
@@ -116,8 +119,8 @@ partial class MainWindow : Form {
     bool nudgeTold;
     SkinCheckBox frameTick;
     void NudgeTick() {
-        bool q = Down(Keys.Q), e = Down(Keys.E);
-        if (q == e || !(GetForegroundWindow() == Handle || play.GameInFront())) { nudgeAt = -1000; nudgeTold = false; return; }
+        bool q = input.IsHeld(0x51), e = input.IsHeld(0x45);   // (the hook keeps Q / E from the others, so it keeps their state too)
+        if (q == e || !(input.OursInFront() || input.GameInFront())) { nudgeAt = -1000; nudgeTold = false; return; }
         if (ticks - nudgeAt < NUDGE_EVERY_TICKS) return;
         nudgeAt = ticks;
         int sign = e ? 1 : -1;
@@ -135,14 +138,14 @@ partial class MainWindow : Form {
         RobotStick.Left(x, y);
     }
     void PlayTick() {
-        var s = play.Stick();
+        var s = input.Stick();
         PlayStick(s[0], s[1]);
-        if (play.TurnYaw == 0 && play.TurnPitch == 0) return;
+        double tyaw, tpitch;
+        if (!input.TakeTurn(out tyaw, out tpitch)) return;
         if (playHead == null || ticks - playTurnedAt > 30) playHead = Link.HeadNow();   // the head as it stands, after a pause
-        if (playHead == null) { play.TurnYaw = play.TurnPitch = 0; return; }
-        playHead[3] += play.TurnYaw;
-        playHead[4] = Math.Max(-Play.PITCH_MAX, Math.Min(Play.PITCH_MAX, playHead[4] + play.TurnPitch));
-        play.TurnYaw = play.TurnPitch = 0;
+        if (playHead == null) return;
+        playHead[3] += tyaw;
+        playHead[4] = Math.Max(-Input.PITCH_MAX, Math.Min(Input.PITCH_MAX, playHead[4] + tpitch));
         Link.Head(playHead[0], playHead[1], playHead[2], playHead[3], playHead[4]);
         playTurnedAt = ticks;
     }
@@ -348,7 +351,7 @@ partial class MainWindow : Form {
                 cam.Move(f, r, u, Down(Keys.ShiftKey), Down(Keys.ControlKey), TICK_MS / 1000.0);
             }
             cam.Tick();
-            if (!leaving && ticks % 6 == 0 && mouse.IsGame(GetForegroundWindow())) TakeFront();
+            if (!leaving && ticks % 6 == 0 && input.IsGame(GetForegroundWindow())) TakeFront();
             if (leaving && cam.AtHome) { leaving = false; cam.Stop(); link.Fly = false; link.Say(); Refresh2(); }
         }
         if (letGoAt >= 0 && ticks >= letGoAt) {
@@ -357,7 +360,7 @@ partial class MainWindow : Form {
             link.Say();
             Refresh2();
         }
-        if (play.On) PlayTick();
+        if (input.Playing) PlayTick();
         NudgeTick();
         if (ticks % 12 == 3) HelpTick();
         if (ticks % 12 == 5) AutosaveTick();
@@ -390,7 +393,7 @@ partial class MainWindow : Form {
         else if (!state.Alive) s = "Village is not in play with the mod (start the game; this window waits).";
         else if (state.Gun == 0) s = "In play, no gun in hand: take the LEMI out.";
         else s = "In play, gun " + state.Gun + (state.Gun == 3046 ? " (LEMI)" : " (step 1 knows the LEMI only)") + "   |   magazine: " + MAG[Math.Max(0, Math.Min(5, state.Mag % 10))] +
-                 "   |   hold " + (state.Puppet ? "ON" : "off") + "   |   fly " + (state.Fly ? "ON" : (play.On && play.GameInFront() ? "off, PLAYING: W A S D walk, the mouse turns (Alt+Tab: the mouse back)" : "off")) +
+                 "   |   hold " + (state.Puppet ? "ON" : "off") + "   |   fly " + (state.Fly ? "ON" : (input.Playing && input.GameInFront() ? "off, PLAYING: W A S D walk, the mouse turns (Alt+Tab: the mouse back)" : "off")) +
                  (retakes > 0 || link.WorstGapSec > 1.0 || link.Fails > 0 ? "   |   link: worst wait " + link.WorstGapSec.ToString("0.0") + " s, missed " + link.Fails + ", taken again " + retakes : "");
         if (notice != null && ticks < noticeUntil) s = notice + "   |   " + s; else notice = null;
         if (status.Text != s) status.Text = s;
@@ -412,10 +415,10 @@ partial class MainWindow : Form {
         lookGun.Enabled = flying && state.GunW != null;
         lookHand.Enabled = flying && state.LHandW != null;
         orbitLeft.Enabled = orbitRight.Enabled = homeButton.Enabled = flying;
-        if (flying && !mouse.On) mouse.Start(); else if (!flying && mouse.On) mouse.Stop();
+        input.Flying = flying;
         bool playable = !cam.Flying && !leaving;
-        if (playable && !play.On) play.Start(); else if (!playable && play.On) { play.Stop(); PlayStick(0, 0); }
-        else if (!playable) play.Stop();   // (the keys hook on, for F and the numbers in FLY)
+        if (!playable && input.Playing) PlayStick(0, 0);
+        input.Playing = playable;
         bool onKey = moving && OnKey, end = link.Step == 0 || link.Step == Link.STEPS;
         foreach (var b in tuneButtons) if (b != null) b.Enabled = onKey;
         keyHereButton.Enabled = moving && keysNow != null && !OnKey && !end;
@@ -443,8 +446,7 @@ partial class MainWindow : Form {
     void CloseDown() {
         timer.Stop();
         if (helpTip != null) helpTip.Close();
-        mouse.Stop();
-        play.Close(); RobotStick.Left(0, 0);
+        input.Dispose(); RobotStick.Left(0, 0);
         link.StopBeat();
         if (link.Move != "") { link.Command("letgo"); link.SayAndWait(); }
         if (cam.Flying) {

@@ -37,7 +37,7 @@ partial class MainWindow {
         for (int i = 0; i < ZONE_ROWS.Length; i++) {
             string row = ZONE_ROWS[i];
             var h = Small("", 10, 6, 1100, () => PickZone(zonePicked == row ? "" : row), page,
-                "The " + Zones.Label(row).ToUpperInvariant() + " zone. Open it: the held left hand goes onto it, its sphere lights in the game, and its tuners drop down here. Click again to close it and let go.");
+                "The " + Zones.Label(row).ToUpperInvariant() + " zone. Open it: the held left hand goes onto it, its sphere lights in the game, and its tuners drop down here. Click again to close it and let go.\n\nA NUMBER KEY FOR IT: with it open, press Ctrl + a number (1 ... 0); the row then shows [number], and that number opens it from here or from the game. Each gun has its own numbers.");
             h.TextAlign = ContentAlignment.MiddleLeft;
             h.Height = ZONE_HEAD_H;
             h.Font = Term.Bold(10f);

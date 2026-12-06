@@ -19,10 +19,17 @@ class HelpTip : Form {
         Padding = new Padding(8, 6, 8, 6);
         text = new Label { AutoSize = true, MaximumSize = new Size(420, 0), ForeColor = Term.Help, BackColor = BackColor, Font = Term.Bold(10f), Location = new Point(8, 6) };
         Controls.Add(text);
+        Opacity = 0.97;   // (makes it a layered window, which WS_EX_TRANSPARENT needs to let the mouse through)
     }
     protected override bool ShowWithoutActivation { get { return true; } }
     protected override CreateParams CreateParams {
-        get { var cp = base.CreateParams; cp.ExStyle |= 0x08000000 /* WS_EX_NOACTIVATE */ | 0x80 /* WS_EX_TOOLWINDOW */; return cp; }
+        // 2026-12-06 (Tefa: "when HELP & INFO box is showing, then F stops working"): it never takes the keyboard or the mouse:
+        // layered + transparent = every click and move goes through it to what is under it
+        get { var cp = base.CreateParams; cp.ExStyle |= 0x08000000 /* WS_EX_NOACTIVATE */ | 0x80 /* WS_EX_TOOLWINDOW */ | 0x80000 /* WS_EX_LAYERED */ | 0x20 /* WS_EX_TRANSPARENT */; return cp; }
+    }
+    protected override void WndProc(ref Message m) {
+        if (m.Msg == 0x21 /* WM_MOUSEACTIVATE */) { m.Result = (IntPtr)3 /* MA_NOACTIVATE */; return; }
+        base.WndProc(ref m);
     }
     protected override void OnPaint(PaintEventArgs e) {
         base.OnPaint(e);

@@ -78,6 +78,17 @@ class FlyCam {
         wz += v * (forward * -Math.Cos(yaw) * Math.Cos(pitch) + right * -Math.Sin(yaw));
     }
 
+    // 2026-12-06 (Tefa: "left click to just move the camera flat in the direction of the mouse"): the left button held on the
+    // game's picture: the camera moves LEVEL the way the mouse goes (up = ahead, right = right), PAN_M_PER_PIXEL a pixel
+    public const double PAN_M_PER_PIXEL = 0.002;
+    public void Pan(int dxPixels, int dyPixels, bool fast, bool fine) {
+        orbitLeft = 0;
+        double k = PAN_M_PER_PIXEL * (fast ? 4.0 : fine ? 0.3 : 1.0), yaw = Rad(wyaw);
+        double right = dxPixels * k, ahead = -dyPixels * k;
+        wx += ahead * -Math.Sin(yaw) + right * Math.Cos(yaw);
+        wz += ahead * -Math.Cos(yaw) + right * -Math.Sin(yaw);
+    }
+
     // the wheel: nearer (positive) or further along where the camera looks
     public void Dolly(double metres) {
         orbitLeft = 0;
