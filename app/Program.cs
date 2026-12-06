@@ -85,7 +85,7 @@ static class Program {
         link.RemoveKey(30);
         check(link.SetFinish(0) && link.Finish() == -1 && link.SetFinish(60) && link.Finish() == -1, "never on the first or the last frame");
         link.SetFinish(24);
-        check(link.SetFinish(-1) && link.Finish() == -1, "NO FINISH takes it away");
+        check(link.SetFinish(-1) && link.Finish() == -1, "REMOVE FLAG takes it away");
 
         // SAVES PER GUN (Setup.cs), all inside the stand-in folder: a save holds one gun, a load changes only that gun
         string sroot = Path.Combine(folder, "setups");

@@ -62,6 +62,7 @@ partial class MainWindow : Form {
         var area = Screen.PrimaryScreen.WorkingArea;
         Location = new Point(area.Right - Width - 8, area.Top + 8);
         KeyPreview = true;
+        Term.Use(Theme.Saved());            // the colour theme last picked (Themes.cs)
         Backdrop.Init(this, "", Term.Back);   // no picture behind the panels (the terminal look); the icon is the window's own
         try { Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch (Exception) { }
         link.Use(Link.LooksLikeVillage(gameArg) ? gameArg : Link.FindVillage());
@@ -269,7 +270,7 @@ partial class MainWindow : Form {
         if (!link.SetFinish(step)) { Notice("the finish mark could not be written"); return; }
         ReadKeys();
         Changed();
-        Notice(step > 0 ? "FINISH FROM frame " + step + ": past it the game pushes the magazine home by itself" : "NO FINISH: the magazine goes in by itself at the well, as before");
+        Notice(step > 0 ? "FINISH FROM frame " + step + ": past it the game pushes the magazine home by itself" : "REMOVE FLAG: the magazine goes in by itself at the well, as before");
         Refresh2();
     }
     void Nudge(int axis, double sign) {

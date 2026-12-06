@@ -15,7 +15,7 @@ class HelpTip : Form {
     readonly Label text;
     public HelpTip() {
         FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual;
-        BackColor = Color.FromArgb(10, 10, 4);
+        BackColor = Term.HelpBack;
         Padding = new Padding(8, 6, 8, 6);
         text = new Label { AutoSize = true, MaximumSize = new Size(420, 0), ForeColor = Term.Help, BackColor = BackColor, Font = Term.Bold(10f), Location = new Point(8, 6) };
         Controls.Add(text);

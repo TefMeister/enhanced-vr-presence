@@ -47,6 +47,17 @@ partial class MainWindow {
     readonly List<SkinPanel> tabPages = new List<SkinPanel>();
     readonly List<int> pageHeights = new List<int>();      // each tab's page height as it last said (SetPageHeight)
     SkinPanel root, middle;
+    SkinButton themeButton;
+    void NextTheme() {
+        var from = Term.Now; var to = from.Next();
+        Term.Use(to); Term.Kit();
+        Theme.Recolour(this, from, to);
+        if (helpTip != null) { helpTip.Close(); helpTip = null; }
+        themeButton.Text = "THEME: " + to.Name;
+        to.Keep();
+        zoneShown = null; tuneShown = null;
+        Refresh2();
+    }
     SkinLabel tabTitle;
     int tabNow;
 
@@ -78,6 +89,9 @@ partial class MainWindow {
         saveButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         var loadButton = Small("LOAD SETUP", saveButton.Left - 6 - 110, FLY_Y, 110, () => LoadSetup(null), root, "LOAD SETUP: put one gun's save back; ONLY that gun changes, every other gun's tuning stays as it is. The game takes it within a second.\nWhat that gun had is kept first in its folder's before-load. Also: a double click on a save, or dropping it on this window.");
         loadButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        // 2026-12-06 (Tefa: "different colour themes for the app ... and a button for it next to load setup")
+        themeButton = Small("THEME: " + Term.Now.Name, loadButton.Left - 6 - 190, FLY_Y, 190, NextTheme, root, "THEME: the window's colours. Each click: the next theme (Terminal green, Fallout amber, Nord, Dracula, Gruvbox, Catppuccin, Village), kept for next time.\nAll are well-known dark palettes made to be easy on the eyes; pick by feel.");
+        themeButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         arrangeButton = Small("Game left, app right", CW - 10 - 170, FLY_Y, 170, Arrange, root, "The game's window to the left edge, this window right of it and as wide as the room there, the simulator's preview under it. Nothing is brought to the front.");
         arrangeButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
 
