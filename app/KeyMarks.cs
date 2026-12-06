@@ -13,6 +13,7 @@ class KeyMarks : Control {
     const int HALF_W = 6, HIT_PX = 9;
     public int Steps = 60;
     public int Current = -1;               // the frame the slider stands on
+    public int Finish = -1;                // 2026-12-06: the finish mark (FINISH FROM HERE), -1 = none: a red bar with a flag
     List<int> keys = new List<int>();
     public event Action<int> Picked;       // a mark was clicked: its frame
 
@@ -23,6 +24,7 @@ class KeyMarks : Control {
         Cursor = Cursors.Hand;
     }
 
+    public void SetFinish(int finish) { if (finish != Finish) { Finish = finish; Invalidate(); } }
     public void SetKeys(List<TrackKey> now, int current) {
         var at = new List<int>();
         if (now != null) foreach (var k in now) at.Add(k.At);
@@ -39,6 +41,11 @@ class KeyMarks : Control {
         var g = e.Graphics;
         g.SmoothingMode = SmoothingMode.AntiAlias;
         float h = ClientSize.Height - 1;
+        if (Finish > 0) {   // the finish mark: from here the game finishes the move by itself
+            float x = XOf(Finish);
+            using (var pen = new Pen(Enabled ? Term.Bad : Term.Dim, 3f)) g.DrawLine(pen, x, 0, x, h);
+            using (var br = new SolidBrush(Enabled ? Term.Bad : Term.Dim)) g.FillPolygon(br, new[] { new PointF(x, 0), new PointF(x + 9, 2), new PointF(x, 5) });
+        }
         foreach (int k in keys) {
             float x = XOf(k);
             Color c = !Enabled ? Term.Dim : k == Current ? Term.Warn : Term.Ink;

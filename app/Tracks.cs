@@ -102,6 +102,27 @@ partial class Link {
         return Swap(path, Json.Write(all));
     }
 
+    // 2026-12-06 (Tefa: "a key i can put on the slider, where after that point in the animation, it gets finished
+    // automatically, even if the player lets go of motion controllers"): the move's "finish" step, -1 = none. In play (mod
+    // b211, reload.cpp) a magazine at the well then rides this path as far as the hand pushes it, and past the mark the game
+    // takes it home. Inside the move only (not on its first or last frame).
+    public int Finish() {
+        string path = TracksPath;
+        var move = path == null ? null : MoveOf(ReadTracks(path));
+        object f;
+        if (move == null || !move.TryGetValue("finish", out f)) return -1;
+        int at = (int)Math.Round(Json.Num(f, -1));
+        return at > 0 && at < STEPS ? at : -1;
+    }
+    public bool SetFinish(int step) {
+        string path = TracksPath;
+        var all = path == null ? null : ReadTracks(path);
+        var move = MoveOf(all);
+        if (move == null) return false;
+        if (step > 0 && step < STEPS) move["finish"] = (double)step; else move.Remove("finish");
+        return Swap(path, Json.Write(all));
+    }
+
     // KEY HERE: the frame becomes a key at the place the part has there now, so nothing jumps
     public bool AddKey(int step) {
         var keys = Keys();

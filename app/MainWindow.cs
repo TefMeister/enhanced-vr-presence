@@ -28,7 +28,8 @@ partial class MainWindow : Form {
     const double RIGHT_IS = -1;            // "right" on the buttons = the gun's own x going DOWN (Tefa, 2026-12-06: "plus has to go right, minus left")
     readonly SkinButton[] tuneButtons = new SkinButton[6];
     SkinLabel tuneLabel;
-    SkinButton keyHereButton, removeKeyButton, prevKeyButton, nextKeyButton;
+    SkinButton keyHereButton, removeKeyButton, prevKeyButton, nextKeyButton, finishButton, noFinishButton;
+    int finishNow = -1;                    // the move's finish mark as tracks.json has it (read with the keys)
     KeyMarks marks;
     System.Collections.Generic.List<TrackKey> keysNow;   // the move's key frames as tracks.json has them (read five times a second and after every change here)
     readonly MouseFly mouse = new MouseFly();
@@ -179,7 +180,13 @@ partial class MainWindow : Form {
     void Zoom(int notches) { cam.Dolly(notches * (Down(Keys.ControlKey) ? FlyCam.WHEEL_FINE_M : FlyCam.WHEEL_M)); }
     // step 2b: the key the slider stands on, 1 mm (Shift: 5 mm) along one of the gun's axes; making and removing keys
     bool OnKey { get { return keysNow != null && keysNow.Exists(k => k.At == link.Step); } }
-    void ReadKeys() { keysNow = link.Keys(); tuneShown = null; }
+    void ReadKeys() { keysNow = link.Keys(); finishNow = link.Finish(); tuneShown = null; }
+    void SetFinish(int step) {
+        if (!link.SetFinish(step)) { Notice("the finish mark could not be written"); return; }
+        ReadKeys();
+        Notice(step > 0 ? "FINISH FROM frame " + step + ": past it the game pushes the magazine home by itself" : "NO FINISH: the magazine goes in by itself at the well, as before");
+        Refresh2();
+    }
     void Nudge(int axis, double sign) {
         if (!OnKey) return;
         link.NudgeKey(link.Step, axis, sign * (Down(Keys.ShiftKey) ? 0.005 : 0.001));
@@ -329,13 +336,17 @@ partial class MainWindow : Form {
         nextKeyButton.Enabled = moving && keysNow != null && keysNow.Exists(k => k.At > link.Step);
         marks.Enabled = moving;
         marks.SetKeys(keysNow, link.Step);
-        string shown = (onKey ? "k" : "-") + "@" + link.Step;
+        marks.SetFinish(finishNow);
+        finishButton.Enabled = moving && !end && finishNow != link.Step;
+        noFinishButton.Enabled = finishNow > 0;
+        string shown = (onKey ? "k" : "-") + "@" + link.Step + "f" + finishNow;
         if (tuneLabel != null && shown != tuneShown) {
             tuneShown = shown;
             var key = onKey ? keysNow.Find(k => k.At == link.Step) : null;
             string which = link.Step == 0 ? "THE FIRST FRAME" : link.Step == Link.STEPS ? "THE LAST FRAME" : "THE KEY AT FRAME " + link.Step;
-            tuneLabel.Text = !moving ? "TUNE: start the move first." : key == null ? "TUNE: frame " + link.Step + " is not a key. KEY HERE makes it one, or click a mark above the slider."
-                : "TUNE " + which + "   right " + (key.Pos[0] * 1000 * RIGHT_IS).ToString("0") + "   up " + (key.Pos[1] * 1000).ToString("0") + "   front " + (key.Pos[2] * 1000).ToString("0") + "  mm from the seat   (" + keysNow.Count + " keys)";
+            string fin = finishNow > 0 ? "   ·   the game finishes it from frame " + finishNow : "   ·   no finish mark";
+            tuneLabel.Text = !moving ? "TUNE: start the move first." + fin : key == null ? "TUNE: frame " + link.Step + " is not a key. KEY HERE makes it one, or click a mark above the slider."
+                : "TUNE " + which + "   right " + (key.Pos[0] * 1000 * RIGHT_IS).ToString("0") + "   up " + (key.Pos[1] * 1000).ToString("0") + "   front " + (key.Pos[2] * 1000).ToString("0") + "  mm from the seat   (" + keysNow.Count + " keys)" + fin;
         }
     }
 

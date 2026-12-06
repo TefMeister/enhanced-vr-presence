@@ -77,6 +77,16 @@ static class Program {
         check(File.ReadAllText(Path.Combine(data, "tracks.json")).Contains("3040"), "the other guns in tracks.json are kept");
         check(link.RemoveKey(20) && link.Keys().Count == 2, "REMOVE KEY on frame 20");
 
+        // FINISH FROM HERE (2026-12-06): the move's finish mark
+        check(link.Finish() == -1, "no finish mark at first");
+        check(link.SetFinish(24) && link.Finish() == 24, "FINISH FROM HERE on frame 24");
+        link.AddKey(30);
+        check(link.Finish() == 24, "making a key keeps the finish mark");
+        link.RemoveKey(30);
+        check(link.SetFinish(0) && link.Finish() == -1 && link.SetFinish(60) && link.Finish() == -1, "never on the first or the last frame");
+        link.SetFinish(24);
+        check(link.SetFinish(-1) && link.Finish() == -1, "NO FINISH takes it away");
+
         // SAVE SETUP / LOAD SETUP (Setup.cs), all inside the stand-in folder
         link.AddKey(30);
         File.WriteAllText(Path.Combine(data, "wall.txt"), "hand 6.0\n");
