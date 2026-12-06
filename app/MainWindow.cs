@@ -81,6 +81,7 @@ partial class MainWindow : Form {
         input.Wheel = n => { if (cam.Flying && !leaving) Zoom(n); };
         input.Touched = TakeFront;
         input.HotKey = HotKey;
+        input.Release = () => { TakeFront(); Notice("the mouse is yours again: click into the game to play on"); };
         // (step 2d's left click picking a part is off: Tefa, 2026-12-06: "it's making things worse ... changes things when i
         // don't want them to". Pick.cs is kept, not wired.)
         input.Start();
@@ -396,7 +397,7 @@ partial class MainWindow : Form {
         else if (!state.Alive) s = "Village is not in play with the mod (start the game; this window waits).";
         else if (state.Gun == 0) s = "In play, no gun in hand: take the LEMI out.";
         else s = "In play, gun " + state.Gun + (state.Gun == 3046 ? " (LEMI)" : " (step 1 knows the LEMI only)") + "   |   magazine: " + MAG[Math.Max(0, Math.Min(5, state.Mag % 10))] +
-                 "   |   hold " + (state.Puppet ? "ON" : "off") + "   |   fly " + (state.Fly ? "ON" : (input.Playing && input.GameInFront() ? "off, PLAYING: W A S D walk, the mouse turns (Alt+Tab: the mouse back)" : "off")) +
+                 "   |   hold " + (state.Puppet ? "ON" : "off") + "   |   fly " + (state.Fly ? "ON" : (input.Playing && input.GameInFront() ? "off, PLAYING: W A S D walk, the mouse turns (Esc: the mouse back)" : "off")) +
                  (retakes > 0 || link.WorstGapSec > 1.0 || link.Fails > 0 ? "   |   link: worst wait " + link.WorstGapSec.ToString("0.0") + " s, missed " + link.Fails + ", taken again " + retakes : "");
         if (notice != null && ticks < noticeUntil) s = notice + "   |   " + s; else notice = null;
         if (status.Text != s) status.Text = s;

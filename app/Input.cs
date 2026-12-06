@@ -32,6 +32,7 @@ class Input : IDisposable {
     public Action<int> Wheel;                             // notches: positive = away from the user = nearer (FLY)
     public Action Touched;                                // a button or the wheel used on the game's picture: the window takes the front
     public Action<int, bool> HotKey;                      // F or a number key (the key, Ctrl held)
+    public Action Release;                                // Esc while playing: the window takes the front (the mouse is free)
 
     delegate IntPtr HookProc(int code, IntPtr wParam, IntPtr lParam);
     [StructLayout(LayoutKind.Sequential)] struct POINT { public int X, Y; }
@@ -150,6 +151,12 @@ class Input : IDisposable {
             if ((hot || qe) && (game || ours)) {
                 if (down && hot) { bool ctrl = (GetAsyncKeyState(0x11) & 0x8000) != 0; var h = HotKey; Send(() => { if (h != null) h((int)vk, ctrl); }); }
                 if (down && qe) lock (gate) held.Add(vk);
+                return (IntPtr)1;
+            }
+            // Esc while playing: the mouse back (Tefa 2026-12-06: "mouse on the windows top bar, i need to be able to move the
+            // window"): the app takes the front, so the pointer is free again; Esc never reaches the game
+            if (vk == 0x1B && Playing && game) {
+                if (down) { var t = Release; Send(() => { if (t != null) t(); }); }
                 return (IntPtr)1;
             }
             if (wasd && Playing && game) {
