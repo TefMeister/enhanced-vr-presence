@@ -48,6 +48,27 @@ static class Program {
         string kept = File.ReadAllText(Path.Combine(data, "tracks.json"));
         check(kept.Contains("-0.2") && kept.Contains("3040"), "a track that is there already is never written over");
 
+        // step 2b: key frames (plan 2026-12-06b, D5)
+        var keys = link.Keys();
+        check(keys != null && keys.Count == 2 && keys[0].At == 0 && keys[1].At == 60 && keys[0].Pos[1] == -0.2, "a step-1 file (start / end) is read as keys at 0 and 60");
+        check(!link.RemoveKey(0) && !link.RemoveKey(60), "the first and the last key cannot be removed");
+        check(link.AddKey(20), "KEY HERE on frame 20");
+        keys = link.Keys();
+        check(keys.Count == 3 && keys[1].At == 20 && Math.Abs(keys[1].Pos[1] - (-0.2 * 40 / 60.0)) < 1e-4, "the new key sits where the magazine already was (nothing jumps)");
+        check(!link.AddKey(20), "a frame that is a key already is not keyed twice");
+        var moved = link.NudgeKey(20, 0, 0.012);
+        check(moved != null && Math.Abs(moved[0] - 0.012) < 1e-9, "a key in the middle can be tuned");
+        keys = link.Keys();
+        var mid = Link.At(keys, 10);
+        check(Math.Abs(mid[0] - 0.006) < 1e-6 && Math.Abs(mid[1] - (-0.2 + (-0.1333 + 0.2) * 0.5)) < 1e-3, "between keys the move runs straight (frame 10 half way from key 0 to key 20)");
+        check(Math.Abs(Link.At(keys, 40)[0] - 0.006) < 1e-6, "and on from key 20 to the seat (frame 40 half way)");
+        check(link.NudgeKey(30, 0, 0.001) == null, "a frame that is not a key cannot be tuned");
+        var file = Json.Obj(Json.Obj(Json.Obj(Json.Parse(File.ReadAllText(Path.Combine(data, "tracks.json"))))["3046"])["mag-insert"]);
+        check(Json.Num(Json.Arr(file["start"])[1], 0) == -0.2 && Json.Num(Json.Arr(file["end"])[1], 9) == 0.0 && Json.Arr(file["keys"]).Count == 3,
+              "the file has the keys AND start / end the same as the ends (a build before b208 still runs it)");
+        check(File.ReadAllText(Path.Combine(data, "tracks.json")).Contains("3040"), "the other guns in tracks.json are kept");
+        check(link.RemoveKey(20) && link.Keys().Count == 2, "REMOVE KEY on frame 20");
+
         link.Puppet = true; link.Lg = true; link.Move = "mag-insert"; link.Step = 12;
         link.Command("take"); link.SayAndWait();
         var said = Json.Obj(Json.Parse(File.ReadAllText(Path.Combine(data, "evp.json"))));

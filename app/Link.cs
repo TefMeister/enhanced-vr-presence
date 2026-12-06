@@ -6,7 +6,7 @@
 //                       The mod lets go of everything 2 s after the last rewrite, so a closed or crashed window never
 //                       leaves a puppet hand or a flying camera behind.
 //     evp_state.json    READ HERE: written by the mod four times a second: the gun, the magazine, the hands, the camera.
-//     tracks.json       WRITTEN HERE (only what is missing is added): the moves' first and last frame, per gun number.
+//     tracks.json       WRITTEN HERE: the moves' key frames, per gun number (Tracks.cs); a move already there is never replaced.
 //   %LOCALAPPDATA%\OpenXR-Simulator\
 //     head_pose_command.json   WRITTEN HERE: where the simulator's head is (the fly camera); the simulator takes the file away
 //     runtime_status.json      READ HERE once: where the head is before the first flight
@@ -26,7 +26,7 @@ class GameState {
     public double[] GunW, LHandW, CamW, HmdRoom;   // 7 numbers each (x y z, then the turn x y z w), or null
 }
 
-class Link {
+partial class Link {
     public const double STALE_SEC = 3.0;
     public string GameFolder { get; private set; }
     public string DataDir { get { return GameFolder == null ? null : Path.Combine(GameFolder, "reframework", "data", "visceral_re8"); } }
@@ -167,30 +167,7 @@ class Link {
         Swap(path, Json.Write(all));
     }
 
-    // Tefa, 2026-12-06: "i really need to be able to tune all the moving parts". The first ("start") or last ("end")
-    // frame of the LEMI's magazine insert moved by metres along one of the gun's own axes (0 x, 1 y, 2 z); the mod
-    // reads tracks.json again within a third of a second. Returns the frame's three numbers (null = no file).
-    public double[] TrackPoint(string key, int axis, double metres) {
-        if (DataDir == null || !Directory.Exists(DataDir)) return null;
-        string path = Path.Combine(DataDir, "tracks.json");
-        try {
-            var all = Json.Obj(Json.Parse(File.ReadAllText(path)));
-            object g, m;
-            var gun = all != null && all.TryGetValue("3046", out g) ? Json.Obj(g) : null;
-            var move = gun != null && gun.TryGetValue("mag-insert", out m) ? Json.Obj(m) : null;
-            if (move == null) return null;
-            object v; var a = move.TryGetValue(key, out v) ? Json.Arr(v) : null;
-            if (a == null || a.Count < 3) return null;
-            var r = new[] { Json.Num(a[0], 0), Json.Num(a[1], 0), Json.Num(a[2], 0) };
-            if (metres != 0 && axis >= 0 && axis < 3) {
-                r[axis] = Math.Round(r[axis] + metres, 4);
-                move[key] = new List<object> { r[0], r[1], r[2] };
-                if (!Swap(path, Json.Write(all))) return null;
-            }
-            return r;
-        } catch (IOException) { } catch (FormatException) { } catch (UnauthorizedAccessException) { }
-        return null;
-    }
+    // the keys of a track (KEY HERE, REMOVE KEY, tuning any key): Tracks.cs
 
     // ---- the simulator's head -------------------------------------------------------------------------------------------
     public static void Head(double x, double y, double z, double yawDeg, double pitchDeg) {

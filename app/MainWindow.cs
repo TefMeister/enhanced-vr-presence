@@ -28,6 +28,9 @@ partial class MainWindow : Form {
     const double RIGHT_IS = -1;            // "right" on the buttons = the gun's own x going DOWN (Tefa, 2026-12-06: "plus has to go right, minus left")
     readonly SkinButton[] tuneButtons = new SkinButton[6];
     SkinLabel tuneLabel;
+    SkinButton keyHereButton, removeKeyButton, prevKeyButton, nextKeyButton;
+    KeyMarks marks;
+    System.Collections.Generic.List<TrackKey> keysNow;   // the move's key frames as tracks.json has them (read five times a second and after every change here)
     readonly MouseFly mouse = new MouseFly();
     FancySlider slider;
 
@@ -59,6 +62,7 @@ partial class MainWindow : Form {
         link.Use(Link.LooksLikeVillage(gameArg) ? gameArg : Link.FindVillage());
         Build();
         link.EnsureTracks();
+        ReadKeys();
         link.Say();
         timer.Interval = TICK_MS;
         timer.Tick += (s, e) => Tick();
@@ -111,14 +115,21 @@ partial class MainWindow : Form {
     // while flying the game must not be the window in front (it reads the mouse raw then): this window takes the front
     void TakeFront() { if (GetForegroundWindow() != Handle) SetForegroundWindow(Handle); }
     void Zoom(int notches) { cam.Dolly(notches * (Down(Keys.ControlKey) ? FlyCam.WHEEL_FINE_M : FlyCam.WHEEL_M)); }
-    // the frame under the slider, 1 mm (Shift: 5 mm) along one of the gun's axes; only frame 0 and the last are kept
-    string TuneKey { get { return link.Step == 0 ? "start" : link.Step == Link.STEPS ? "end" : null; } }
+    // step 2b: the key the slider stands on, 1 mm (Shift: 5 mm) along one of the gun's axes; making and removing keys
+    bool OnKey { get { return keysNow != null && keysNow.Exists(k => k.At == link.Step); } }
+    void ReadKeys() { keysNow = link.Keys(); tuneShown = null; }
     void Nudge(int axis, double sign) {
-        string key = TuneKey;
-        if (key == null) return;
-        link.TrackPoint(key, axis, sign * (Down(Keys.ShiftKey) ? 0.005 : 0.001));
-        tuneShown = null;
+        if (!OnKey) return;
+        link.NudgeKey(link.Step, axis, sign * (Down(Keys.ShiftKey) ? 0.005 : 0.001));
+        ReadKeys();
         Refresh2();
+    }
+    void KeyHere() { link.AddKey(link.Step); ReadKeys(); Refresh2(); }
+    void RemoveKey() { link.RemoveKey(link.Step); ReadKeys(); Refresh2(); }
+    void JumpKey(int way) {
+        if (keysNow == null) return;
+        var to = way < 0 ? keysNow.FindLast(k => k.At < link.Step) : keysNow.Find(k => k.At > link.Step);
+        if (to != null) SetStep(to.At);
     }
     string tuneShown;
     const int RETAKE_AFTER_READS = 3;      // about 0.6 s of "seated" while a move is on
@@ -198,6 +209,7 @@ partial class MainWindow : Form {
         if (ticks % READ_EVERY_TICKS == 0) {
             if (link.GameFolder == null) link.Use(Link.FindVillage());
             state = link.Read();
+            ReadKeys();
             // the move says "in the hand" but the mod has the magazine seated (it took the app for gone and let go): take it again
             bool lost = link.Puppet && link.Move != "" && letGoAt < 0 && state.Alive && state.Puppet && state.Mag % 10 == 0;
             lostReads = lost ? lostReads + 1 : 0;
@@ -227,7 +239,7 @@ partial class MainWindow : Form {
         moveButton.BackColor = moving ? Term.Lit : Term.ButtonBack;
         if (puppetBox.Checked != link.Puppet) puppetBox.Checked = link.Puppet;
         if (slider.Value != link.Step) slider.Value = link.Step;
-        string f = "frame " + link.Step + " / " + Link.STEPS;
+        string f = "frame " + link.Step + " / " + Link.STEPS + (OnKey ? "  · KEY" : "");
         if (frameLabel.Text != f) frameLabel.Text = f;
         bool flying = cam.Flying && !leaving;
         if (flyBox.Checked != (cam.Flying && !leaving) && !leaving) flyBox.Checked = flying;
@@ -236,14 +248,21 @@ partial class MainWindow : Form {
         lookHand.Enabled = flying && state.LHandW != null;
         orbitLeft.Enabled = orbitRight.Enabled = homeButton.Enabled = flying;
         if (flying && !mouse.On) mouse.Start(); else if (!flying && mouse.On) mouse.Stop();
-        string key = moving ? TuneKey : null;
-        foreach (var b in tuneButtons) if (b != null) b.Enabled = key != null;
-        string shown = (key ?? "-") + "@" + link.Step;
+        bool onKey = moving && OnKey, end = link.Step == 0 || link.Step == Link.STEPS;
+        foreach (var b in tuneButtons) if (b != null) b.Enabled = onKey;
+        keyHereButton.Enabled = moving && keysNow != null && !OnKey && !end;
+        removeKeyButton.Enabled = onKey && !end;
+        prevKeyButton.Enabled = moving && keysNow != null && keysNow.Exists(k => k.At < link.Step);
+        nextKeyButton.Enabled = moving && keysNow != null && keysNow.Exists(k => k.At > link.Step);
+        marks.Enabled = moving;
+        marks.SetKeys(keysNow, link.Step);
+        string shown = (onKey ? "k" : "-") + "@" + link.Step;
         if (tuneLabel != null && shown != tuneShown) {
             tuneShown = shown;
-            var pt = key == null ? null : link.TrackPoint(key, 0, 0);
-            tuneLabel.Text = key == null ? "TUNE: go to FIRST or LAST to move that frame."
-                : "TUNE THE " + (key == "start" ? "FIRST" : "LAST") + " FRAME   " + (pt == null ? "" : "right " + (pt[0] * 1000 * RIGHT_IS).ToString("0") + "   up " + (pt[1] * 1000).ToString("0") + "   front " + (pt[2] * 1000).ToString("0") + "  mm from the seat");
+            var key = onKey ? keysNow.Find(k => k.At == link.Step) : null;
+            string which = link.Step == 0 ? "THE FIRST FRAME" : link.Step == Link.STEPS ? "THE LAST FRAME" : "THE KEY AT FRAME " + link.Step;
+            tuneLabel.Text = !moving ? "TUNE: start the move first." : key == null ? "TUNE: frame " + link.Step + " is not a key. KEY HERE makes it one, or click a mark above the slider."
+                : "TUNE " + which + "   right " + (key.Pos[0] * 1000 * RIGHT_IS).ToString("0") + "   up " + (key.Pos[1] * 1000).ToString("0") + "   front " + (key.Pos[2] * 1000).ToString("0") + "  mm from the seat   (" + keysNow.Count + " keys)";
         }
     }
 

@@ -30,7 +30,7 @@ partial class MainWindow {
         "Step 3: Player Collision: the shapes, the well, which shapes touch on which frame.",
     };
     static readonly string[] TAB_HELP = {
-        "MOVES: hold a move's part in the left hand and step through it frame by frame; tune its first and last frame.",
+        "MOVES: hold a move's part in the left hand and step through it frame by frame; make key frames and tune each one.",
         "GRIP ZONES (step 2c, not built yet): where each hand takes hold of the gun.",
         "HAND POSES (step 2e, not built yet): the fingers on each spot of the gun.",
         "HOLSTERS (step 4, not built yet): where the guns and the pouches sit on the body.",
@@ -91,14 +91,21 @@ partial class MainWindow {
         root.Controls.Add(timeline);
         moveButton = Small("Magazine insert", 8, 6, 150, StartMove, timeline, "MAGAZINE INSERT: the magazine leaves the gun into the left hand and the hand is put on the move's FIRST frame (the magazine at the mouth of the well). Then step through it.");
         letGoButton = Small("LET GO", 162, 6, 84, LetGo, timeline, "LET GO: the magazine is seated with its own rounds and the left hand is the controller's again.");
-        firstButton = Small("FIRST", 262, 6, 70, () => SetStep(0), timeline, "FIRST: the move's first frame (the magazine at the mouth of the well). Its place can be tuned on the Moves tab.");
+        firstButton = Small("FIRST", 262, 6, 70, () => SetStep(0), timeline, "FIRST: the move's first frame (the magazine at the mouth of the well). It is always a key; tune it on the Moves tab.");
         backButton = Small("◀ step back", 336, 6, 104, () => SetStep(link.Step - 1), timeline, "One frame back.");
         onButton = Small("step on ▶", 444, 6, 104, () => SetStep(link.Step + 1), timeline, "One frame on.");
-        lastButton = Small("LAST", 552, 6, 70, () => SetStep(Link.STEPS), timeline, "LAST: the move's last frame (the magazine seated). Its place can be tuned on the Moves tab.");
-        frameLabel = Label("frame 0 / 60", 634, 11, 130, 20, Term.Ink, timeline);
+        lastButton = Small("LAST", 552, 6, 70, () => SetStep(Link.STEPS), timeline, "LAST: the move's last frame (the magazine seated). It is always a key; tune it on the Moves tab.");
+        frameLabel = Label("frame 0 / 60", 634, 11, 180, 20, Term.Ink, timeline);
         frameLabel.Font = Term.F(10f);
-        Say(frameLabel, "The frame the move stands on, of 60 even steps.");
-        slider = new FancySlider { Location = new Point(8, 40), Size = new Size(CW - 20 - 16, 44), Minimum = 0, Maximum = Link.STEPS, SmallChange = 1, LargeChange = 5 };
+        Say(frameLabel, "The frame the move stands on, of 60 even steps, and whether it is a key frame.");
+        prevKeyButton = Small("◀ key", 818, 6, 70, () => JumpKey(-1), timeline, "To the key frame before this frame.");
+        nextKeyButton = Small("key ▶", 892, 6, 70, () => JumpKey(+1), timeline, "To the key frame after this frame.");
+        marks = new KeyMarks { Location = new Point(8, 36), Size = new Size(CW - 20 - 16, 9), Steps = Link.STEPS };
+        marks.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+        marks.Picked += at => SetStep(at);
+        timeline.Controls.Add(marks);
+        Say(marks, "THE KEY FRAMES: a mark per key, over its place on the slider. Click one to go to it; amber = the key the slider stands on.\nThe move runs straight from key to key.");
+        slider = new FancySlider { Location = new Point(8, 44), Size = new Size(CW - 20 - 16, 44), Minimum = 0, Maximum = Link.STEPS, SmallChange = 1, LargeChange = 5 };
         slider.LeftText = "AT THE MOUTH"; slider.RightText = "SEATED";
         slider.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
         slider.ValueChanged += (s, e) => { if (slider.Value != link.Step) SetStep(slider.Value); };
