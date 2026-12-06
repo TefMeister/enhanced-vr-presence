@@ -81,14 +81,16 @@ class FlyCam {
     // 2026-12-06 (Tefa: "middle mouse button move the picture up down left right flat, then left mb does the forward and back
     // part, mittle does the up and down and rmb does the rotation"). On the game's picture, PAN_M_PER_PIXEL a pixel
     // (Shift 4 times, Ctrl a third):
-    //   Ahead: the left button held, the mouse up = ahead, down = back, level (the height stays)
+    //   Ahead: the left button held, the mouse up = ahead, down = back, right / left = right / left, level (the height stays;
+    //          Tefa, the same day: "have left mouse also be able to go left and right as well as forward and back")
     //   Slide: the middle button held, the picture slides with the mouse: right / left and up / down
     public const double PAN_M_PER_PIXEL = 0.002;
     static double PanK(bool fast, bool fine) { return PAN_M_PER_PIXEL * (fast ? 4.0 : fine ? 0.3 : 1.0); }
-    public void Ahead(int dyPixels, bool fast, bool fine) {
+    public void Ahead(int dxPixels, int dyPixels, bool fast, bool fine) {
         orbitLeft = 0;
-        double ahead = -dyPixels * PanK(fast, fine), yaw = Rad(wyaw);
-        wx += ahead * -Math.Sin(yaw); wz += ahead * -Math.Cos(yaw);
+        double k = PanK(fast, fine), ahead = -dyPixels * k, right = dxPixels * k, yaw = Rad(wyaw);
+        wx += ahead * -Math.Sin(yaw) + right * Math.Cos(yaw);
+        wz += ahead * -Math.Cos(yaw) + right * -Math.Sin(yaw);
     }
     public void Slide(int dxPixels, int dyPixels, bool fast, bool fine) {
         orbitLeft = 0;
