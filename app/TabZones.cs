@@ -24,43 +24,54 @@ partial class MainWindow {
     readonly SkinCheckBox[] zoneTicks = new SkinCheckBox[4];   // ticked: Q / E step it (MainWindow.NudgeTick)
     readonly SkinButton[] zoneSteps = new SkinButton[8];
     readonly SkinButton[] zoneRowReset = new SkinButton[4];
-    SkinButton zoneLetGo, zoneUndo, zoneRedo;
-    // UNDO / REDO per gun and zone: the zone's own entry as it was (text; null = none). A burst of changes (a drag, a run of
-    // Q / E or of the buttons) is one step: a new step starts after UNDO_GAP_TICKS of quiet.
-    const int UNDO_GAP_TICKS = 45;
-    class ZoneStepBack { public string Key, Before; }
-    readonly System.Collections.Generic.List<ZoneStepBack> zoneUndos = new System.Collections.Generic.List<ZoneStepBack>(), zoneRedos = new System.Collections.Generic.List<ZoneStepBack>();
-    int zoneChangedAt = -1000; string zoneChangedKey = "";
-    string ZoneUndoKey { get { return ZoneGroup + "|" + zonePicked; } }
-    void ZoneRemember(System.Collections.Generic.Dictionary<string, object> all) {
-        string key = ZoneUndoKey;
-        if (key != zoneChangedKey || ticks - zoneChangedAt > UNDO_GAP_TICKS) {
-            zoneUndos.Add(new ZoneStepBack { Key = key, Before = Zones.EntryText(all, ZoneGroup, zonePicked) });
-            if (zoneUndos.Count > 200) zoneUndos.RemoveAt(0);
-            zoneRedos.RemoveAll(r => r.Key == key);
-        }
-        zoneChangedAt = ticks; zoneChangedKey = key;
+    SkinButton zoneLetGo;
+    readonly SkinButton[] zoneRowUndo = new SkinButton[4], zoneRowRedo = new SkinButton[4];
+    // UNDO / REDO per gun, zone and ROW: each step is that row's own number before it (mm). A burst on ONE row (a drag, a run
+    // of Q / E or of the buttons) is one step; a new step starts after UNDO_GAP_TICKS of quiet on that row.
+    const int UNDO_GAP_TICKS = 20;      // a third of a second: a drag or a held Q / E is one step, separate clicks are steps of their own
+    class RowStep { public string Key; public double Mm; public bool Undo; }
+    readonly System.Collections.Generic.List<RowStep> zoneRowHist = new System.Collections.Generic.List<RowStep>();
+    readonly System.Collections.Generic.Dictionary<string, int> zoneRowChangedAt = new System.Collections.Generic.Dictionary<string, int>();
+    string RowKey(int which) { return ZoneGroup + "|" + zonePicked + "|" + which; }
+    double RowMm(System.Collections.Generic.Dictionary<string, object> all, int which) {
+        return which == 3 ? Zones.SizeMm(all, ZoneGroup, zonePicked, ZoneLiveR) : Zones.PlaceMm(all, ZoneGroup, zonePicked)[which];
     }
-    void ZoneUndoRedo(bool undo) {
+    void ZoneRemember(System.Collections.Generic.Dictionary<string, object> all, int which) {
+        string key = RowKey(which);
+        int at;
+        if (!zoneRowChangedAt.TryGetValue(key, out at) || ticks - at > UNDO_GAP_TICKS) {
+            zoneRowHist.Add(new RowStep { Key = key, Mm = RowMm(all, which), Undo = true });
+            zoneRowHist.RemoveAll(h => h.Key == key && !h.Undo);          // a new change: what REDO had for this row goes
+            if (zoneRowHist.Count > 400) zoneRowHist.RemoveAt(0);
+        }
+        zoneRowChangedAt[key] = ticks;
+    }
+    void ZoneRowUndo(int which, bool undo) {
         if (zonePicked == "" || link.DataDir == null) return;
-        string key = ZoneUndoKey;
-        var from = undo ? zoneUndos : zoneRedos; var to = undo ? zoneRedos : zoneUndos;
-        int i = from.FindLastIndex(r => r.Key == key);
-        if (i < 0) { Notice(undo ? "UNDO: nothing to take back for this zone" : "REDO: nothing to put back"); return; }
+        string key = RowKey(which);
+        int i = zoneRowHist.FindLastIndex(h => h.Key == key && h.Undo == undo);
+        if (i < 0) return;
         var all = Zones.Load(link.DataDir);
-        to.Add(new ZoneStepBack { Key = key, Before = Zones.EntryText(all, ZoneGroup, zonePicked) });
-        Zones.SetEntryText(all, ZoneGroup, zonePicked, from[i].Before);
-        from.RemoveAt(i);
+        zoneRowHist.Add(new RowStep { Key = key, Mm = RowMm(all, which), Undo = !undo });   // what it is now, for the way back
+        double to = zoneRowHist[i].Mm;
+        zoneRowHist.RemoveAt(i);
+        Zones.Step(all, ZoneGroup, zonePicked, which, to - RowMm(all, which), ZoneLiveR);
         Zones.Save(link.DataDir, all);
-        zoneChangedAt = -1000;
+        zoneRowChangedAt.Remove(key);
         Changed();
         zoneShown = null;
         Refresh2();
     }
+    // a small square button with a symbol (Segoe UI Symbol has the arrows; the terminal font does not)
+    SkinButton IconButton(string symbol, int x, int y, Action click, string help) {
+        var btn = Small(symbol, x, y, 36, click, zoneTuner, help);
+        btn.Font = new Font("Segoe UI Symbol", 12f, FontStyle.Bold);
+        return btn;
+    }
     void ZoneResetOne(int which) {
         if (zonePicked == "" || link.DataDir == null) return;
         var all = Zones.Load(link.DataDir);
-        zoneChangedAt = -1000; ZoneRemember(all); zoneChangedAt = -1000;   // a reset is a step of its own
+        zoneRowChangedAt.Remove(RowKey(which)); ZoneRemember(all, which); zoneRowChangedAt.Remove(RowKey(which));   // a reset is a step of its own
         Zones.ForgetOne(all, ZoneGroup, zonePicked, which);
         Zones.Save(link.DataDir, all);
         Changed();
@@ -112,16 +123,17 @@ partial class MainWindow {
             zoneSliders[a] = s;
             Say(s, "Drag: " + helps[a] + ", in millimetres. The mouse wheel or the arrow keys on it: 1 mm.");
             zoneSteps[a * 2 + 1] = Small("+", 206 + SLIDER_W + 6, y + 4, 40, () => ZoneStep(axis, +1), zoneTuner, "1 mm (Shift: 5 mm): " + helps[a] + ".");
-            zoneRowReset[a] = Small("reset", 206 + SLIDER_W + 214, y + 4, 70, () => ZoneResetOne(axis), zoneTuner, "RESET this row only: " + names[a] + " goes back to the all-guns number (or the mod's own); the other rows stay as they are. UNDO takes it back.");
+            // 2026-12-06 (Tefa: "undo, redo and reset all be at the end of each slider as buttons with arrow icons"): this row's own
+            zoneRowUndo[a] = IconButton("↶", 206 + SLIDER_W + 214, y + 4, () => ZoneRowUndo(axis, true), "UNDO (this row only): " + names[a] + " back one step. A drag, a run of Q / E or of the - / + buttons counts as one step.");
+            zoneRowRedo[a] = IconButton("↷", 206 + SLIDER_W + 254, y + 4, () => ZoneRowUndo(axis, false), "REDO (this row only): the step UNDO took back, put back.");
+            zoneRowReset[a] = IconButton("⟲", 206 + SLIDER_W + 294, y + 4, () => ZoneResetOne(axis), "RESET (this row only): " + names[a] + " back to the all-guns number (or the mod's own). The other rows stay as they are; UNDO takes it back.");
             zoneValues[a] = Label("", 206 + SLIDER_W + 54, y + 9, 160, 22, Term.Ink, zoneTuner);
             zoneValues[a].Font = Term.F(10f);
             Say(zoneValues[a], "The zone's " + names[a] + (a == 3 ? " (its radius), in mm." : ", in mm from where the mod puts it by itself."));
         }
         int by = 6 + 4 * TUNE_ROW_H + 2;
-        zoneUndo = Small("UNDO", 160, by, 80, () => ZoneUndoRedo(true), zoneTuner, "UNDO: the zone's last change taken back (a slider drag, a run of Q / E or of the - / + buttons counts as one). Each zone of each gun has its own.");
-        zoneRedo = Small("REDO", 246, by, 80, () => ZoneUndoRedo(false), zoneTuner, "REDO: the change UNDO took back, put back.");
-        zoneLetGo = Small("LET GO OF IT", 332, by, 130, () => PickZone(""), zoneTuner, "LET GO OF IT: the row closes, the left hand is the controller's again and the sphere goes out. The numbers stay as tuned.");
-        zoneInfo = Label("", 476, by + 5, 880, 20, Term.Dim, zoneTuner);
+        zoneLetGo = Small("LET GO OF IT", 160, by, 130, () => PickZone(""), zoneTuner, "LET GO OF IT: the row closes, the left hand is the controller's again and the sphere goes out. The numbers stay as tuned.");
+        zoneInfo = Label("", 304, by + 5, 990, 20, Term.Dim, zoneTuner);
         zoneInfo.Font = Term.F(9.5f);
         Say(zoneInfo, "What the hand is doing on the open zone, and whose numbers the tuners change.");
         LayoutZones();
@@ -177,7 +189,7 @@ partial class MainWindow {
     void ZoneStep(int which, int sign) {
         if (zonePicked == "" || link.DataDir == null) return;
         var all = Zones.Load(link.DataDir);
-        ZoneRemember(all);
+        ZoneRemember(all, which);
         Zones.Step(all, ZoneGroup, zonePicked, which, sign * (Down(Keys.ShiftKey) ? 5.0 : 1.0), ZoneLiveR);
         if (!Zones.Save(link.DataDir, all)) Notice("zones.json could not be written (held by another program?)");
         Changed();
@@ -190,7 +202,7 @@ partial class MainWindow {
         var all = Zones.Load(link.DataDir);
         double now = which == 3 ? Zones.SizeMm(all, ZoneGroup, zonePicked, ZoneLiveR) : Zones.PlaceMm(all, ZoneGroup, zonePicked)[which];
         if (Math.Abs(now - mm) < 0.5) return;
-        ZoneRemember(all);
+        ZoneRemember(all, which);
         Zones.Step(all, ZoneGroup, zonePicked, which, mm - now, ZoneLiveR);
         Zones.Save(link.DataDir, all);
         Changed();
