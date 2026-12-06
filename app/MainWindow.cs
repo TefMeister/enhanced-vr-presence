@@ -75,7 +75,7 @@ partial class MainWindow : Form {
     }
 
     SkinButton Button(string text, int x, int y, int w, int h, Action click, Control parent) {
-        var b = new SkinButton { Text = text, Location = new Point(x, y), Size = new Size(w, h), FlatStyle = FlatStyle.Flat, BackColor = Term.ButtonBack, ForeColor = Term.Ink };
+        var b = new TermButton { Text = text, Location = new Point(x, y), Size = new Size(w, h), FlatStyle = FlatStyle.Flat, BackColor = Term.ButtonBack, ForeColor = Term.Ink };
         b.FlatAppearance.BorderColor = Term.Edge;
         b.Click += (s, e) => click();
         parent.Controls.Add(b);

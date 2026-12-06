@@ -13,6 +13,8 @@ static class Term {
     public static readonly Color BoxTint = Color.FromArgb(255, 7, 20, 9);         // a band's box (solid: no picture behind it)
     public static readonly Color Ink = Color.FromArgb(96, 255, 128);
     public static readonly Color Dim = Color.FromArgb(46, 160, 74);
+    public static readonly Color Off = Color.FromArgb(44, 150, 70);               // a greyed-out button's words: a slightly darker green (Tefa 2026-12-06)
+    public static readonly Color OffEdge = Color.FromArgb(22, 72, 34);            // and its edge
     public static readonly Color Good = Color.FromArgb(96, 255, 128);
     public static readonly Color Warn = Color.FromArgb(240, 190, 60);              // amber, as the Fallout terminals
     public static readonly Color Bad = Color.FromArgb(255, 110, 80);
