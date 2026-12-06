@@ -75,6 +75,12 @@ class Input : IDisposable {
             kHook = SetWindowsHookEx(WH_KEYBOARD_LL, kProc, GetModuleHandle(null), 0);
             mHook = SetWindowsHookEx(WH_MOUSE_LL, mProc, GetModuleHandle(null), 0);
             ready.Set();
+            try {
+                string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EnhancedVRPresence");
+                Directory.CreateDirectory(dir);
+                File.WriteAllText(Path.Combine(dir, "input.txt"), DateTime.Now.ToString("HH:mm:ss") + " keys hook " + (kHook != IntPtr.Zero ? "in place" : "REFUSED " + Marshal.GetLastWin32Error()) +
+                                  ", mouse hook " + (mHook != IntPtr.Zero ? "in place" : "REFUSED") + "\n");
+            } catch (Exception) { }
             MSG m;
             while (GetMessage(out m, IntPtr.Zero, 0, 0) > 0) { }
             UnhookWindowsHookEx(kHook); UnhookWindowsHookEx(mHook);

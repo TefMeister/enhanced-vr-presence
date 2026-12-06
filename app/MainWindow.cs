@@ -62,7 +62,8 @@ partial class MainWindow : Form {
         var area = Screen.PrimaryScreen.WorkingArea;
         Location = new Point(area.Right - Width - 8, area.Top + 8);
         KeyPreview = true;
-        Backdrop.Init(this, System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "evp.ico"), Term.Back);
+        Backdrop.Init(this, "", Term.Back);   // no picture behind the panels (the terminal look); the icon is the window's own
+        try { Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch (Exception) { }
         link.Use(Link.LooksLikeVillage(gameArg) ? gameArg : Link.FindVillage());
         Build();
         link.EnsureTracks();
@@ -80,7 +81,7 @@ partial class MainWindow : Form {
         input.HotKey = HotKey;
         // (step 2d's left click picking a part is off: Tefa, 2026-12-06: "it's making things worse ... changes things when i
         // don't want them to". Pick.cs is kept, not wired.)
-        HandleCreated += (s, e) => input.Start();
+        input.Start();
         FormClosing += (s, e) => CloseDown();
         // setups: dropped on the window, given on the command line (a double click on one), or handed over by a second start
         AllowDrop = true;
@@ -362,7 +363,7 @@ partial class MainWindow : Form {
         }
         if (input.Playing) PlayTick();
         NudgeTick();
-        if (ticks % 12 == 3) HelpTick();
+        HelpTick();
         if (ticks % 12 == 5) AutosaveTick();
         if (ticks % 30 == 7) {                            // a second start of the app asked for something (Handoff.cs)
             string asked = Handoff.Take();
