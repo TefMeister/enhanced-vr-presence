@@ -7,7 +7,8 @@ setlocal
 set HERE=%~dp0
 if not exist "%HERE%dist" mkdir "%HERE%dist"
 if not exist "%HERE%build" mkdir "%HERE%build"
-"%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /optimize+ /main:Program ^
+"%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /optimize+ /main:Program /win32icon:"%HERE%app\evp.ico" ^
    /out:"%HERE%dist\EnhancedVRPresence.exe" "%HERE%app\*.cs" "%HERE%kit\*.cs"
 if errorlevel 1 (echo APP BUILD FAILED & exit /b 1)
+copy /y "%HERE%app\evp.ico" "%HERE%dist\evp.ico" >nul
 echo BUILD OK: %HERE%dist
