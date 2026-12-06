@@ -65,7 +65,7 @@ partial class MainWindow {
         flyBox = new SkinCheckBox { Text = "FLY", Location = new Point(10, FLY_Y + 2), Size = new Size(64, 24), ForeColor = Term.Ink, BackColor = Color.Transparent, Font = Term.Bold(10f) };
         flyBox.CheckedChanged += (s, e) => SetFly(flyBox.Checked);
         root.Controls.Add(flyBox);
-        Say(flyBox, "FLY: the camera leaves Ethan's head and flies on its own; Ethan and the hands stay where they are.\n\nOn the game's picture: right button held = look, wheel = nearer / further (Ctrl: finer).\nW A S D move, Q E down / up, Shift faster, Ctrl finest (this window in front).\n\nOff: the camera flies home first, then the switch goes off.");
+        Say(flyBox, "FLY: the camera leaves Ethan's head and flies on its own; Ethan and the hands stay where they are.\n\nOn the game's picture: right button held = look, wheel = nearer / further (Ctrl: finer).\nW A S D move, Q E down / up, Shift faster, Ctrl finest (this window in front).\n\nOff: the camera flies home first, then the switch goes off.\nWith FLY off, click into the game to PLAY it: W A S D walk Ethan, the mouse turns him and looks up and down; Alt+Tab gives the mouse back.");
         lookGun = Small("Look at the gun", 78, FLY_Y, 128, () => LookAt(true), root, "The camera jumps to 20 cm from the gun and looks at it. \"round\" then circles it.");
         lookHand = Small("Look at left hand", 210, FLY_Y, 138, () => LookAt(false), root, "The camera jumps to 20 cm from the left hand and looks at it. \"round\" then circles it.");
         orbitLeft = Small("◀ round", 352, FLY_Y, 80, () => cam.Orbit(-30), root, "Circle the thing last looked at, a twelfth of the way round, to the left. The distance stays.");
