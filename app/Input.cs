@@ -135,6 +135,18 @@ class Input : IDisposable {
         IntPtr root = GetAncestor(w, GA_ROOT);
         return IsGame(root != IntPtr.Zero ? root : w);
     }
+    [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr hwnd, out RECT r);
+    [DllImport("user32.dll")] static extern bool ClientToScreen(IntPtr hwnd, ref POINT p);
+    [StructLayout(LayoutKind.Sequential)] struct RECT { public int L, T, R, B; }
+    // over the PICTURE of a game window (its client area), not its title bar or edges
+    bool OverGamePicture(POINT p) {
+        IntPtr w = WindowFromPoint(p); if (w == IntPtr.Zero) return false;
+        IntPtr root = GetAncestor(w, GA_ROOT); if (root == IntPtr.Zero) root = w;
+        if (!IsGame(root)) return false;
+        RECT c; if (!GetClientRect(root, out c)) return false;
+        var tl = new POINT(); ClientToScreen(root, ref tl);
+        return p.X >= tl.X && p.Y >= tl.Y && p.X < tl.X + c.R && p.Y < tl.Y + c.B;
+    }
     void Send(Action a) { var p = Post; if (p != null && a != null) p(a); }
 
     // ---- the hooks --------------------------------------------------------------------------------------------------------
@@ -176,7 +188,10 @@ class Input : IDisposable {
                     int dx = m.Pt.X - last.X, dy = m.Pt.Y - last.Y;
                     last = m.Pt;
                     if (dx != 0 || dy != 0) { var f = looking ? Look : sliding ? Slide : Pan; Send(() => { if (f != null) f(dx, dy); }); }
-                } else if (Playing && !Flying && (m.Flags & LLMHF_INJECTED) == 0 && GameInFront()) {
+                } else if (Playing && !Flying && (m.Flags & LLMHF_INJECTED) == 0 && GameInFront() && OverGamePicture(m.Pt) &&
+                           (GetAsyncKeyState(0x01) & 0x8000) == 0 && (GetAsyncKeyState(0x02) & 0x8000) == 0) {
+                    // (only over the game's picture and with no button held: its title bar and edges stay the window's own,
+                    // so the game's window can be dragged; Tefa 2026-12-06: "mouse on the windows top bar ... for game")
                     POINT now;
                     if (GetCursorPos(out now)) lock (gate) {   // the pointer stays put: the move asked is where it would have gone
                         turnYaw -= (m.Pt.X - now.X) * TURN_DEG_PER_PIXEL;
