@@ -61,6 +61,7 @@ class KeyMarks : Control {
         if (e.Button != MouseButtons.Left || !Enabled) return;
         int best = -1; float bestD = HIT_PX + 1;
         foreach (int k in keys) { float d = Math.Abs(XOf(k) - e.X); if (d < bestD) { bestD = d; best = k; } }
+        if (Finish > 0) { float d = Math.Abs(XOf(Finish) - e.X); if (d < bestD) { bestD = d; best = Finish; } }   // the flag too (Tefa 2026-12-06)
         if (best >= 0 && Picked != null) Picked(best);
     }
 }
