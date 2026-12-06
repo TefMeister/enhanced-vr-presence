@@ -40,7 +40,10 @@ static class Setup {
         {3084, "M1897 - Mercenaries"}, {3147, "M1897 - Shadows of Rose"}, {3023, "GM 79"}, {3008, "M1851 Wolfsbane"},
         {3116, "Handcannon PZ"},
     };
-    public static string GunName(int gun) { string n; return Names.TryGetValue(gun, out n) ? n : "gun " + gun; }
+    public static string GunName(int gun) {
+        if (Link.Current == GameKind.Darkness) return "The Darkness gun " + gun;   // its model numbers, not Village's
+        string n; return Names.TryGetValue(gun, out n) ? n : "gun " + gun;
+    }
     // a gun's own folder (its name, with the number for guns that share one)
     public static string GunFolder(int gun, string root = null) {
         string name = GunName(gun) + " (" + gun + ")";

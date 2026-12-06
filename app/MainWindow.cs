@@ -13,6 +13,7 @@ using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 partial class MainWindow : Form {
+    bool gameGiven;   // --game named the folder: never follow another running game
     const int TICK_MS = 16, READ_EVERY_TICKS = 12;   // the fly camera 60 times a second; the state five times (the "still here" file: Link.StartBeat)
     readonly Link link = new Link();
     readonly FlyCam cam = new FlyCam();
@@ -65,7 +66,8 @@ partial class MainWindow : Form {
         Term.Use(Theme.Saved());            // the colour theme last picked (Themes.cs)
         Backdrop.Init(this, "", Term.Back);   // no picture behind the panels (the terminal look); the icon is the window's own
         try { Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch (Exception) { }
-        link.Use(Link.LooksLikeVillage(gameArg) ? gameArg : Link.FindVillage());
+        gameGiven = Link.LooksLikeGame(gameArg);
+        link.Use(gameGiven ? gameArg : Link.FindGame());
         Build();
         link.EnsureTracks();
         ReadKeys();
@@ -164,7 +166,7 @@ partial class MainWindow : Form {
     // saves per gun (Setup.cs): SAVE SETUP keeps the gun in hand's tuning only, in its own folder; LOAD SETUP puts back only the
     // gun a file is for; every change made here is kept in that gun's automatic save a moment later
     void SaveSetup() {
-        if (link.DataDir == null || !System.IO.Directory.Exists(link.DataDir)) { Notice("SAVE SETUP: Village's data folder was not found."); return; }
+        if (link.DataDir == null || !System.IO.Directory.Exists(link.DataDir)) { Notice("SAVE SETUP: the game's data folder was not found."); return; }
         if (!state.Alive || state.Gun <= 0) { Notice("SAVE SETUP: a gun in hand first: a save holds the tuning of the gun in hand only."); return; }
         int gun = state.Gun;
         string folder = Setup.GunFolder(gun);
@@ -177,7 +179,7 @@ partial class MainWindow : Form {
         }
     }
     void LoadSetup(string path) {
-        if (link.DataDir == null || !System.IO.Directory.Exists(link.DataDir)) { Notice("LOAD SETUP: Village's data folder was not found."); return; }
+        if (link.DataDir == null || !System.IO.Directory.Exists(link.DataDir)) { Notice("LOAD SETUP: the game's data folder was not found."); return; }
         if (path == null) {
             string folder = state.Gun > 0 ? Setup.GunFolder(state.Gun) : Setup.Root;
             System.IO.Directory.CreateDirectory(folder);
@@ -320,7 +322,8 @@ partial class MainWindow : Form {
     void Arrange() {
         var area = Screen.PrimaryScreen.WorkingArea;
         var pids = new System.Collections.Generic.HashSet<uint>();
-        foreach (var p in System.Diagnostics.Process.GetProcessesByName("re8")) pids.Add((uint)p.Id);
+        foreach (string name in Link.PROCESSES)
+            foreach (var p in System.Diagnostics.Process.GetProcessesByName(name)) pids.Add((uint)p.Id);
         var game = IntPtr.Zero; var others = new System.Collections.Generic.List<IntPtr>();
         EnumWindows((h, l) => {
             uint pid; GetWindowThreadProcessId(h, out pid);
@@ -377,7 +380,11 @@ partial class MainWindow : Form {
             }
         }
         if (ticks % READ_EVERY_TICKS == 0) {
-            if (link.GameFolder == null) link.Use(Link.FindVillage());
+            if (link.GameFolder == null) link.Use(Link.FindGame());
+            else if (!state.Alive && ticks % (READ_EVERY_TICKS * 8) == 0 && !gameGiven) {   // another game started: follow it
+                string running = Link.FindRunning();
+                if (running != null && running != link.GameFolder) { link.Use(running); link.EnsureTracks(); Notice("Now with " + link.GameName); }
+            }
             state = link.Read();
             ReadKeys();
             // the move says "in the hand" but the mod has the magazine seated (it took the app for gone and let go): take it again
@@ -393,9 +400,12 @@ partial class MainWindow : Form {
     void Refresh2() {
         if (status == null) return;
         string s;
-        if (link.GameFolder == null) s = "Village was not found on this PC.";
-        else if (!state.Alive) s = "Village is not in play with the mod (start the game; this window waits).";
-        else if (state.Gun == 0) s = "In play, no gun in hand: take the LEMI out.";
+        bool dark = link.Kind == GameKind.Darkness;
+        if (link.GameFolder == null) s = "No game found (Village or The Darkness): start one; this window waits.";
+        else if (!state.Alive) s = link.GameName + " is not in play with the mod (start the game; this window waits).";
+        else if (state.Gun == 0) s = dark ? "The Darkness, in play, no gun in hand." : "In play, no gun in hand: take the LEMI out.";
+        else if (dark) s = "The Darkness, in play, gun " + state.Gun + "   |   fly " + (state.Fly ? "ON" : (input.Playing && input.GameInFront() ? "off, PLAYING: W A S D walk, the mouse turns (Esc: the mouse back)" : "off")) +
+                 "   |   step 1: fly, the Grip zones tab, saves (no hold or moves yet)";
         else s = "In play, gun " + state.Gun + (state.Gun == 3046 ? " (LEMI)" : " (step 1 knows the LEMI only)") + "   |   magazine: " + MAG[Math.Max(0, Math.Min(5, state.Mag % 10))] +
                  "   |   hold " + (state.Puppet ? "ON" : "off") + "   |   fly " + (state.Fly ? "ON" : (input.Playing && input.GameInFront() ? "off, PLAYING: W A S D walk, the mouse turns (Esc: the mouse back)" : "off")) +
                  (retakes > 0 || link.WorstGapSec > 1.0 || link.Fails > 0 ? "   |   link: worst wait " + link.WorstGapSec.ToString("0.0") + " s, missed " + link.Fails + ", taken again " + retakes : "");
@@ -403,7 +413,7 @@ partial class MainWindow : Form {
         if (status.Text != s) status.Text = s;
         Title();
         RefreshZones();
-        status.ForeColor = state.Alive && state.Gun == 3046 ? Term.Good : Term.Warn;
+        status.ForeColor = state.Alive && (state.Gun == 3046 || (dark && state.Gun != 0)) ? Term.Good : Term.Warn;
         bool ready = state.Alive && state.Gun == 3046, moving = link.Puppet && link.Move != "";
         moveButton.Enabled = ready && !moving;
         letGoButton.Enabled = moving;

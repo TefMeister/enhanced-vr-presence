@@ -1,7 +1,8 @@
 // Link.cs -- Enhanced VR Presence: the files this window shares with the game (Visceral RE8, native/src/puppet.h) and with
 // the OpenXR Simulator. No other connection: the same route as the five poser apps.
 //
-//   <game>\reframework\data\visceral_re8\
+//   <game>\reframework\data\visceral_re8\     (Village; for The Darkness, 2026-12-06: <game>\reframework\data\grip_zones\,
+//                                              the folder its port already shares with the Grip Zones window: vr_evp_link.cpp)
 //     evp.json          WRITTEN HERE, whole, twice a second and at every change: puppet, fly, lg, move, step, cmd, cmd_seq.
 //                       The mod lets go of everything 2 s after the last rewrite, so a closed or crashed window never
 //                       leaves a puppet hand or a flying camera behind.
@@ -36,10 +37,21 @@ class GameState {
     public System.Collections.Generic.List<ZoneSeen> Zones = new System.Collections.Generic.List<ZoneSeen>();
 }
 
+// 2026-12-06 (Tefa: "try to get the very basic functions to work with The Darkness with EVP app"): two games. Village is the
+// whole app; The Darkness (our own port, darknessrecomp.exe) has the fly camera, the Grip zones tab on its three zones
+// (front grip, slide, the well), saves per gun, the hotkeys and playing with FLY off; no puppet hand and no moves yet.
+enum GameKind { Village, Darkness }
+
 partial class Link {
     public const double STALE_SEC = 3.0;
+    public static readonly string[] PROCESSES = { "re8", "darknessrecomp" };   // the games' programs (window placing, keys)
     public string GameFolder { get; private set; }
-    public string DataDir { get { return GameFolder == null ? null : Path.Combine(GameFolder, "reframework", "data", "visceral_re8"); } }
+    public GameKind Kind { get; private set; }
+    public static GameKind Current = GameKind.Village;   // the game in use, for the static helpers (Zones, Setup)
+    public static string CurrentFolder;                 // its folder (the robot's stick file for The Darkness, Input.cs)
+    public string GameName { get { return Kind == GameKind.Darkness ? "The Darkness" : "Village"; } }
+    public string DataDir { get { return GameFolder == null ? null : Kind == GameKind.Darkness ? Path.Combine(GameFolder, "reframework", "data", "grip_zones")
+                                                                                                : Path.Combine(GameFolder, "reframework", "data", "visceral_re8"); } }
     public static string SimDir { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OpenXR-Simulator"); } }
 
     // what the window says to the mod
@@ -47,11 +59,29 @@ partial class Link {
     public string Move = "", Cmd = "", Zone = "";   // Zone: step 2c, the held hand on that grip zone (puppet.h "zone")
     public int Step, CmdSeq;
 
-    public void Use(string folder) { GameFolder = folder; }
+    public void Use(string folder) {
+        GameFolder = folder;
+        Kind = LooksLikeDarkness(folder) ? GameKind.Darkness : GameKind.Village;
+        Current = Kind;
+        CurrentFolder = folder;
+    }
 
     public static bool LooksLikeVillage(string folder) {
         return folder != null && File.Exists(Path.Combine(folder, "re8.exe")) && Directory.Exists(Path.Combine(folder, "reframework"));
     }
+    public static bool LooksLikeDarkness(string folder) { return folder != null && File.Exists(Path.Combine(folder, "darknessrecomp.exe")); }
+    public static bool LooksLikeGame(string folder) { return LooksLikeVillage(folder) || LooksLikeDarkness(folder); }
+
+    // a game running now (Village or The Darkness), else null
+    public static string FindRunning() {
+        foreach (string name in PROCESSES)
+            foreach (var p in Process.GetProcessesByName(name)) {
+                try { string d = Path.GetDirectoryName(p.MainModule.FileName); if (LooksLikeGame(d)) return d; } catch (Exception) { }
+            }
+        return null;
+    }
+    // the running game first, then Village where Steam keeps it
+    public static string FindGame() { return FindRunning() ?? FindVillage(); }
 
     // the running game first, then Steam's usual places on every drive
     public static string FindVillage() {
@@ -170,7 +200,7 @@ partial class Link {
     // tracks.json: add the LEMI's magazine insert when the file has none (Tefa tunes it later; nothing there is overwritten)
     public const int STEPS = 60;
     public void EnsureTracks() {
-        if (DataDir == null || !Directory.Exists(DataDir)) return;
+        if (Kind != GameKind.Village || DataDir == null || !Directory.Exists(DataDir)) return;   // The Darkness has no moves yet
         string path = Path.Combine(DataDir, "tracks.json");
         Dictionary<string, object> all = null;
         try { if (File.Exists(path)) all = Json.Obj(Json.Parse(File.ReadAllText(path))); } catch (IOException) { } catch (FormatException) { }

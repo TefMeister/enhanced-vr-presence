@@ -207,6 +207,24 @@ static class Program {
         var room = cam.ToRoom(new[] { 10.0 - 1.0, 1.7, 20.0 });      // a turn of +90 degrees takes the room's -Z to the world's -X
         check(Math.Abs(room[0]) < 1e-6 && Math.Abs(room[2] + 1.0) < 1e-6, "a world place is found in the room through the map");
         cam.Stop();                                                   // (no head file is written by a stopped camera)
+
+        // 2026-12-06: The Darkness, a stand-in folder with its program
+        string dark = Path.Combine(folder, "the-darkness");
+        Directory.CreateDirectory(dark);
+        File.WriteAllText(Path.Combine(dark, "darknessrecomp.exe"), "stand-in");
+        var dlink = new Link();
+        dlink.Use(dark);
+        check(dlink.Kind == GameKind.Darkness && dlink.DataDir.EndsWith(Path.Combine("data", "grip_zones")), "The Darkness: its data folder is the Grip Zones one");
+        check(Zones.FileKey("part") == "part" && Setup.GunName(124) == "The Darkness gun 124", "The Darkness: the slide's zone stays \"part\", its guns are its own");
+        Directory.CreateDirectory(dlink.DataDir);
+        dlink.EnsureTracks();
+        check(!File.Exists(Path.Combine(dlink.DataDir, "tracks.json")), "The Darkness: no moves are written for it");
+        File.WriteAllText(Path.Combine(dlink.DataDir, "evp_state.json"), "{\"game\":\"the-darkness\",\"gun\":124,\"puppet\":false,\"fly\":true,\"hands\":true," +
+            "\"zones\":[{\"id\":\"grip\",\"w\":[0,0,0],\"r\":0.2032,\"fitted\":true},{\"id\":\"part\",\"w\":[0,0,0],\"r\":0.0889,\"fitted\":true}]}");
+        var ds = dlink.Read();
+        check(ds.Alive && ds.Gun == 124 && ds.Fly && ds.Zones.Count == 2 && ds.Zones[1].Id == "part", "The Darkness: its state file is read, with its zones");
+        link.Use(folder);                                             // back to Village for anything after
+        check(Zones.FileKey("part") == "slide", "Village again: the slide's zone is \"slide\" in its file");
         Console.WriteLine(ok ? "SELFTEST OK" : "SELFTEST FAILED");
         return ok;
     }

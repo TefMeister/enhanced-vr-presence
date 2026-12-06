@@ -112,7 +112,10 @@ class Input : IDisposable {
     uint GamePid() {
         if ((DateTime.UtcNow - pidAt).TotalSeconds > 5) {
             pidAt = DateTime.UtcNow; gamePid = 0;
-            foreach (var g in Process.GetProcessesByName("re8")) { gamePid = (uint)g.Id; break; }
+            foreach (string name in Link.PROCESSES) {
+                foreach (var g in Process.GetProcessesByName(name)) { gamePid = (uint)g.Id; break; }
+                if (gamePid != 0) break;
+            }
         }
         return gamePid;
     }
@@ -222,7 +225,11 @@ class Input : IDisposable {
 
 // the robot's left stick, written into puppet.py's command file (the rest of it kept)
 static class RobotStick {
-    static string Cmd { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "github-backups", "visceral-re8-vr", "dev-archive", "rebuild2", "tools", "sim", "puppet_cmd.json"); } }
+    // The Darkness (2026-12-06): its one-click start keeps the robot's command file in the game's test folder (PUPPET_CMD)
+    static string Cmd { get {
+        if (Link.Current == GameKind.Darkness && Link.CurrentFolder != null) return Path.Combine(Link.CurrentFolder, "puppet_cmd.json");
+        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "github-backups", "visceral-re8-vr", "dev-archive", "rebuild2", "tools", "sim", "puppet_cmd.json");
+    } }
     public static bool There { get { return File.Exists(Cmd); } }
     public static void Left(double x, double y) {
         try {

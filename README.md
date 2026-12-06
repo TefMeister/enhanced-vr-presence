@@ -16,6 +16,16 @@ headset; this window shares their files.
 - **One move on a slider:** the LEMI's magazine insert, 60 even steps from the mouth of the well to seated: FIRST, LAST,
   step back, step on, the slider, LET GO.
 
+## The Darkness (2026-12-06, the basics)
+
+The window also works on The Darkness (our own port, `the-darkness-vr`, port b076 and later): the fly camera with "Look at
+the gun", "Look at left hand" and "round", the Grip zones tab on its three zones (front grip, slide, the well), saves per
+gun, the hotkeys. Not yet there: the held hand placed by the window, the moves on the slider, the zone spheres. It finds
+the game by its running program (`darknessrecomp.exe`) or by `--game <folder>`; its files are in the game's
+`reframework\data\grip_zones\` folder, which it shares with the Grip Zones window. One click: the Desktop icon
+"Darkness EVP test" (`the-darkness-vr` `dev-archive/build-scripts/dk_evp_start.bat`). Note:
+`the-darkness-vr` `modding-notes/2026-12-06-enhanced-vr-presence-on-the-darkness.md`.
+
 ## How it works
 
 The window and the game talk through small files in the mod's data folder, like the poser family:
@@ -30,7 +40,7 @@ and `2026-12-05c-...`.
 `build.bat` (the C# compiler that ships with Windows' .NET Framework 4) makes `dist\EnhancedVRPresence.exe`.
 
     EnhancedVRPresence.exe                      the window
-    EnhancedVRPresence.exe --game <folder>      use this game folder instead of looking for Village
+    EnhancedVRPresence.exe --game <folder>      use this game folder (Village or The Darkness) instead of looking for one
     EnhancedVRPresence.exe --quiet              open without taking the keyboard from the window in front
     EnhancedVRPresence.exe --selftest <folder>  no window: the file rules in a stand-in folder, PASS / FAIL
 

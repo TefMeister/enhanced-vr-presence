@@ -15,14 +15,15 @@ using System.IO;
 
 static class Zones {
     // the row's name to the key zones.json uses for it
-    public static string FileKey(string row) { return row == "part" ? "slide" : row; }
+    // (The Darkness's port reads it as "part", vr_zones_link.cpp)
+    public static string FileKey(string row) { return row == "part" && Link.Current != GameKind.Darkness ? "slide" : row; }
 
     public static string Label(string row) {
         switch (row) {
             case "mag": return "magazine";
             case "mag-hc": return "big magazine";
             case "well": return "the well";
-            case "part": return "slide, right";
+            case "part": return Link.Current == GameKind.Darkness ? "slide" : "slide, right";
             case "slide-left": return "slide, left";
             case "grip": return "front grip";
             case "handle": return "grip handle";
