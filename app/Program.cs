@@ -120,6 +120,19 @@ static class Program {
         foreach (string f in new[] { "zones.json", "gripdata.txt", "wall.txt" }) File.Delete(Path.Combine(data, f));
         link.RemoveKey(30);
 
+        // the number keys, per gun (Hotkeys.cs)
+        string hk = Path.Combine(folder, "hotkeys-test.json");
+        if (File.Exists(hk)) File.Delete(hk);
+        Hotkeys.Assign(3046, 1, "slide-left", hk);
+        Hotkeys.Assign(3021, 1, "well", hk);
+        check(Hotkeys.RowFor(3046, 1, hk) == "slide-left" && Hotkeys.RowFor(3021, 1, hk) == "well", "1 is the LEMI's slide-left and the shotgun's well, each its own");
+        Hotkeys.Assign(3046, 2, "slide-left", hk);
+        check(Hotkeys.RowFor(3046, 1, hk) == null && Hotkeys.NumberFor(3046, "slide-left", hk) == 2, "a zone given another number loses its old one");
+        Hotkeys.Assign(3046, 2, "mag", hk);
+        check(Hotkeys.RowFor(3046, 2, hk) == "mag" && Hotkeys.NumberFor(3046, "slide-left", hk) == 0, "a number given to another zone leaves the first");
+        check(Hotkeys.NumberOfKey(0x31) == 1 && Hotkeys.NumberOfKey(0x30) == 10 && Hotkeys.NumberOfKey(0x46) == 0 && Hotkeys.KeyName(10) == "0", "the keys 1..9 and 0 are the numbers 1..10");
+        File.Delete(hk);
+
         // step 2c: the Grip zones tab writes zones.json the Grip Zones app's way (Zones.cs)
         var zall = new System.Collections.Generic.Dictionary<string, object>();
         zall["default"] = Json.Obj(Json.Parse("{\"mag\":{\"x\":0.01,\"y\":-0.02,\"z\":0.0,\"r\":0.12}}"));

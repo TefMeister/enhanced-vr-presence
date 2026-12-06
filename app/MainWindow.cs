@@ -77,6 +77,7 @@ partial class MainWindow : Form {
         mouse.Wheel = n => { if (cam.Flying && !leaving) Zoom(n); };
         mouse.Touched = TakeFront;
         mouse.Clicked = PickAt;
+        play.HotKey = (vk, ctrl) => BeginInvoke((Action)(() => HotKey(vk, ctrl)));
         FormClosing += (s, e) => CloseDown();
         // setups: dropped on the window, given on the command line (a double click on one), or handed over by a second start
         AllowDrop = true;
@@ -418,7 +419,33 @@ partial class MainWindow : Form {
         if (zonePicked != "" && link.DataDir != null) Zones.WriteOpen(link.DataDir, "");
     }
 
+    // ---- hotkeys (Hotkeys.cs): F = FLY on / off; 1..0 = the gun's own zones, Ctrl + a number puts it on the open zone ----
+    void HotKey(int vk, bool ctrl) {
+        if (vk == 0x46) { if (flyBox.Enabled) flyBox.Checked = !flyBox.Checked; return; }
+        int n = Hotkeys.NumberOfKey(vk);
+        if (n == 0) return;
+        if (!state.Alive || state.Gun <= 0) { Notice("the number keys: a gun in hand first (they are each gun's own)"); return; }
+        string gun = Setup.GunName(state.Gun);
+        if (ctrl) {
+            if (zonePicked == "") { Notice("Ctrl + " + Hotkeys.KeyName(n) + ": open a zone first, then Ctrl + the number puts it on that zone"); return; }
+            Hotkeys.Assign(state.Gun, n, zonePicked);
+            zoneLayout = ""; zoneShown = null;
+            Notice(Hotkeys.KeyName(n) + " is now the " + gun + "'s " + Zones.Label(zonePicked));
+            return;
+        }
+        string row = Hotkeys.RowFor(state.Gun, n);
+        if (row == null) { Notice("nothing on " + Hotkeys.KeyName(n) + " for the " + gun + " yet: open a zone and press Ctrl + " + Hotkeys.KeyName(n)); return; }
+        if (!state.Zones.Exists(z => z.Id == row && z.Fitted)) { Notice(Hotkeys.KeyName(n) + " is the " + gun + "'s " + Zones.Label(row) + ", which it does not have right now"); return; }
+        PickZone(row);
+        ShowTab(1);
+    }
+
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData) {
+        // F and the number keys with this window in front (with the game in front Play.cs hands them over)
+        Keys key = keyData & Keys.KeyCode;
+        bool ctrlOnly = (keyData & Keys.Modifiers) == Keys.Control, none = (keyData & Keys.Modifiers) == Keys.None;
+        if (key == Keys.F && none) { HotKey(0x46, false); return true; }
+        if (key >= Keys.D0 && key <= Keys.D9 && (none || ctrlOnly)) { HotKey((int)key, ctrlOnly); return true; }
         // W A S D Q E fly the camera; they must not click the button that happens to have the focus
         if (cam.Flying && (keyData == Keys.W || keyData == Keys.A || keyData == Keys.S || keyData == Keys.D || keyData == Keys.Q || keyData == Keys.E)) return true;
         return base.ProcessCmdKey(ref msg, keyData);

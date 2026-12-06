@@ -164,7 +164,8 @@ partial class MainWindow {
             var z = state.Zones.Find(q => q.Id == ZONE_ROWS[i]);
             if (z == null) continue;
             bool open = zonePicked == ZONE_ROWS[i];
-            string t = (open ? "▼   " : "▶   ") + Zones.Label(ZONE_ROWS[i]) + (z.Fitted ? "" : "   (not fitted)") + "   ·   size " + (z.R * 1000).ToString("0") + " mm";
+            int key = state.Gun > 0 ? Hotkeys.NumberFor(state.Gun, ZONE_ROWS[i]) : 0;
+            string t = (open ? "▼   " : "▶   ") + (key > 0 ? "[" + Hotkeys.KeyName(key) + "]  " : "") + Zones.Label(ZONE_ROWS[i]) + (z.Fitted ? "" : "   (not fitted)") + "   ·   size " + (z.R * 1000).ToString("0") + " mm";
             if (zoneHeads[i].Text != t) zoneHeads[i].Text = t;
             zoneHeads[i].BackColor = open ? Term.Lit : Term.ButtonBack;
         }
@@ -190,6 +191,6 @@ partial class MainWindow {
         }
         string gun = state.Gun == 3046 ? "the LEMI" : state.Gun > 0 ? "gun " + state.Gun : "all guns";
         string hand = state.Zone != zonePicked ? "the hand is on its way" : state.Dock != 0 ? "the hand holds it as in play (its kept hold)" : "the hand at its middle (no kept hold for this part yet)";
-        zoneInfo.Text = hand + ".   Setting " + gun + "'s own numbers (RESET: back to all guns').";
+        zoneInfo.Text = hand + ".   Setting " + gun + "'s own numbers (RESET: back to all guns').   Ctrl + a number key: that number opens this zone.";
     }
 }

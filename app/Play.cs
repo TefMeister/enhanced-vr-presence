@@ -31,6 +31,7 @@ class Play : IDisposable {
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
     [DllImport("user32.dll")] static extern bool GetCursorPos(out POINT p);
     [DllImport("kernel32.dll")] static extern IntPtr GetModuleHandle(string name);
+    [DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
     const int WH_KEYBOARD_LL = 13, WH_MOUSE_LL = 14, WM_MOUSEMOVE = 0x200, WM_KEYDOWN = 0x100, WM_KEYUP = 0x101, WM_SYSKEYDOWN = 0x104, WM_SYSKEYUP = 0x105;
     const uint LLMHF_INJECTED = 1;
 
@@ -39,6 +40,7 @@ class Play : IDisposable {
     readonly HashSet<uint> held = new HashSet<uint>();
     uint gamePid; DateTime pidAt = DateTime.MinValue;
     public double TurnYaw, TurnPitch;          // degrees asked by the mouse since the last Tick took them
+    public Action<int, bool> HotKey;           // F or a number key pressed with the game in front (the key, Ctrl held): Hotkeys.cs
     public bool On { get { return kHook != IntPtr.Zero; } }
 
     public Play() { kProc = OnKey; mProc = OnMouse; }
@@ -84,6 +86,11 @@ class Play : IDisposable {
                 return (IntPtr)1;
             }
             if (wasd && (msg == WM_KEYUP || msg == WM_SYSKEYUP)) held.Remove(k.Vk);
+            bool hot = k.Vk == 0x46 || (k.Vk >= 0x30 && k.Vk <= 0x39);   // F, 0..9: the app's, never the game's
+            if (hot && GameInFront()) {
+                if ((msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN) && HotKey != null) HotKey((int)k.Vk, (GetAsyncKeyState(0x11) & 0x8000) != 0);
+                return (IntPtr)1;
+            }
         }
         return CallNextHookEx(kHook, code, wParam, lParam);
     }
