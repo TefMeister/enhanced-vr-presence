@@ -148,6 +148,18 @@ static class Program {
         Zones.Forget(zall, "3046", "mag");
         check(Math.Abs(Zones.PlaceMm(zall, "3046", "mag")[0] + 10) < 1e-9, "RESET drops this gun's numbers: the all-guns ones again");
         check(Zones.Save(data, zall) && Zones.Load(data).ContainsKey("default"), "zones.json written and read back");
+        // one row back to all guns' (Tefa: "reset should be for every row"); the entry as text for UNDO / REDO
+        Zones.Step(zall, "3046", "mag", 0, 5, 0); Zones.Step(zall, "3046", "mag", 1, 7, 0); Zones.Step(zall, "3046", "mag", 3, 4, 0);
+        string zBefore = Zones.EntryText(zall, "3046", "mag");
+        Zones.ForgetOne(zall, "3046", "mag", 0);
+        var pr = Zones.PlaceMm(zall, "3046", "mag");
+        check(Math.Abs(pr[0] + 10) < 1e-9 && Math.Abs(pr[1] - (-20 + 7)) < 1e-9, "reset on one row: right / left back to all guns' (-10), up / down kept (-13)");
+        Zones.ForgetOne(zall, "3046", "mag", 3);
+        check(Math.Abs(Zones.SizeMm(zall, "3046", "mag", 0) - 120) < 1e-9, "reset on the size row: all guns' 120 mm again");
+        Zones.SetEntryText(zall, "3046", "mag", zBefore);
+        check(Math.Abs(Zones.PlaceMm(zall, "3046", "mag")[0] + 5) < 1e-9 && Math.Abs(Zones.SizeMm(zall, "3046", "mag", 0) - 124) < 1e-9, "UNDO's text puts the zone back as it was");
+        Zones.SetEntryText(zall, "3046", "mag", null);
+        check(Zones.EntryText(zall, "3046", "mag") == null, "an entry that was not there goes again");
         Zones.WriteOpen(data, "well");
         check(File.ReadAllText(Path.Combine(data, "zones_open.json")).Contains("\"key\": \"well\""), "the open row goes into zones_open.json");
         foreach (string f in new[] { "zones.json", "zones_open.json" }) File.Delete(Path.Combine(data, f));

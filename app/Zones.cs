@@ -99,6 +99,29 @@ static class Zones {
         e["x"] = Math.Round(-p[0] / 1000.0, 4); e["y"] = Math.Round(p[1] / 1000.0, 4); e["z"] = Math.Round(p[2] / 1000.0, 4);
     }
 
+    // 2026-12-06 (Tefa: "reset should be for every row, not the whole thing"): ONE row back to the all-guns number: the place's
+    // three numbers stay this gun's own (the mod takes them together) with that one set to "default"'s; the size simply goes
+    public static void ForgetOne(Dictionary<string, object> all, string group, string row, int which) {
+        string k = FileKey(row);
+        var g = Child(all, group, false);
+        var e = g == null ? null : Child(g, k, false);
+        if (e == null) return;
+        if (which == 3) { e.Remove("r"); return; }
+        var p = PlaceMm(all, group, row);
+        p[which] = PlaceMm(all, "default", row)[which];
+        e["x"] = Math.Round(-p[0] / 1000.0, 4); e["y"] = Math.Round(p[1] / 1000.0, 4); e["z"] = Math.Round(p[2] / 1000.0, 4);
+    }
+    // a zone's own entry for a group, as text (null = none): what UNDO / REDO put back
+    public static string EntryText(Dictionary<string, object> all, string group, string row) {
+        var g = Child(all, group, false);
+        var e = g == null ? null : Child(g, FileKey(row), false);
+        return e == null ? null : Json.Write(e);
+    }
+    public static void SetEntryText(Dictionary<string, object> all, string group, string row, string text) {
+        if (text == null) { var g = Child(all, group, false); if (g != null) g.Remove(FileKey(row)); return; }
+        Child(all, group, true)[FileKey(row)] = Json.Obj(Json.Parse(text));
+    }
+
     // RESET: this group's numbers for the zone go; "default" (or the built-in) applies again
     public static void Forget(Dictionary<string, object> all, string group, string row) {
         var g = Child(all, group, false);
