@@ -134,6 +134,7 @@ partial class MainWindow : Form {
         if (frameTick != null && frameTick.Checked && link.Puppet && link.Move != "") { SetStep(link.Step + sign); any = true; }
         if (zonePicked != "" && tabNow == 1)
             for (int a = 0; a < 4; a++) if (zoneTicks[a] != null && zoneTicks[a].Checked) { ZoneStep(a, sign); any = true; }
+        if (fireTick != null && fireTick.Checked && tabNow == 4 && state.FireState == "held") { FireStep(sign); any = true; }
         if (!any && !nudgeTold) { nudgeTold = true; Notice("Q / E: tick the box beside a slider first (the frame slider, or a zone's sliders)"); }
     }
 
@@ -369,6 +370,8 @@ partial class MainWindow : Form {
         }
         if (input.Playing) PlayTick();
         NudgeTick();
+        FaceTick();                                      // 2026-12-09: the face and, on the VR face, the controller buttons
+        FireTick();
         HelpTick();
         if (ticks % 12 == 5) AutosaveTick();
         if (ticks % 30 == 7) {                            // a second start of the app asked for something (Handoff.cs)
@@ -407,12 +410,13 @@ partial class MainWindow : Form {
         else if (dark) s = "The Darkness, in play, gun " + state.Gun + "   |   fly " + (state.Fly ? "ON" : (input.Playing && input.GameInFront() ? "off, PLAYING: W A S D walk, the mouse turns (Esc: the mouse back)" : "off")) +
                  "   |   step 1: fly, the Grip zones tab, saves (no hold or moves yet)";
         else s = "In play, gun " + state.Gun + (state.Gun == 3046 ? " (LEMI)" : " (step 1 knows the LEMI only)") + "   |   magazine: " + MAG[Math.Max(0, Math.Min(5, state.Mag % 10))] +
-                 "   |   hold " + (state.Puppet ? "ON" : "off") + "   |   fly " + (state.Fly ? "ON" : (input.Playing && input.GameInFront() ? "off, PLAYING: W A S D walk, the mouse turns (Esc: the mouse back)" : "off")) +
+                 "   |   hold " + (state.Puppet ? "ON" : "off") + (vrFace ? "   |   VR face: the controller buttons (Window View)" : "   |   fly " + (state.Fly ? "ON" : (input.Playing && input.GameInFront() ? "off, PLAYING: W A S D walk, the mouse turns (Esc: the mouse back)" : "off"))) +
                  (retakes > 0 || link.WorstGapSec > 1.0 || link.Fails > 0 ? "   |   link: worst wait " + link.WorstGapSec.ToString("0.0") + " s, missed " + link.Fails + ", taken again " + retakes : "");
         if (notice != null && ticks < noticeUntil) s = notice + "   |   " + s; else notice = null;
         if (status.Text != s) status.Text = s;
         Title();
         RefreshZones();
+        RefreshFire();
         status.ForeColor = state.Alive && (state.Gun == 3046 || (dark && state.Gun != 0)) ? Term.Good : Term.Warn;
         bool ready = state.Alive && state.Gun == 3046, moving = link.Puppet && link.Move != "";
         moveButton.Enabled = ready && !moving;
@@ -461,6 +465,8 @@ partial class MainWindow : Form {
         timer.Stop();
         if (helpTip != null) helpTip.Close();
         input.Dispose(); RobotStick.Left(0, 0);
+        if (link.Fire || firePullAt >= 0 || fireReleaseAt >= 0) { link.Fire = false; RobotStick.Trigger(0); }
+        pad.Dispose();
         link.StopBeat();
         if (link.Move != "") { link.Command("letgo"); link.SayAndWait(); }
         if (cam.Flying) {
@@ -468,7 +474,7 @@ partial class MainWindow : Form {
             for (int i = 0; i < 200 && !cam.AtHome; i++) { cam.Tick(); System.Threading.Thread.Sleep(10); }
         }
         System.Threading.Thread.Sleep(150);
-        link.Puppet = false; link.Fly = false; link.Lg = false; link.Move = ""; link.Cmd = ""; link.Zone = "";
+        link.Puppet = false; link.Fly = false; link.Lg = false; link.Move = ""; link.Cmd = ""; link.Zone = ""; link.Fire = false;
         link.SayAndWait();
         if (zonePicked != "" && link.DataDir != null) Zones.WriteOpen(link.DataDir, "");
     }

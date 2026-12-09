@@ -34,6 +34,12 @@ class GameState {
     public double[] GunW, LHandW, CamW, HmdRoom;   // 7 numbers each (x y z, then the turn x y z w), or null
     public double[] RHandW, MagW;
     public string Zone = "";           // the zone the held hand is on (b209), "" = none
+    // 2026-12-09 (Visceral RE8 b216): where each hand is and the pose file it took (handpose.h), and FIRE (fireclip.h)
+    public string LSpot = "", RSpot = "", LPose = "", RPose = "";
+    public string FireState = "";      // "idle", "armed", "held" ("" = a mod without FIRE)
+    public int FireClip;
+    public double FireFrames, FireFrame;
+    public string FireBody = "";
     public System.Collections.Generic.List<ZoneSeen> Zones = new System.Collections.Generic.List<ZoneSeen>();
 }
 
@@ -58,6 +64,10 @@ partial class Link {
     public bool Puppet, Fly, Lg;
     public string Move = "", Cmd = "", Zone = "";   // Zone: step 2c, the held hand on that grip zone (puppet.h "zone")
     public int Step, CmdSeq;
+    // 2026-12-09 (RE8-110, the mod's fireclip.h): FIRE arms the next shot (a new FireSeq arms again), FireFrame is held
+    public bool Fire;
+    public int FireSeq;
+    public double FireFrame;
 
     public void Use(string folder) {
         GameFolder = folder;
@@ -131,6 +141,7 @@ partial class Link {
             dirty = false;
             var d = new Dictionary<string, object> {
                 {"puppet", Puppet}, {"fly", Fly}, {"lg", Lg}, {"move", Move}, {"zone", Zone}, {"step", (double)Step}, {"cmd", Cmd}, {"cmd_seq", (double)CmdSeq},
+                {"fire", Fire}, {"fire_seq", (double)FireSeq}, {"fire_frame", FireFrame},
             };
             byte[] bytes = new System.Text.UTF8Encoding(false).GetBytes(Json.Write(d));
             bool ok = false;
@@ -183,6 +194,17 @@ partial class Link {
             s.GunW = Seven(get("gun_w")); s.LHandW = Seven(get("lhand_w")); s.CamW = Seven(get("cam_w")); s.HmdRoom = Seven(get("hmd_room"));
             s.RHandW = Seven(get("rhand_w")); s.MagW = Seven(get("mag_w"));
             s.Zone = Json.Str(get("zone")) ?? "";
+            s.LSpot = Json.Str(get("lspot")) ?? ""; s.RSpot = Json.Str(get("rspot")) ?? "";
+            s.LPose = Json.Str(get("lpose")) ?? ""; s.RPose = Json.Str(get("rpose")) ?? "";
+            var fire = Json.Obj(get("fire"));
+            if (fire != null) {
+                object fv;
+                s.FireState = fire.TryGetValue("state", out fv) ? (Json.Str(fv) ?? "") : "";
+                s.FireClip = fire.TryGetValue("clip", out fv) ? (int)Json.Num(fv, 0) : 0;
+                s.FireFrames = fire.TryGetValue("frames", out fv) ? Json.Num(fv, 0) : 0;
+                s.FireFrame = fire.TryGetValue("frame", out fv) ? Json.Num(fv, 0) : 0;
+                s.FireBody = fire.TryGetValue("body", out fv) ? (Json.Str(fv) ?? "") : "";
+            }
             var zl = Json.Arr(get("zones"));
             if (zl != null) foreach (var o in zl) {
                 var z = Json.Obj(o);

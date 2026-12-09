@@ -1,11 +1,22 @@
 # Enhanced VR Presence
 
-One desktop window for the fine work on a flat-to-VR mod that cannot be done well in the headset: look at hands, guns
-and reloads up close on the monitor, frame by frame, with mouse and keyboard. Tefa's idea and name (2026-12-05). The
-poser family (Hand Poser, Gun Poser, Grip Zones, Holster Zones, Animation & Timing) stays for rough tuning in the
-headset; this window shares their files.
+One window for the fine work on a flat-to-VR mod: look at hands, guns and reloads up close, frame by frame. Tefa's idea
+and name (2026-12-05). Since 2026-12-09 it is becoming THE one app for the desktop and the headset (Tefa: "so it's the same
+on the desktop and VR, just VR has all the window view controls and buttons that have already been set across all the apps
+separately"): one tab per poser-family app (Hand Poser, Weapon Poser, Grip Zones, Holster Zones, Animation & Timing, Hand
+Freeze, Body Poser), on the same files. Each separate app is retired once its tab has passed in the headset.
 
-**Work in progress. Step 1 of 6, the proof, is built; it has not been tried by Tefa yet.**
+**Work in progress.** Two faces:
+- **Desktop face:** mouse and keys, the fly camera, the app's own left hand on a move's slider.
+- **VR face** (2026-12-09): the window through Window View, worked with the controller buttons every poser-family app
+  shares (LT section · LS move · A press / tick · RS tune ±1 / ±5 · B untick · X undo · Y redo · a grip stops all). The fly
+  strip and the move timeline are hidden and opening a zone only lights its sphere: your hands stay yours. The FACE button:
+  AUTO (VR once Window View's control mode has been switched on), VR, DESKTOP.
+
+Built so far: the Moves tab (the LEMI's magazine insert on key frames), the Grip zones tab (every zone of the gun in hand,
+moved and sized to the millimetre, its sphere lit in the game), the Timings tab's FIRE (the next shot held on its first
+frame, then stepped on its own slider through the gun's firing clip; needs Visceral RE8 b216), and on the Hand poses tab
+where each hand is and which pose file it took.
 
 ## What step 1 does (Resident Evil Village, the Visceral RE8 mod, build 206 and later)
 

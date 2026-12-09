@@ -231,6 +231,17 @@ static class RobotStick {
         return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "github-backups", "visceral-re8-vr", "dev-archive", "rebuild2", "tools", "sim", "puppet_cmd.json");
     } }
     public static bool There { get { return File.Exists(Cmd); } }
+    // 2026-12-09 (RE8-110, FIRE): the robot's right trigger, 0..1 (the app pulls it for one shot and lets it go)
+    public static void Trigger(double v) { Put("rt", Math.Round(v, 3)); }
+    static void Put(string key, object value) {
+        try {
+            var d = Json.Obj(Json.Parse(File.ReadAllText(Cmd))) ?? new Dictionary<string, object>();
+            d[key] = value;
+            string tmp = Cmd + ".evp-new";
+            File.WriteAllText(tmp, Json.Write(d));
+            File.Copy(tmp, Cmd, true); File.Delete(tmp);
+        } catch (Exception) { }
+    }
     public static void Left(double x, double y) {
         try {
             var d = Json.Obj(Json.Parse(File.ReadAllText(Cmd))) ?? new Dictionary<string, object>();

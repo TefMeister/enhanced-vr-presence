@@ -30,17 +30,17 @@ partial class MainWindow {
     static readonly string[] TAB_LATER = {
         null,
         null,
-        "Step 2e: the Hand Poser's spots and fingers, on the same pose files.",
+        "Step V2: tuning the poses here. The mod already puts the fingers on Hand Poser's per-gun files (b216); the poses are made from scratch.",
         "Step 4: the Holster Zones app's holsters, on the same files.",
-        "Step 4: Animation & Timing's clips and timings, on the same files.",
+        null,
         "Step 3: Player Collision: the shapes, the well, which shapes touch on which frame.",
     };
     static readonly string[] TAB_HELP = {
         "MOVES: hold a move's part in the left hand and step through it frame by frame; make key frames and tune each one.",
         "GRIP ZONES: where the left hand takes hold of the gun. Pick a zone: the held hand goes onto it and its sphere lights; move and size it to the millimetre.",
-        "HAND POSES (step 2e, not built yet): the fingers on each spot of the gun.",
+        "HAND POSES: where each hand is on the gun and the pose file it took. Tuning the fingers here comes with step V2.",
         "HOLSTERS (step 4, not built yet): where the guns and the pouches sit on the body.",
-        "TIMINGS (step 4, not built yet): the game's own clips, frozen and stepped.",
+        "TIMINGS: FIRE: the next shot held on its first frame, then stepped frame by frame on its own slider (the slide, the hands riding the gun). PLAY SLOW and the recoil kick come next.",
         "COLLISION (step 3, not built yet): the shapes the hands and the magazine bump into.",
     };
     readonly List<SkinButton> tabButtons = new List<SkinButton>();
@@ -114,6 +114,8 @@ partial class MainWindow {
         }
         BuildMovesTab(tabPages[0]);
         BuildZonesTab(tabPages[1]);
+        BuildHandLine(tabPages[2]);          // 2026-12-09: where each hand is and its pose file (TabFire.cs)
+        BuildFireTab(tabPages[4]);           // 2026-12-09: FIRE (RE8-110 step a, TabFire.cs)
 
         // ---- 5. the timeline ----
         var timeline = new SkinPanel { Location = new Point(10, TIMELINE_Y), Size = new Size(CW - 20, TIMELINE_H), Tint = Term.BoxTint };
@@ -145,6 +147,7 @@ partial class MainWindow {
         timeline.Controls.Add(slider);
         Say(slider, "THE SLIDER: drag through the move. The mouse wheel or the arrow keys on it move one frame.");
 
+        BuildFace(timeline);                  // 2026-12-09: the VR face and the controller buttons (RE8-113 V1, Face.cs)
         ShowTab(0);
         Refresh2();
     }
@@ -187,7 +190,7 @@ partial class MainWindow {
         if (middle == null || pageHeights.Count == 0) return;
         int h = pageHeights[tabNow];
         middle.Height = h;
-        int need = PAGE_Y + h + 8;
+        int need = PageY + h + 8;
         root.AutoScrollMinSize = new Size(CW, need);
         var area = Screen.FromControl(this).WorkingArea;
         int chrome = Height - ClientSize.Height;

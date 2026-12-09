@@ -172,6 +172,9 @@ partial class MainWindow {
         zonePicked = row;
         if (row == "") {
             if (link.Zone != "") { link.Zone = ""; link.Puppet = false; link.Lg = false; link.Say(); }
+        } else if (vrFace) {
+            // 2026-12-09 (RE8-113 V1): in the headset the hand is the player's own: the zone's sphere and tuners only
+            Select("zone", row);
         } else {
             if (link.Move != "") { link.Command("letgo"); link.Move = ""; letGoAt = -1; }   // the magazine back in first
             link.Puppet = true; link.Lg = true; link.Zone = row;
@@ -186,11 +189,13 @@ partial class MainWindow {
     string ZoneGroup { get { return state.Gun > 0 ? state.Gun.ToString() : "default"; } }
     double ZoneLiveR { get { var z = state.Zones.Find(q => q.Id == zonePicked); return z == null ? 0 : z.R; } }
 
-    void ZoneStep(int which, int sign) {
+    void ZoneStep(int which, int sign) { ZoneStepMm(which, sign * (Down(Keys.ShiftKey) ? 5.0 : 1.0)); }
+    // 2026-12-09 (RE8-113 V1, Face.cs): the controller's right stick steps ±1 / ±5 mm the same way
+    void ZoneStepMm(int which, double mm) {
         if (zonePicked == "" || link.DataDir == null) return;
         var all = Zones.Load(link.DataDir);
         ZoneRemember(all, which);
-        Zones.Step(all, ZoneGroup, zonePicked, which, sign * (Down(Keys.ShiftKey) ? 5.0 : 1.0), ZoneLiveR);
+        Zones.Step(all, ZoneGroup, zonePicked, which, mm, ZoneLiveR);
         if (!Zones.Save(link.DataDir, all)) Notice("zones.json could not be written (held by another program?)");
         Changed();
         zoneShown = null;
@@ -236,7 +241,7 @@ partial class MainWindow {
         if (zonePicked == "" || link.DataDir == null) return;
         bool dragging = false;
         foreach (var s in zoneSliders) if (s.Capture) dragging = true;
-        string sig = zonePicked + "|" + state.Gun + "|" + state.Zone + "|" + state.Dock + "|" + ZoneLiveR.ToString("0.000") + "|" + System.IO.File.GetLastWriteTimeUtc(System.IO.Path.Combine(link.DataDir, "zones.json")).Ticks;
+        string sig = zonePicked + "|" + vrFace + "|" + state.Gun + "|" + state.Zone + "|" + state.Dock + "|" + ZoneLiveR.ToString("0.000") + "|" + System.IO.File.GetLastWriteTimeUtc(System.IO.Path.Combine(link.DataDir, "zones.json")).Ticks;
         if (sig == zoneShown) return;
         zoneShown = sig;
         var all = Zones.Load(link.DataDir);
@@ -253,7 +258,8 @@ partial class MainWindow {
             zoneSyncing = false;
         }
         string gun = state.Gun == 3046 ? "the LEMI" : state.Gun > 0 ? "gun " + state.Gun : "all guns";
-        string hand = state.Zone != zonePicked ? "the hand is on its way" : state.Dock != 0 ? "the hand holds it as in play (its kept hold)" : "the hand at its middle (no kept hold for this part yet)";
+        string hand = vrFace ? "your own hand: its sphere shows where it takes hold"   // 2026-12-09: no app hand on the VR face
+                    : state.Zone != zonePicked ? "the hand is on its way" : state.Dock != 0 ? "the hand holds it as in play (its kept hold)" : "the hand at its middle (no kept hold for this part yet)";
         zoneInfo.Text = hand + ".   Setting " + gun + "'s own numbers (a row's reset: back to all guns').   Ctrl + a number: it opens this zone.";
     }
 }
