@@ -358,6 +358,8 @@ partial class MainWindow : Form {
                 int f = (Down(Keys.W) ? 1 : 0) - (Down(Keys.S) ? 1 : 0), r = (Down(Keys.D) ? 1 : 0) - (Down(Keys.A) ? 1 : 0), u = (Down(Keys.X) ? 1 : 0) - (Down(Keys.Z) ? 1 : 0);   // 2026-12-06 (Tefa): Z lower, X higher; Q / E step the ticked sliders
                 cam.Move(f, r, u, Down(Keys.ShiftKey), Down(Keys.ControlKey), TICK_MS / 1000.0);
             }
+            int pdx, pdy;
+            if (!leaving && input.PollLook(out pdx, out pdy)) cam.Look(pdx, pdy);   // the right-drag without the hook (Input.PollLook)
             cam.Tick();
             if (!leaving && ticks % 6 == 0 && input.IsGame(GetForegroundWindow())) TakeFront();
             if (leaving && cam.AtHome) { leaving = false; cam.Stop(); link.Fly = false; link.Say(); Refresh2(); }

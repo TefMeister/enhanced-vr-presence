@@ -133,6 +133,23 @@ class Input : IDisposable {
         uint g = GamePid(); if (window == IntPtr.Zero || g == 0) return false;
         uint pid; GetWindowThreadProcessId(window, out pid); return pid == g;
     }
+    // 2026-12-11 (Tefa, over RustDesk: "i can't use the mouse to fly around - right click doesn't work to just rotate, WASD
+    // works"): WASD is read by polling, the right-drag only through the mouse hook, so a hook that never sees the button
+    // (input sent by a remote-desktop program, or a hook Windows took away for being slow) leaves the look dead. The second
+    // way: the right button held over the game, read by polling, the pointer's moves since the last tick are the look.
+    // Only while the hook has NOT taken the drag itself (a button the hook swallowed never shows as held here).
+    POINT pollLast; bool pollOn;
+    public bool PollLook(out int dx, out int dy) {
+        dx = dy = 0;
+        POINT p;
+        if (looking || (GetAsyncKeyState(0x02) & 0x8000) == 0 || !GetCursorPos(out p)) { pollOn = false; return false; }
+        if (!pollOn) {
+            if (!OverGame(p)) return false;
+            pollOn = true; pollLast = p; return false;
+        }
+        dx = p.X - pollLast.X; dy = p.Y - pollLast.Y; pollLast = p;
+        return dx != 0 || dy != 0;
+    }
     bool OverGame(POINT p) {
         IntPtr w = WindowFromPoint(p); if (w == IntPtr.Zero) return false;
         IntPtr root = GetAncestor(w, GA_ROOT);
