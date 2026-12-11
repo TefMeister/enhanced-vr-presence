@@ -432,6 +432,7 @@ partial class MainWindow : Form {
         RefreshCollision();
         RefreshHolsters();
         RefreshBody();
+        RefreshGame();
         status.ForeColor = state.Alive && (state.Gun == 3046 || (dark && state.Gun != 0)) ? Term.Good : Term.Warn;
         bool ready = state.Alive && state.Gun == 3046, moving = link.Puppet && link.Move != "";
         moveButton.Enabled = ready && !moving;

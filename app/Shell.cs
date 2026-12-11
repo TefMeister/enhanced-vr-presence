@@ -29,10 +29,10 @@ partial class MainWindow {
     // 2026-12-11 (RE8-113, Tefa: "can you now build the other tabs into the app"): the tabs of the one-app plan, in its
     // order; each tab's number has a name, so a tab added in the middle moves nothing by hand
     // (2026-12-11, RE8-132: the Moves tab is gone: its controls are in the timeline band, above every tab)
-    const int TAB_ZONES = 0, TAB_POSES = 1, TAB_WEAPON = 2, TAB_HOLSTERS = 3, TAB_TIMINGS = 4, TAB_FREEZE = 5, TAB_BODY = 6, TAB_COLLISION = 7;
+    const int TAB_ZONES = 0, TAB_POSES = 1, TAB_WEAPON = 2, TAB_HOLSTERS = 3, TAB_TIMINGS = 4, TAB_FREEZE = 5, TAB_BODY = 6, TAB_COLLISION = 7, TAB_GAME = 8;
     const int TAB_W = 100, TAB_STEP = 104;
-    static readonly string[] TABS = { "Grip zones", "Hand poses", "Weapon", "Holsters", "Timings", "Freeze", "Body", "Collision" };
-    static readonly string[] TAB_LATER = { null, null, null, null, null, null, null, null };
+    static readonly string[] TABS = { "Grip zones", "Hand poses", "Weapon", "Holsters", "Timings", "Freeze", "Body", "Collision", "Game" };
+    static readonly string[] TAB_LATER = { null, null, null, null, null, null, null, null, null };
     static readonly string[] TAB_HELP = {
         "GRIP ZONES: where the left hand takes hold of the gun. Pick a zone: the held hand goes onto it and its sphere lights; move and size it to the millimetre.",
         "HAND POSES: the fingers of the hand at a spot of the gun (the magazine, the slide, the grip, the trigger pulled), X Y Z per joint, written into Hand Poser's per-gun files: for this gun, or for every gun.",
@@ -42,6 +42,7 @@ partial class MainWindow {
         "FREEZE: hold the left, the right or both controllers still (Hand Freeze), so a hand can be posed without it drifting.",
         "BODY: the body's own sizes (Body Poser): each arm part longer or shorter, thicker or thinner, bigger or smaller; the hands' size; the legs' thickness. One body for every weapon; the hands stay on the controllers.",
         "COLLISION: the shapes the hands bump into (the hand wall): on / off, their sizes, shown as spheres.",
+        "GAME: every value the running game's own part offers through the MCP Game Bridge, in groups, each with the game's own sentence; step the ones it lets be set. Works with any game that carries the bridge (The Darkness's port does).",
     };
     readonly List<SkinButton> tabButtons = new List<SkinButton>();
     readonly List<SkinPanel> tabPages = new List<SkinPanel>();
@@ -119,7 +120,8 @@ partial class MainWindow {
         BuildHolstersTab(tabPages[TAB_HOLSTERS]);   // 2026-12-11: the holster spots (RE8-113 V4, TabHolsters.cs)
         BuildFreezeTab(tabPages[TAB_FREEZE]);    // 2026-12-11: Hand Freeze's buttons (RE8-113 V6, TabFreeze.cs)
         BuildBodyTab(tabPages[TAB_BODY]);        // 2026-12-11: Body Poser (RE8-112 = RE8-113 V7, TabBody.cs)
-        BuildCollisionTab(tabPages[TAB_COLLISION]);   // 2026-12-11: the hand wall's settings (TabCollision.cs)
+        BuildCollisionTab(tabPages[TAB_COLLISION]);
+        BuildGameTab(tabPages[TAB_GAME]);        // 2026-12-11 (DRK-039): the game's own values through its bridge (TabGame.cs)   // 2026-12-11: the hand wall's settings (TabCollision.cs)
 
         // ---- 5. the timeline ----
         var timeline = new SkinPanel { Location = new Point(10, TIMELINE_Y), Size = new Size(CW - 20, TIMELINE_H), Tint = Term.BoxTint };

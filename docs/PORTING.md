@@ -50,3 +50,30 @@ Read from the port's source (`the-darkness-vr/dev-archive/port-project/src`), no
 4. **A way to move the head without a headset** (the OpenXR Simulator's pose file) for the fly camera at the monitor.
 5. Per tab, one capability the game part says it has (to come: a `"tabs"` list in the state file, so the app shows a tab
    only where the game can answer it, instead of asking "is this Village?").
+
+## Step 1 (2026-12-11): the Game tab, with nothing written on the game's side
+
+**What the app needed:** a way to show and change a game's own tuning numbers without a tab built by hand for each.
+**Where it was found:** The Darkness's port carries the MCP Game Bridge (`mcp-game-bridge-cubed/core/bridge.h`). Every value
+the port registers there (`bridge_var("holster.id0", ...)`) has a name, a type, a can-be-set flag and one plain sentence. The
+bridge answers on a named pipe, `\\.\pipe\mcp-game-bridge-<the game's process id>`: `<id> list` gives a line per value
+(`var <name> <type> rw|ro <value> | <sentence>`), `<id> set <name> <value>` changes one, `<id> . ok` ends each answer.
+**What was written:** only the app's side (`app/TabGame.cs`): the Game tab finds the game's process, asks `list` once a second
+while open, groups the values by the word before the first dot, and steps the settable ones. The pipe takes one program at
+a time, so the tab opens it for one question and closes it. Because the bridge's values live only while the game runs, each
+change is kept per game (`%APPDATA%\EnhancedVRPresence\<game>\game-values.json`) and put back at that game's next start.
+**Proven** `[verified-live 2026-12-11, simulator, The Darkness b076 test copy, n=1]`: 342 values in 33 groups listed;
+`holster.id1` stepped 0 -> 1 -> 0 through the tab, read back from the game each time; the kept file written.
+**For the universal list:** item 6: *a game part that registers its tunables with a name and a sentence gets a tab for free.*
+Village's mod has no bridge yet: adding it there is one of the next steps.
+
+## Next steps, in order
+
+1. `"tabs"` in the state file, and the app showing a tab only where the game answers it (today the app still asks "is this
+   Village?" in several places).
+2. Freeze: check Hand Freeze's layer loads into the port (nothing to write if it does).
+3. Holsters: the four spots' places and sizes from a file, a row per spot (the port has them as built-in numbers).
+4. Weapon: `zones.json` `aim` laid over each gun's built-in hand pose; size on the item's world matrix.
+5. Hand poses: the port reads the per-weapon pose files (finger bones 38-67).
+6. The zone spheres and a held left hand (the port's own drawing and its own two-bone solve).
+7. Moves, Body, Timings (the gun's animation time), Collision.
