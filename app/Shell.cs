@@ -44,6 +44,24 @@ partial class MainWindow {
         "COLLISION: the shapes the hands bump into (the hand wall): on / off, their sizes, shown as spheres.",
         "GAME: every value the running game's own part offers through the MCP Game Bridge, in groups, each with the game's own sentence; step the ones it lets be set. Works with any game that carries the bridge (The Darkness's port does).",
     };
+    static readonly string[] TAB_KEYS = { "zones", "poses", "weapon", "holsters", "timings", "freeze", "body", "collision", "game" };
+    SkinLabel tabNotYet;
+    // a game part that lists its tabs answers only those; one that lists none (Village's) answers all
+    bool TabAnswered(int n) { return !state.Alive || state.Tabs == null || state.Tabs.Contains(TAB_KEYS[n]) || TAB_KEYS[n] == "game"; }
+    void TabCover() {
+        if (middle == null) return;
+        bool ok = TabAnswered(tabNow);
+        if (tabNotYet == null) {
+            tabNotYet = Label("", 20, 0, 1300, 22, Term.Warn, root);
+            tabNotYet.Font = Term.F(10f);
+        }
+        tabNotYet.Top = middle.Top + 10;
+        string t = link.GameName + "'s part does not answer the " + TABS[tabNow] + " tab yet (its port is under way: docs/PORTING.md). The Game tab reaches its own values meanwhile.";
+        if (!ok && tabNotYet.Text != t) tabNotYet.Text = t;
+        if (tabNotYet.Visible == ok) tabNotYet.Visible = !ok;
+        if (middle.Visible != ok) middle.Visible = ok;
+        for (int i = 0; i < tabButtons.Count; i++) tabButtons[i].ForeColor = TabAnswered(i) || i == tabNow ? Term.Ink : Term.Dim;
+    }
     readonly List<SkinButton> tabButtons = new List<SkinButton>();
     readonly List<SkinPanel> tabPages = new List<SkinPanel>();
     readonly List<int> pageHeights = new List<int>();      // each tab's page height as it last said (SetPageHeight)
@@ -181,6 +199,7 @@ partial class MainWindow {
             tabButtons[i].ForeColor = TAB_LATER[i] == null || i == n ? Term.Ink : Term.Dim;
         }
         Title();
+        TabCover();
         FitHeight();
     }
 

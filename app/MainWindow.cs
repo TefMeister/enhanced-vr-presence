@@ -424,6 +424,7 @@ partial class MainWindow : Form {
         if (notice != null && ticks < noticeUntil) s = notice + "   |   " + s; else notice = null;
         if (status.Text != s) status.Text = s;
         Title();
+        TabCover();
         RefreshZones();
         RefreshFire();
         RefreshPoses();

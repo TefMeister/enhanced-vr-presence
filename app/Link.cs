@@ -39,6 +39,9 @@ class GameState {
     // 2026-12-11 (the Hand poses tab): the gun's plain name (pose files are named by it); each hand's 15 finger joints as
     // drawn, x y z in degrees each (HandPoses.JOINTS order); null when the game could not read them
     public string GunName = "";
+    // 2026-12-11 (docs/PORTING.md step 2): the tabs the game's part says it answers ("zones", "poses", "weapon", "holsters",
+    // "timings", "freeze", "body", "collision", "game"); null = it does not say (Village's mod: every tab)
+    public List<string> Tabs;
     public double[] LJoints, RJoints;
     public string FireState = "";      // "idle", "armed", "held", "slow" (b222: PLAY SLOW) ("" = a mod without FIRE)
     public int FireClip;
@@ -209,6 +212,8 @@ partial class Link {
             s.LSpot = Json.Str(get("lspot")) ?? ""; s.RSpot = Json.Str(get("rspot")) ?? "";
             s.LPose = Json.Str(get("lpose")) ?? ""; s.RPose = Json.Str(get("rpose")) ?? "";
             s.GunName = Json.Str(get("gunname")) ?? "";
+            var tl = Json.Arr(get("tabs"));
+            if (tl != null) { s.Tabs = new List<string>(); foreach (var t in tl) if (t is string) s.Tabs.Add((string)t); }
             s.LJoints = Many(get("lj"), 45); s.RJoints = Many(get("rj"), 45);
             var fire = Json.Obj(get("fire"));
             if (fire != null) {

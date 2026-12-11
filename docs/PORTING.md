@@ -67,13 +67,40 @@ change is kept per game (`%APPDATA%\EnhancedVRPresence\<game>\game-values.json`)
 **For the universal list:** item 6: *a game part that registers its tunables with a name and a sentence gets a tab for free.*
 Village's mod has no bridge yet: adding it there is one of the next steps.
 
+## Step 2 (2026-12-11): the game says which tabs it answers
+
+**What the app needed:** to stop asking "is this Village?" before showing a tab.
+**What was written:** the game's state file carries `"tabs": ["zones", "freeze", "game"]` (The Darkness: one line in
+`vr_evp_link.cpp`, port b083). The app (`Link.cs` `Tabs`, `Shell.cs` `TabCover`) shows a tab's page only when its key is in
+the list; a game part that sends no list (Village's) answers every tab. The keys: zones, poses, weapon, holsters, timings,
+freeze, body, collision, game. An unanswered tab says so in one line and points at the Game tab.
+**Proven** `[verified-live 2026-12-11, simulator, b083, n=1]`: the state file read back with the list; the Body tab on The
+Darkness shows the "does not answer yet" line; Village unchanged (no list).
+**For the universal list:** item 5 is now real: *the state file names the tabs the game part answers.*
+
+## Step 3 (2026-12-11): Freeze needs nothing from the game
+
+Hand Freeze is an OpenXR layer: it loads into any OpenXR program. **Checked** `[verified-live 2026-12-11, simulator, b083]`:
+the Freeze tab on The Darkness reads "Hand Freeze's layer is on and the game has it (darknessrecomp.exe)". The port only
+names "freeze" in its tabs list. **For the universal list:** *anything done in an OpenXR layer is free for every game.*
+
+## Step 4 (2026-12-11): the holster spots, through the bridge instead of a file
+
+**What the app needed:** the four body spots' places and reach.
+**Where they were:** fixed numbers in the port (`vr_holster_logic.h` `Settings`: right hip, right shoulder, left shoulder,
+left hip; metres from the head, turning with its left / right only).
+**What was written:** fourteen `bridge_var` lines in `vr_holsters.cpp` (`holster.rhip_right / _up / _fwd` ... `holster.enter`,
+`holster.leave`). No file format, no reader: the Game tab lists them, steps them, keeps them and puts them back at the next
+start. **Proven** `[verified-live 2026-12-11, simulator, b083, n=1]`: `holster.rhip_up` -0.35 -> -0.15 through the tab moved
+the hand's distance to that spot (`holster.d0`) 0.304 -> 0.335 m, and back.
+**Lesson for the universal app:** for plain numbers, registering them with the bridge is cheaper than a file per tab; a
+proper tab (rows with sliders, a sphere) can sit on the same values later. Not done: a Holsters-tab row per spot; spheres.
+
 ## Next steps, in order
 
-1. `"tabs"` in the state file, and the app showing a tab only where the game answers it (today the app still asks "is this
-   Village?" in several places).
-2. Freeze: check Hand Freeze's layer loads into the port (nothing to write if it does).
-3. Holsters: the four spots' places and sizes from a file, a row per spot (the port has them as built-in numbers).
-4. Weapon: `zones.json` `aim` laid over each gun's built-in hand pose; size on the item's world matrix.
-5. Hand poses: the port reads the per-weapon pose files (finger bones 38-67).
-6. The zone spheres and a held left hand (the port's own drawing and its own two-bone solve).
-7. Moves, Body, Timings (the gun's animation time), Collision.
+1. Village's mod gets the bridge too (its tunables then show in the Game tab, and tabs can share one route).
+2. The Holsters tab's rows on the bridge's `holster.*` values (both games: Village's pouch as `holster.pouch_*`).
+3. Weapon: `zones.json` `aim` laid over each gun's built-in hand pose; size on the item's world matrix.
+4. Hand poses: the port reads the per-weapon pose files (finger bones 38-67).
+5. The zone spheres and a held left hand (the port's own drawing and its own two-bone solve).
+6. Moves, Body, Timings (the gun's animation time), Collision.
