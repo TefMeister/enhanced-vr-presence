@@ -17,9 +17,11 @@ partial class MainWindow {
     const int FIRE_PULL_TICKS = 12;       // the robot's trigger held a fifth of a second
     SkinPanel firePanel;
     SkinButton fireButton, fireLetGo, fireSlow, fireBack, fireOn;
+    FancySlider fireSlowSpeed;
+    SkinLabel fireSlowLabel;
     FancySlider fireSlider;
     SkinCheckBox fireTick;
-    SkinLabel fireState, fireFrameLabel, fireInfo, handSpots;
+    SkinLabel fireState, fireFrameLabel, fireInfo, handSpots;   // handSpots: the Hand poses tab's line (TabPoses.cs)
     int firePullAt = -1, fireReleaseAt = -1;
     bool fireSyncing;
 
@@ -29,9 +31,15 @@ partial class MainWindow {
         page.Controls.Add(firePanel);
         fireButton = Small("FIRE", 8, 6, 90, FireArm, firePanel, "FIRE: the next shot is held on its first frame. On the desktop the robot pulls the trigger by itself; in the headset pull yours.\nThen the slider below is the shot's own frames: drag it, or step with the buttons (or tick the box: Q / E, the right stick).");
         fireLetGo = Small("LET GO", 102, 6, 84, FireLetGo, firePanel, "LET GO: the shot runs out from where it stands and the gun is the game's again.");
-        fireSlow = Small("PLAY SLOW", 190, 6, 110, () => { }, firePanel, "PLAY SLOW (the next step): the shot played with the whole game slowed, so the muzzle flash is seen with the slide and the hands.");
-        fireSlow.Enabled = false;
-        fireState = Label("", 312, 11, 980, 20, Term.Ink, firePanel);
+        fireSlow = Small("PLAY SLOW", 190, 6, 110, FireArmSlow, firePanel, "PLAY SLOW: the next shot plays with the WHOLE GAME slowed to the speed beside it, from the trigger to the end of the gun's firing clip, then the game runs at full speed again. The muzzle flash runs on its own clock and cannot be held on a frame: this is how it is seen together with the slide and the hands.");
+        fireSlowSpeed = new FancySlider { Location = new Point(306, 2), Size = new Size(200, 40), Minimum = 5, Maximum = 100, SmallChange = 5, LargeChange = 10, Value = 20 };
+        fireSlowSpeed.LeftText = "5 %"; fireSlowSpeed.RightText = "100 %";
+        fireSlowSpeed.ValueChanged += (s, e) => { fireSlowLabel.Text = "speed " + fireSlowSpeed.Value + " %"; };
+        firePanel.Controls.Add(fireSlowSpeed);
+        Say(fireSlowSpeed, "PLAY SLOW's speed: 5 % (twenty times slower) to 100 % (as in play).");
+        fireSlowLabel = Label("speed 20 %", 512, 11, 100, 20, Term.Ink, firePanel);
+        fireSlowLabel.Font = Term.F(10f);
+        fireState = Label("", 620, 11, 670, 20, Term.Ink, firePanel);
         fireState.Font = Term.F(10f);
         Say(fireState, "What FIRE is doing: idle, armed (waiting for the trigger) or holding the shot; the clip and its length.");
         fireTick = new SkinCheckBox { Location = new Point(8, 56), Size = new Size(22, 22), BackColor = Color.Transparent };
@@ -49,15 +57,7 @@ partial class MainWindow {
         fireInfo = Label("", 8, 100, 1280, 20, Term.Dim, firePanel);
         fireInfo.Font = Term.F(9.5f);
         Say(fireInfo, "Which body layers are held with the gun (the arms' own firing clips), as the mod found them.");
-        SetPageHeight(4, firePanel.Bottom + 8);
-    }
-
-    // the Hand poses tab's live line (step 2e has the mod's part only: b216): where each hand is, which pose file it took
-    void BuildHandLine(SkinPanel page) {
-        handSpots = Label("", 10, 36, 1280, 22, Term.Ink, page);
-        handSpots.Font = Term.F(10f);
-        Say(handSpots, "Where each hand is on the gun now, and the pose file it took (Hand Poser's per-gun files; none yet: the poses are made from scratch).");
-        SetPageHeight(2, 66);
+        SetPageHeight(TAB_TIMINGS, firePanel.Bottom + 8);
     }
 
     bool FireReady { get { return link.Kind == GameKind.Village && state.Alive && state.Gun > 0 && state.FireState != ""; } }
@@ -65,11 +65,15 @@ partial class MainWindow {
     void FireArm() {
         if (!FireReady) { Notice("FIRE: Village in play with a gun in hand, and the mod b216 or newer"); return; }
         link.Fire = true; link.FireSeq++; link.FireFrame = 0;
+        link.FireSlow = fireSlowNext; fireSlowNext = 0;
         link.Say();
         if (!vrFace && RobotStick.There) { firePullAt = ticks + FIRE_ARM_TICKS; fireReleaseAt = -1; Notice("FIRE: armed; the robot pulls the trigger in half a second"); }
         else Notice("FIRE: armed: pull the trigger");
         Refresh2();
     }
+    // PLAY SLOW: armed the same way, the shot then runs slowed instead of held (the mod's fireclip, b222)
+    double fireSlowNext;
+    void FireArmSlow() { fireSlowNext = fireSlowSpeed.Value >= 100 ? 0 : fireSlowSpeed.Value; FireArm(); }
     void FireLetGo() { link.Fire = false; link.Say(); Refresh2(); }
     void FireSet(int frame) {
         if (state.FireState != "held") return;
@@ -88,11 +92,14 @@ partial class MainWindow {
         if (firePanel == null) return;
         bool held = state.FireState == "held";
         fireButton.Enabled = FireReady;
+        fireSlow.Enabled = FireReady;
+        fireSlow.BackColor = link.Fire && link.FireSlow > 0 ? Term.Lit : Term.ButtonBack;
         fireLetGo.Enabled = link.Fire;
         fireSlider.Enabled = fireBack.Enabled = fireOn.Enabled = held;
         fireButton.BackColor = link.Fire ? Term.Lit : Term.ButtonBack;
         string s = !state.Alive ? "start Village with a gun in hand" : state.FireState == "" ? "this mod has no FIRE yet (b216 or newer)"
-                 : state.FireState == "armed" ? "ARMED: the next shot is held on its first frame" + (vrFace ? ": pull the trigger" : "")
+                 : state.FireState == "armed" ? (link.FireSlow > 0 ? "ARMED: the next shot plays at " + link.FireSlow + " %" : "ARMED: the next shot is held on its first frame") + (vrFace ? ": pull the trigger" : "")
+                 : state.FireState == "slow" ? "PLAYING SLOW at " + link.FireSlow + " %: the gun's clip " + state.FireClip + ", frame " + state.FireFrame.ToString("0") + " / " + state.FireFrames.ToString("0")
                  : held ? "HOLDING THE SHOT: the gun's clip " + state.FireClip + ", " + state.FireFrames.ToString("0") + " frames"
                  : link.Fire ? "waiting for the game" : "press FIRE";
         if (fireState.Text != s) fireState.Text = s;
@@ -107,10 +114,5 @@ partial class MainWindow {
         if (fireFrameLabel.Text != f) fireFrameLabel.Text = f;
         string info = held ? "held with it: the body's layers " + state.FireBody + "   ·   LET GO lets the shot run out" : "";
         if (fireInfo.Text != info) fireInfo.Text = info;
-        if (handSpots != null) {
-            string h = !state.Alive ? "" : "LEFT HAND: " + (state.LSpot == "" ? "at no spot" : "at " + state.LSpot) + (state.LPose != "" ? "  ·  pose \"" + state.LPose + "\"" : "  ·  no pose kept")
-                     + "      RIGHT HAND: " + (state.Gun == 0 ? "no gun" : state.RSpot == "" ? "on the grip" : state.RSpot) + (state.RPose != "" ? "  ·  pose \"" + state.RPose + "\"" : "  ·  no pose kept");
-            if (handSpots.Text != h) handSpots.Text = h;
-        }
     }
 }

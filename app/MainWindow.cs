@@ -87,7 +87,7 @@ partial class MainWindow : Form {
         // (step 2d's left click picking a part is off: Tefa, 2026-12-06: "it's making things worse ... changes things when i
         // don't want them to". Pick.cs is kept, not wired.)
         input.Start();
-        FormClosing += (s, e) => CloseDown();
+        FormClosing += (s, e) => { FreezeClosing(); CloseDown(); };
         // setups: dropped on the window, given on the command line (a double click on one), or handed over by a second start
         AllowDrop = true;
         DragEnter += (s, e) => { if (DroppedSetup(e) != null) e.Effect = DragDropEffects.Copy; };
@@ -132,9 +132,13 @@ partial class MainWindow : Form {
         int sign = e ? 1 : -1;
         bool any = false;
         if (frameTick != null && frameTick.Checked && link.Puppet && link.Move != "") { SetStep(link.Step + sign); any = true; }
-        if (zonePicked != "" && tabNow == 1)
+        if (zonePicked != "" && tabNow == TAB_ZONES)
             for (int a = 0; a < 4; a++) if (zoneTicks[a] != null && zoneTicks[a].Checked) { ZoneStep(a, sign); any = true; }
-        if (fireTick != null && fireTick.Checked && tabNow == 4 && state.FireState == "held") { FireStep(sign); any = true; }
+        if (fireTick != null && fireTick.Checked && tabNow == TAB_TIMINGS && state.FireState == "held") { FireStep(sign); any = true; }
+        if (tabNow == TAB_HOLSTERS && pouchOpen) for (int i = 0; i < pouchTicks.Length; i++) if (pouchTicks[i] != null && pouchTicks[i].Checked) { PouchStep(i, sign); any = true; }
+        if (tabNow == TAB_COLLISION) for (int i = 0; i < wallTicks.Length; i++) if (wallTicks[i] != null && wallTicks[i].Checked) { WallStep(i, sign); any = true; }
+        if (tabNow == TAB_WEAPON) for (int i = 0; i < aimTicks.Length; i++) if (aimTicks[i] != null && aimTicks[i].Checked) { AimStep(i, sign); any = true; }
+        if (tabNow == TAB_POSES) for (int i = 0; i < poseTicks.Length; i++) if (poseTicks[i] != null && poseTicks[i].Checked) { PoseStep(i, sign * (Down(Keys.ShiftKey) ? 5.0 : 1.0)); any = true; }
         if (!any && !nudgeTold) { nudgeTold = true; Notice("Q / E: tick the box beside a slider first (the frame slider, or a zone's sliders)"); }
     }
 
@@ -374,6 +378,7 @@ partial class MainWindow : Form {
         NudgeTick();
         FaceTick();                                      // 2026-12-09: the face and, on the VR face, the controller buttons
         FireTick();
+        FreezeTick();
         HelpTick();
         if (ticks % 12 == 5) AutosaveTick();
         if (ticks % 30 == 7) {                            // a second start of the app asked for something (Handoff.cs)
@@ -419,6 +424,11 @@ partial class MainWindow : Form {
         Title();
         RefreshZones();
         RefreshFire();
+        RefreshPoses();
+        RefreshWeapon();
+        RefreshFreeze();
+        RefreshCollision();
+        RefreshHolsters();
         status.ForeColor = state.Alive && (state.Gun == 3046 || (dark && state.Gun != 0)) ? Term.Good : Term.Warn;
         bool ready = state.Alive && state.Gun == 3046, moving = link.Puppet && link.Move != "";
         moveButton.Enabled = ready && !moving;
@@ -499,7 +509,7 @@ partial class MainWindow : Form {
         if (row == null) { Notice("nothing on " + Hotkeys.KeyName(n) + " for the " + gun + " yet: open a zone and press Ctrl + " + Hotkeys.KeyName(n)); return; }
         if (!state.Zones.Exists(z => z.Id == row && z.Fitted)) { Notice(Hotkeys.KeyName(n) + " is the " + gun + "'s " + Zones.Label(row) + ", which it does not have right now"); return; }
         PickZone(row);
-        ShowTab(1);
+        ShowTab(TAB_ZONES);
     }
 
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData) {

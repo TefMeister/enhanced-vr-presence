@@ -36,7 +36,11 @@ class GameState {
     public string Zone = "";           // the zone the held hand is on (b209), "" = none
     // 2026-12-09 (Visceral RE8 b216): where each hand is and the pose file it took (handpose.h), and FIRE (fireclip.h)
     public string LSpot = "", RSpot = "", LPose = "", RPose = "";
-    public string FireState = "";      // "idle", "armed", "held" ("" = a mod without FIRE)
+    // 2026-12-11 (the Hand poses tab): the gun's plain name (pose files are named by it); each hand's 15 finger joints as
+    // drawn, x y z in degrees each (HandPoses.JOINTS order); null when the game could not read them
+    public string GunName = "";
+    public double[] LJoints, RJoints;
+    public string FireState = "";      // "idle", "armed", "held", "slow" (b222: PLAY SLOW) ("" = a mod without FIRE)
     public int FireClip;
     public double FireFrames, FireFrame;
     public string FireBody = "";
@@ -68,6 +72,7 @@ partial class Link {
     public bool Fire;
     public int FireSeq;
     public double FireFrame;
+    public double FireSlow;              // 2026-12-11: PLAY SLOW in percent; 0 = the next shot is held, not slowed
 
     public void Use(string folder) {
         GameFolder = folder;
@@ -141,7 +146,7 @@ partial class Link {
             dirty = false;
             var d = new Dictionary<string, object> {
                 {"puppet", Puppet}, {"fly", Fly}, {"lg", Lg}, {"move", Move}, {"zone", Zone}, {"step", (double)Step}, {"cmd", Cmd}, {"cmd_seq", (double)CmdSeq},
-                {"fire", Fire}, {"fire_seq", (double)FireSeq}, {"fire_frame", FireFrame},
+                {"fire", Fire}, {"fire_seq", (double)FireSeq}, {"fire_frame", FireFrame}, {"fire_slow", FireSlow},
             };
             byte[] bytes = new System.Text.UTF8Encoding(false).GetBytes(Json.Write(d));
             bool ok = false;
@@ -169,6 +174,13 @@ partial class Link {
 
     public void Command(string cmd) { lock (sayLock) { Cmd = cmd; CmdSeq++; } Say(); }
 
+    static double[] Many(object v, int n) {
+        var a = Json.Arr(v);
+        if (a == null || a.Count < n) return null;
+        var r = new double[n];
+        for (int i = 0; i < n; i++) r[i] = Json.Num(a[i], 0);
+        return r;
+    }
     static double[] Seven(object v) {
         var a = Json.Arr(v);
         if (a == null || a.Count < 7) return null;
@@ -196,6 +208,8 @@ partial class Link {
             s.Zone = Json.Str(get("zone")) ?? "";
             s.LSpot = Json.Str(get("lspot")) ?? ""; s.RSpot = Json.Str(get("rspot")) ?? "";
             s.LPose = Json.Str(get("lpose")) ?? ""; s.RPose = Json.Str(get("rpose")) ?? "";
+            s.GunName = Json.Str(get("gunname")) ?? "";
+            s.LJoints = Many(get("lj"), 45); s.RJoints = Many(get("rj"), 45);
             var fire = Json.Obj(get("fire"));
             if (fire != null) {
                 object fv;

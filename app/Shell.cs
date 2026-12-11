@@ -26,22 +26,32 @@ partial class MainWindow {
     // the bottom and right hand side, like normal windows do").
     const int FLY_Y = 28, TABS_Y = 62, ROW_H = 28, TIMELINE_Y = 94, TIMELINE_H = 94, PAGE_Y = TIMELINE_Y + TIMELINE_H + 6;
     const int PAGE_SHORT = 44, PAGE_MOVES = 102;
-    static readonly string[] TABS = { "Moves", "Grip zones", "Hand poses", "Holsters", "Timings", "Collision" };
+    // 2026-12-11 (RE8-113, Tefa: "can you now build the other tabs into the app"): the tabs of the one-app plan, in its
+    // order; each tab's number has a name, so a tab added in the middle moves nothing by hand
+    const int TAB_MOVES = 0, TAB_ZONES = 1, TAB_POSES = 2, TAB_WEAPON = 3, TAB_HOLSTERS = 4, TAB_TIMINGS = 5, TAB_FREEZE = 6, TAB_BODY = 7, TAB_COLLISION = 8;
+    const int TAB_W = 100, TAB_STEP = 104;
+    static readonly string[] TABS = { "Moves", "Grip zones", "Hand poses", "Weapon", "Holsters", "Timings", "Freeze", "Body", "Collision" };
     static readonly string[] TAB_LATER = {
         null,
         null,
-        "Step V2: tuning the poses here. The mod already puts the fingers on Hand Poser's per-gun files (b216); the poses are made from scratch.",
-        "Step 4: the Holster Zones app's holsters, on the same files.",
         null,
-        "Step 3: Player Collision: the shapes, the well, which shapes touch on which frame.",
+        null,
+        null,
+        null,
+        null,
+        "Step V7: Body Poser: the body's place and lean under the head.",
+        null,
     };
     static readonly string[] TAB_HELP = {
         "MOVES: hold a move's part in the left hand and step through it frame by frame; make key frames and tune each one.",
         "GRIP ZONES: where the left hand takes hold of the gun. Pick a zone: the held hand goes onto it and its sphere lights; move and size it to the millimetre.",
-        "HAND POSES: where each hand is on the gun and the pose file it took. Tuning the fingers here comes with step V2.",
-        "HOLSTERS (step 4, not built yet): where the guns and the pouches sit on the body.",
-        "TIMINGS: FIRE: the next shot held on its first frame, then stepped frame by frame on its own slider (the slide, the hands riding the gun). PLAY SLOW and the recoil kick come next.",
-        "COLLISION (step 3, not built yet): the shapes the hands and the magazine bump into.",
+        "HAND POSES: the fingers of the hand at a spot of the gun (the magazine, the slide, the grip, the trigger pulled), X Y Z per joint, written into Hand Poser's per-gun files: for this gun, or for every gun.",
+        "WEAPON: the weapon in the right hand: aim it down / up, left / right, roll it, move it in the hand, and its size; for this weapon or for all weapons (Weapon Poser's numbers).",
+        "HOLSTERS: where the holster spots sit on the body, each with its yellow sphere: the ammo pouch at the left hip now; each gun holster gets its row when it comes back.",
+        "TIMINGS: FIRE: the next shot held on its first frame, then stepped frame by frame on its own slider (the slide, the hands riding the gun). PLAY SLOW: the next shot plays with the whole game slowed (5 to 100 %), so the muzzle flash is seen too. The recoil kick comes next.",
+        "FREEZE: hold the left, the right or both controllers still (Hand Freeze), so a hand can be posed without it drifting.",
+        "BODY: the body's place and lean under the head (Body Poser).",
+        "COLLISION: the shapes the hands bump into (the hand wall): on / off, their sizes, shown as spheres.",
     };
     readonly List<SkinButton> tabButtons = new List<SkinButton>();
     readonly List<SkinPanel> tabPages = new List<SkinPanel>();
@@ -104,7 +114,7 @@ partial class MainWindow {
         root.Controls.Add(middle);
         for (int i = 0; i < TABS.Length; i++) {
             int n = i;
-            var b = Small(TABS[i], 266 + i * 116, TABS_Y, 110, () => ShowTab(n), root, TAB_HELP[i]);
+            var b = Small(TABS[i], 266 + i * TAB_STEP, TABS_Y, TAB_W, () => ShowTab(n), root, TAB_HELP[i]);
             tabButtons.Add(b);
             var page = new SkinPanel { Dock = DockStyle.Fill, Visible = false, Tint = Term.BoxTint };
             middle.Controls.Add(page);
@@ -112,10 +122,14 @@ partial class MainWindow {
             pageHeights.Add(TAB_LATER[i] != null ? PAGE_SHORT : PAGE_MOVES);
             if (TAB_LATER[i] != null) Label("Not built yet. " + TAB_LATER[i], 10, 10, 1200, 22, Term.Dim, page).Font = Term.F(9.5f);
         }
-        BuildMovesTab(tabPages[0]);
-        BuildZonesTab(tabPages[1]);
-        BuildHandLine(tabPages[2]);          // 2026-12-09: where each hand is and its pose file (TabFire.cs)
-        BuildFireTab(tabPages[4]);           // 2026-12-09: FIRE (RE8-110 step a, TabFire.cs)
+        BuildMovesTab(tabPages[TAB_MOVES]);
+        BuildZonesTab(tabPages[TAB_ZONES]);
+        BuildPosesTab(tabPages[TAB_POSES]);      // 2026-12-11: the Hand poses tab (RE8-113 V2, TabPoses.cs)
+        BuildWeaponTab(tabPages[TAB_WEAPON]);    // 2026-12-11: the Weapon tab (RE8-113 V3, TabWeapon.cs)
+        BuildFireTab(tabPages[TAB_TIMINGS]);     // 2026-12-09: FIRE (RE8-110 step a, TabFire.cs)
+        BuildHolstersTab(tabPages[TAB_HOLSTERS]);   // 2026-12-11: the holster spots (RE8-113 V4, TabHolsters.cs)
+        BuildFreezeTab(tabPages[TAB_FREEZE]);    // 2026-12-11: Hand Freeze's buttons (RE8-113 V6, TabFreeze.cs)
+        BuildCollisionTab(tabPages[TAB_COLLISION]);   // 2026-12-11: the hand wall's settings (TabCollision.cs)
 
         // ---- 5. the timeline ----
         var timeline = new SkinPanel { Location = new Point(10, TIMELINE_Y), Size = new Size(CW - 20, TIMELINE_H), Tint = Term.BoxTint };
@@ -148,7 +162,7 @@ partial class MainWindow {
         Say(slider, "THE SLIDER: drag through the move. The mouse wheel or the arrow keys on it move one frame.");
 
         BuildFace(timeline);                  // 2026-12-09: the VR face and the controller buttons (RE8-113 V1, Face.cs)
-        ShowTab(0);
+        ShowTab(TAB_MOVES);
         Refresh2();
     }
 

@@ -35,7 +35,7 @@ partial class MainWindow {
     void BuildFace(SkinPanel timeline) {
         timelinePanel = timeline;
         flyStrip.AddRange(new Control[] { flyBox, lookGun, lookHand, orbitLeft, orbitRight, homeButton });
-        faceButton = Small("FACE: AUTO", 266 + TABS.Length * 116 + 10, TABS_Y, 170, NextFace, root,
+        faceButton = Small("FACE: AUTO", 266 + TABS.Length * TAB_STEP + 10, TABS_Y, 170, NextFace, root,
             "FACE: how this window is worked.\nAUTO: the VR face while Window View is running, the desktop face otherwise.\nVR: the controller buttons (" + global::Nudge.HELP + "); the fly strip and the move timeline are hidden and a zone opened here only lights its sphere: your own hand stays yours.\nDESKTOP: the mouse and the keys, the fly camera and the app's own left hand, as before.\nEach click: the next one.");
         padHelp = Label("", 10, FLY_Y + 5, 660, 20, Term.Dim, root);
         padHelp.Font = Term.F(9.5f);
@@ -47,6 +47,10 @@ partial class MainWindow {
         pad.Section(zoneTuner, "zones");
         for (int a = 0; a < 4; a++) zoneTicks[a].Tag = "zone:" + a;
         if (fireTick != null) { fireTick.Tag = "fire"; pad.Section(firePanel, "fire"); }
+        if (posePanel != null) pad.Section(posePanel, "poses");
+        if (aimPanel != null) pad.Section(aimPanel, "weapon");
+        if (wallPanel != null) pad.Section(wallPanel, "wall");
+        if (pouchTuner != null) pad.Section(pouchTuner, "pouch");          // 2026-12-11 (V4): "pouch:<row>"              // 2026-12-11: "wall:<row>"             // 2026-12-11 (V3): "weapon:<row>"          // 2026-12-11 (V2): each slider's tick carries "pose:<n>"
         frameTick.Tag = "frame";
         pad.Section(timeline, "timeline");
         ApplyFace(false);
@@ -105,6 +109,10 @@ partial class MainWindow {
         var ticked = new HashSet<string>();
         for (int a = 0; a < 4; a++) if (zoneTicks[a] != null && zoneTicks[a].Checked && zoneTicks[a].Visible) ticked.Add("zone:" + a);
         if (fireTick != null && fireTick.Checked) ticked.Add("fire");
+        if (tabNow == TAB_HOLSTERS && pouchOpen) for (int i = 0; i < pouchTicks.Length; i++) if (pouchTicks[i] != null && pouchTicks[i].Checked) ticked.Add("pouch:" + i);
+        if (tabNow == TAB_COLLISION) for (int i = 0; i < wallTicks.Length; i++) if (wallTicks[i] != null && wallTicks[i].Checked) ticked.Add("wall:" + i);
+        if (tabNow == TAB_WEAPON) for (int i = 0; i < aimTicks.Length; i++) if (aimTicks[i] != null && aimTicks[i].Checked) ticked.Add("weapon:" + i);
+        if (tabNow == TAB_POSES) for (int i = 0; i < poseTicks.Length; i++) if (poseTicks[i] != null && poseTicks[i].Checked) ticked.Add("pose:" + i);
         bool started;
         double step = pad.Poll(ticked.Count > 0 || pad.PickedKey != null, out started);
         string help = (pad.Linked ? "" : global::Nudge.HELP_OFF) + global::Nudge.HELP;
@@ -115,6 +123,10 @@ partial class MainWindow {
         foreach (var key in use) {
             if (key.StartsWith("zone:")) ZoneStepMm(int.Parse(key.Substring(5)), step);
             else if (key == "fire") FireStep((int)step);
+            else if (key.StartsWith("pose:")) PoseStep(int.Parse(key.Substring(5)), step);
+            else if (key.StartsWith("pouch:")) PouchStepBy(int.Parse(key.Substring(6)), Math.Sign(step) * (Math.Abs(step) >= 5 ? 5 : 1));
+            else if (key.StartsWith("wall:")) WallStepBy(int.Parse(key.Substring(5)), Math.Sign(step) * (Math.Abs(step) >= 5 ? 2.5 : 0.5));
+            else if (key.StartsWith("weapon:")) { int r = int.Parse(key.Substring(7)); AimStepBy(r, Math.Sign(step) * AIM_ROWS[r].Step * (Math.Abs(step) >= 5 ? 5 : 1)); }
             else if (key == "frame" && link.Puppet && link.Move != "") SetStep(link.Step + (int)step);
         }
     }

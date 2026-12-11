@@ -163,7 +163,7 @@ partial class MainWindow {
         zoneNone.Visible = !any;
         zoneNone.Text = !state.Alive ? "Start the game with a gun in hand: its zones show here." : "This gun has no grip zones.";
         if (!any) y = 40;
-        SetPageHeight(1, y + 6);
+        SetPageHeight(TAB_ZONES, y + 6);
         zoneShown = null;
     }
 
