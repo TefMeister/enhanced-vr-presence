@@ -39,7 +39,7 @@ partial class MainWindow {
         null,
         null,
         null,
-        "Step V7: Body Poser: the body's place and lean under the head.",
+        null,
         null,
     };
     static readonly string[] TAB_HELP = {
@@ -50,7 +50,7 @@ partial class MainWindow {
         "HOLSTERS: where the holster spots sit on the body, each with its yellow sphere: the ammo pouch at the left hip now; each gun holster gets its row when it comes back.",
         "TIMINGS: FIRE: the next shot held on its first frame, then stepped frame by frame on its own slider (the slide, the hands riding the gun). PLAY SLOW: the next shot plays with the whole game slowed (5 to 100 %), so the muzzle flash is seen too. The recoil kick comes next.",
         "FREEZE: hold the left, the right or both controllers still (Hand Freeze), so a hand can be posed without it drifting.",
-        "BODY: the body's place and lean under the head (Body Poser).",
+        "BODY: the body's own sizes (Body Poser): each arm part longer or shorter, thicker or thinner, bigger or smaller; the hands' size; the legs' thickness. One body for every weapon; the hands stay on the controllers.",
         "COLLISION: the shapes the hands bump into (the hand wall): on / off, their sizes, shown as spheres.",
     };
     readonly List<SkinButton> tabButtons = new List<SkinButton>();
@@ -129,6 +129,7 @@ partial class MainWindow {
         BuildFireTab(tabPages[TAB_TIMINGS]);     // 2026-12-09: FIRE (RE8-110 step a, TabFire.cs)
         BuildHolstersTab(tabPages[TAB_HOLSTERS]);   // 2026-12-11: the holster spots (RE8-113 V4, TabHolsters.cs)
         BuildFreezeTab(tabPages[TAB_FREEZE]);    // 2026-12-11: Hand Freeze's buttons (RE8-113 V6, TabFreeze.cs)
+        BuildBodyTab(tabPages[TAB_BODY]);        // 2026-12-11: Body Poser (RE8-112 = RE8-113 V7, TabBody.cs)
         BuildCollisionTab(tabPages[TAB_COLLISION]);   // 2026-12-11: the hand wall's settings (TabCollision.cs)
 
         // ---- 5. the timeline ----

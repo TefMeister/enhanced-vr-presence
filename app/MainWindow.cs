@@ -136,6 +136,7 @@ partial class MainWindow : Form {
             for (int a = 0; a < 4; a++) if (zoneTicks[a] != null && zoneTicks[a].Checked) { ZoneStep(a, sign); any = true; }
         if (fireTick != null && fireTick.Checked && tabNow == TAB_TIMINGS && state.FireState == "held") { FireStep(sign); any = true; }
         if (tabNow == TAB_HOLSTERS && pouchOpen) for (int i = 0; i < pouchTicks.Length; i++) if (pouchTicks[i] != null && pouchTicks[i].Checked) { PouchStep(i, sign); any = true; }
+        if (tabNow == TAB_BODY) for (int i = 0; i < bodyTicks.Length; i++) if (bodyTicks[i] != null && bodyTicks[i].Checked) { BodyStep(i, sign); any = true; }
         if (tabNow == TAB_COLLISION) for (int i = 0; i < wallTicks.Length; i++) if (wallTicks[i] != null && wallTicks[i].Checked) { WallStep(i, sign); any = true; }
         if (tabNow == TAB_WEAPON) for (int i = 0; i < aimTicks.Length; i++) if (aimTicks[i] != null && aimTicks[i].Checked) { AimStep(i, sign); any = true; }
         if (tabNow == TAB_POSES) for (int i = 0; i < poseTicks.Length; i++) if (poseTicks[i] != null && poseTicks[i].Checked) { PoseStep(i, sign * (Down(Keys.ShiftKey) ? 5.0 : 1.0)); any = true; }
@@ -429,6 +430,7 @@ partial class MainWindow : Form {
         RefreshFreeze();
         RefreshCollision();
         RefreshHolsters();
+        RefreshBody();
         status.ForeColor = state.Alive && (state.Gun == 3046 || (dark && state.Gun != 0)) ? Term.Good : Term.Warn;
         bool ready = state.Alive && state.Gun == 3046, moving = link.Puppet && link.Move != "";
         moveButton.Enabled = ready && !moving;
