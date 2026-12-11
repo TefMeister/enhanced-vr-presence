@@ -7,7 +7,7 @@
 // named pipe, \\.\pipe\mcp-game-bridge-<the game's process id>, one request a line ("<id> list", "<id> set <name> <value>"),
 // answers "<id> + <text>" then "<id> . ok". So this tab needs nothing written for a game: it lists the game's own values in
 // groups (the word before the first dot: holster, body, dock, shot ...), shows each with its sentence, and steps the ones
-// the game lets be set. The Darkness's port has about 390; Village's mod has no bridge yet (the tab says so).
+// the game lets be set. The Darkness's port has about 390; Village's mod has its tuning files' numbers (b225, gamevalues.cpp).
 //
 // The bridge's values last only as long as the game runs, so what is changed here is KEPT per game
 // (%APPDATA%\EnhancedVRPresence\<game>\game-values.json) and put back by itself the next time that game is met.
@@ -163,7 +163,7 @@ partial class MainWindow {
         }
         v.Value = to;                                   // shown at once; the list that follows the set says what the game took
         bridge.Set(name, to);
-        GameKeep(name, to);
+        if (v.Help.IndexOf(KEPT_BY_GAME, StringComparison.Ordinal) < 0) GameKeep(name, to);   // "[kept]": the game keeps it itself
         GameShowValues();
     }
 
@@ -227,8 +227,8 @@ partial class MainWindow {
     // game start, whichever tab is open
     void RefreshGame() {
         if (gameNote == null) return;
-        bool open = tabNow == TAB_GAME;
-        if (ticks - gameAskedAt >= (open ? 60 : 300)) { gameAskedAt = ticks; if (open || gameAppliedPid != bridge.Pid || bridge.Pid == 0) bridge.List(); }
+        bool open = tabNow == TAB_GAME, wanted = open || tabNow == TAB_HOLSTERS;   // the Holsters tab's rows are bridge values too
+        if (ticks - gameAskedAt >= (wanted ? 60 : 300)) { gameAskedAt = ticks; if (wanted || gameAppliedPid != bridge.Pid || bridge.Pid == 0) bridge.List(); }
         if (bridge.Pid != 0 && bridge.Pid != gameAppliedPid && bridge.Vars.Count > 0) {
             gameAppliedPid = bridge.Pid;
             gameKept = null;
@@ -240,7 +240,7 @@ partial class MainWindow {
             if (n > 0) Notice(n + " kept game value(s) put back into " + link.GameName);
         }
         if (!open) return;
-        string note = bridge.Pid == 0 ? "No game with the MCP Game Bridge answers: " + bridge.Note + ". (The Darkness's port has it; Village's mod not yet.)"
+        string note = bridge.Pid == 0 ? "No game with the MCP Game Bridge answers: " + bridge.Note + ". (The Darkness's port has it; Visceral RE8 from b225.)"
                     : link.GameName + ": " + bridge.Note + " from the game's own bridge. Changed values are kept and put back at its next start.";
         if (gameNote.Text != note) gameNote.Text = note;
         GameBuildGroups();

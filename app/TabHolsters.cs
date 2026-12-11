@@ -1,136 +1,223 @@
-// TabHolsters.cs -- Enhanced VR Presence, RE8-113 step V4 (2026-12-11): the Holsters tab. Tefa, 2026-12-11: "can you now
-// build the other tabs into the app and i'll be testing them on Sunday".
+// TabHolsters.cs -- Enhanced VR Presence: the Holsters tab. First built 2026-12-11 (RE8-113 step V4) on Village's reload.txt;
+// REBUILT the same day on the MCP Game Bridge (DRK-039, docs/PORTING.md step 6), so one tab serves every game:
 //
-// One row per holster spot the mod has. Visceral RE8's rebuild 2 has brought ONE back so far, the ammo pouch at the left hip
-// (reload.h, RE8-105: the spare magazine comes from it); the gun holsters come back with their own step, one at a time as
-// Tefa reaches them in play, and each then gets its row here. The pouch's numbers are reload.txt's last four ("well pull
-// right up forward size", cm; the first two are the reload's and are kept as they are): measured from the HEAD, turned
-// with the head's left / right only. The mod reads the file twice a second (b222; an install no longer writes over it).
-// Opening the row lights the pouch's yellow sphere (zones_open.json "pouch", the same route as the Grip zones rows).
+// A game part that carries the bridge registers each body spot as plain values, in METRES from the head (turned with the
+// head's left / right only):
+//     holster.<spot>_right   holster.<spot>_up   holster.<spot>_fwd   and, when the spot has its own reach, holster.<spot>_size
+// A spot with no _size of its own shares the game's one reach, holster.enter. This tab finds the spots in the bridge's list
+// (TabGame.cs's GameBridge), shows one button per spot (its name is the start of the game's own sentence, up to the colon)
+// and, under the open one, four sliders in cm. The Darkness's port has four spots (right hip, right shoulder, left
+// shoulder, left hip); Village's mod has one so far (the ammo pouch; Visceral RE8 b225 or newer).
+//
+// Who keeps a changed value: a game whose sentence ends "[kept]" keeps it itself (Village writes its own reload.txt); any
+// other value lives only while the game runs, so it is kept here per game and put back at that game's next start (the Game
+// tab's route, GameKeep). Opening a spot also names it in zones_open.json, which lights its sphere where the game draws
+// one (Village's pouch does; The Darkness draws none yet).
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
-using System.IO;
 using System.Windows.Forms;
 
+class HolsterSpot { public string Key, Name; public string[] Vars = new string[4]; public bool OwnSize; }
+
 partial class MainWindow {
-    static readonly string[] POUCH_NAMES = { "left / right", "down / up", "back / front", "size" };
+    static readonly string[] POUCH_AXES = { "right", "up", "fwd", "size" };
+    static readonly string[] POUCH_NAMES = { "left / right", "down / up", "back / front", "reach" };
     static readonly string[] POUCH_LEFTS = { "LEFT", "DOWN", "BACK", "SMALLER" }, POUCH_RIGHTS = { "RIGHT", "UP", "FRONT", "BIGGER" };
-    static readonly double[] POUCH_MIN = { -60, -120, -60, 5 }, POUCH_MAX = { 60, 0, 60, 40 };
-    static readonly double[] RELOAD_DEFAULT = { 7, 8, -20, -62, 2, 15 };    // reload.h's own numbers (data/reload.txt as shipped)
+    static readonly double[] POUCH_MIN = { -60, -120, -60, 5 }, POUCH_MAX = { 60, 40, 60, 40 };   // cm
+    const string HOLSTER_GROUP = "holster.", HOLSTER_SHARED_REACH = "holster.enter", KEPT_BY_GAME = "[kept]";
+    const int HOLSTER_HEAD_W = 330, HOLSTER_QUIET_TICKS = 90;   // after a change here, the game's list is not shown over the sliders this long
     readonly FancySlider[] pouchSliders = new FancySlider[4];
     readonly SkinLabel[] pouchValues = new SkinLabel[4];
     readonly SkinCheckBox[] pouchTicks = new SkinCheckBox[4];
-    SkinButton pouchHead;
-    SkinPanel pouchTuner;
-    SkinLabel pouchInfo;
+    readonly List<HolsterSpot> holsterSpots = new List<HolsterSpot>();
+    readonly List<SkinButton> holsterHeads = new List<SkinButton>();
+    readonly Dictionary<string, string> holsterAsFound = new Dictionary<string, string>();
+    SkinPanel holsterPage, holsterHeadRow, pouchTuner;
+    SkinLabel pouchInfo, holsterNote;
     bool pouchOpen, pouchSyncing;
-    string pouchShown;
-    int pouchOpenWritten = -1000;
+    string holsterOpenKey = "", holsterBuilt = "";
+    int pouchOpenWritten = -1000, holsterChangedAt = -1000, holsterFoundPid;
 
     void BuildHolstersTab(SkinPanel page) {
+        holsterPage = page;
         page.Controls.Clear();
-        pouchHead = Small("", 10, 6, 1100, () => PouchPick(!pouchOpen), page, "The AMMO POUCH at the left hip: where the left hand takes a spare magazine. Open it: its yellow sphere lights in the game and its tuners drop down here. Click again to close it.");
-        pouchHead.TextAlign = ContentAlignment.MiddleLeft;
-        pouchHead.Height = 30;
-        pouchHead.Font = Term.Bold(10f);
-        pouchTuner = new SkinPanel { Location = new Point(30, 40), Size = new Size(1300, 4 * 46 + 34), Tint = Term.BoxTint, Visible = false };
+        holsterNote = Label("", 10, 8, 1300, 20, Term.Dim, page);
+        holsterNote.Font = Term.F(9.5f);
+        holsterHeadRow = new SkinPanel { Location = new Point(10, 32), Size = new Size(4 * (HOLSTER_HEAD_W + 6), 34) };
+        page.Controls.Add(holsterHeadRow);
+        pouchTuner = new SkinPanel { Location = new Point(10, 70), Size = new Size(1300, 4 * 46 + 34), Tint = Term.BoxTint, Visible = false };
         page.Controls.Add(pouchTuner);
         for (int i = 0; i < 4; i++) {
             int row = i, y = 6 + i * 46;
             pouchTicks[i] = new SkinCheckBox { Location = new Point(8, y + 10), Size = new Size(22, 22), BackColor = Color.Transparent, Tag = "pouch:" + i };
             pouchTuner.Controls.Add(pouchTicks[i]);
-            Say(pouchTicks[i], "TICK: Q / E move the pouch " + POUCH_NAMES[i] + " by 1 cm (Shift: 5 cm; held: over and over). In the headset: the right stick.");
+            Say(pouchTicks[i], "TICK: Q / E move the open spot " + POUCH_NAMES[i] + " by 1 cm (Shift: 5 cm; held: over and over). In the headset: the right stick.");
             Label(POUCH_NAMES[i], 34, y + 9, 124, 22, Term.Ink, pouchTuner).Font = Term.Bold(10f);
             Small("−", 160, y + 4, 40, () => PouchStep(row, -1), pouchTuner, "1 cm (Shift: 5 cm).");
-            var s = new FancySlider { Location = new Point(206, y), Size = new Size(720, 44), Minimum = (int)POUCH_MIN[i], Maximum = (int)POUCH_MAX[i], SmallChange = 1, LargeChange = 5, Signed = i != 1 && i != 3 };
+            var s = new FancySlider { Location = new Point(206, y), Size = new Size(720, 44), Minimum = (int)POUCH_MIN[i], Maximum = (int)POUCH_MAX[i], SmallChange = 1, LargeChange = 5, Signed = i != 3 };
             s.LeftText = POUCH_LEFTS[i]; s.RightText = POUCH_RIGHTS[i];
-            s.ValueChanged += (o, e) => { if (!pouchSyncing) PouchWrite(); };
+            s.ValueChanged += (o, e) => { if (!pouchSyncing) HolsterSet(row, s.Value); };
             pouchTuner.Controls.Add(s);
             pouchSliders[i] = s;
-            Say(s, "Drag: the pouch " + POUCH_NAMES[i] + (i == 3 ? " (its radius: the hand takes a spare inside it)" : ", in cm from your head (turned with the head's left / right only)") + ". The mouse wheel or the arrow keys on it: 1 cm.");
+            Say(s, "Drag: the open spot " + POUCH_NAMES[i] + (i == 3 ? " (the hand counts as in the spot this near its middle)" : ", in cm from your head (turned with the head's left / right only)") + ". The mouse wheel or the arrow keys on it: 1 cm.");
             Small("+", 932, y + 4, 40, () => PouchStep(row, +1), pouchTuner, "1 cm (Shift: 5 cm).");
-            pouchValues[i] = Label("", 980, y + 9, 200, 22, Term.Ink, pouchTuner);
+            pouchValues[i] = Label("", 980, y + 9, 300, 22, Term.Ink, pouchTuner);
             pouchValues[i].Font = Term.F(10f);
         }
-        pouchInfo = Label("", 8, 6 + 4 * 46 + 4, 1280, 20, Term.Dim, pouchTuner);
+        pouchInfo = Label("", 8, 6 + 4 * 46 + 4, 1170, 20, Term.Dim, pouchTuner);
         pouchInfo.Font = Term.F(9.5f);
-        Small("RESET", 1190, 6 + 4 * 46, 90, PouchReset, pouchTuner, "RESET: the pouch back to the mod's own place and size (right -20, up -62, front 2, size 15 cm).");
+        Small("AS IT WAS", 1180, 6 + 4 * 46, 110, PouchReset, pouchTuner, "AS IT WAS: the open spot back to the place and reach the game had when this window first met it this run.");
         PouchLayout();
     }
 
     void PouchLayout() {
+        pouchTuner.Top = holsterHeadRow.Bottom + 4;
         pouchTuner.Visible = pouchOpen;
-        SetPageHeight(TAB_HOLSTERS, pouchOpen ? pouchTuner.Bottom + 8 : 44);
+        SetPageHeight(TAB_HOLSTERS, pouchOpen ? pouchTuner.Bottom + 8 : holsterHeadRow.Bottom + 8);
     }
-    void PouchPick(bool open) {
-        pouchOpen = open;
-        if (link.DataDir != null) { Zones.WriteOpen(link.DataDir, open ? "pouch" : ""); pouchOpenWritten = ticks; }
+
+    // the spots the game's bridge offers: every "holster.<spot>_right" that can be set, with its _up and _fwd
+    void HolsterFindSpots() {
+        var found = new List<HolsterSpot>();
+        foreach (var v in bridge.Vars) {
+            if (!v.Writable || !v.Name.StartsWith(HOLSTER_GROUP) || !v.Name.EndsWith("_" + POUCH_AXES[0])) continue;
+            var s = new HolsterSpot { Key = v.Name.Substring(HOLSTER_GROUP.Length, v.Name.Length - HOLSTER_GROUP.Length - POUCH_AXES[0].Length - 1) };
+            bool whole = true;
+            for (int a = 0; a < 4; a++) {
+                string name = HOLSTER_GROUP + s.Key + "_" + POUCH_AXES[a];
+                var x = bridge.Vars.Find(q => q.Name == name && q.Writable);
+                if (x != null) { s.Vars[a] = name; if (a == 3) s.OwnSize = true; }
+                else if (a == 3) { var shared = bridge.Vars.Find(q => q.Name == HOLSTER_SHARED_REACH && q.Writable); s.Vars[a] = shared != null ? shared.Name : null; }
+                else whole = false;
+            }
+            if (!whole) continue;
+            int colon = v.Help.IndexOf(':');
+            s.Name = colon > 0 ? v.Help.Substring(0, colon).Trim() : s.Key;
+            if (s.Name.StartsWith("the ")) s.Name = s.Name.Substring(4);
+            found.Add(s);
+        }
+        string sig = bridge.Pid + "|";
+        foreach (var s in found) sig += s.Key + ",";
+        if (sig == holsterBuilt) return;
+        holsterBuilt = sig;
+        holsterSpots.Clear(); holsterSpots.AddRange(found);
+        holsterHeadRow.Controls.Clear(); holsterHeads.Clear();
+        int x0 = 0, y0 = 0;
+        foreach (var s in holsterSpots) {
+            string key = s.Key;
+            if (x0 + HOLSTER_HEAD_W > holsterHeadRow.Width) { x0 = 0; y0 += 34; }
+            var b = Small("", x0, y0, HOLSTER_HEAD_W, () => HolsterPick(holsterOpenKey == key && pouchOpen ? "" : key), holsterHeadRow,
+                "The " + s.Name + ". Open it: its tuners drop down here (and its sphere lights in the game, where the game draws one). Click again to close it.");
+            b.TextAlign = ContentAlignment.MiddleLeft; b.Height = 30; b.Font = Term.Bold(10f);
+            holsterHeads.Add(b);
+            x0 += HOLSTER_HEAD_W + 6;
+        }
+        holsterHeadRow.Height = y0 + 34;
+        if (pouchOpen && HolsterOpen() == null) { pouchOpen = false; holsterOpenKey = ""; }
         PouchLayout();
-        pouchShown = null;
+    }
+    HolsterSpot HolsterOpen() { return pouchOpen ? holsterSpots.Find(s => s.Key == holsterOpenKey) : null; }
+
+    void HolsterPick(string key) {
+        holsterOpenKey = key; pouchOpen = key != "";
+        if (link.DataDir != null) { Zones.WriteOpen(link.DataDir, key); pouchOpenWritten = ticks; }
+        holsterChangedAt = -1000;
+        PouchLayout();
         Refresh2();
     }
-    string ReloadPath { get { return link.DataDir == null || link.Kind != GameKind.Village ? null : Path.Combine(link.DataDir, "reload.txt"); } }
-    double[] ReloadRead() {
-        var v = (double[])RELOAD_DEFAULT.Clone();
-        try {
-            string p = ReloadPath;
-            if (p == null || !File.Exists(p)) return v;
-            var parts = File.ReadAllText(p).Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
-            for (int i = 0; i < 6 && i < parts.Length; i++) { double d; if (double.TryParse(parts[i], NumberStyles.Float, CultureInfo.InvariantCulture, out d)) v[i] = d; }
-        } catch (Exception) { }
-        return v;
+
+    static bool HolsterMetres(GameVar v, out double cm) {
+        double m; cm = 0;
+        if (v == null || !double.TryParse(v.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out m)) return false;
+        cm = m * 100.0; return true;
     }
-    void ReloadWrite(double[] v) {
-        string p = ReloadPath;
-        if (p == null) return;
-        var ci = CultureInfo.InvariantCulture;
-        var t = new string[6];
-        for (int i = 0; i < 6; i++) t[i] = Math.Round(v[i], 1).ToString("0.#", ci);
-        try { string tmp = p + ".evp-new"; File.WriteAllText(tmp, string.Join(" ", t) + "\n"); if (File.Exists(p)) File.Replace(tmp, p, null); else File.Move(tmp, p); }
-        catch (Exception) { Notice("reload.txt could not be written"); return; }
+    // one slider's number (cm) to the game (metres); kept here unless the game keeps it itself
+    void HolsterSet(int row, double cm) {
+        var spot = HolsterOpen();
+        if (spot == null || spot.Vars[row] == null) return;
+        var v = bridge.Vars.Find(x => x.Name == spot.Vars[row]);
+        if (v == null) return;
+        string to = Math.Round(cm / 100.0, 4).ToString(CultureInfo.InvariantCulture);
+        if (v.Value == to) return;
+        v.Value = to;
+        bridge.Set(v.Name, to);
+        if (v.Help.IndexOf(KEPT_BY_GAME, StringComparison.Ordinal) < 0) GameKeep(v.Name, to);
+        holsterChangedAt = ticks;
         Changed();
-        pouchShown = null;
-    }
-    void PouchWrite() {
-        var v = ReloadRead();
-        for (int i = 0; i < 4; i++) v[2 + i] = pouchSliders[i].Value;
-        ReloadWrite(v);
+        HolsterShowTexts();
     }
     void PouchStep(int row, int sign) { PouchStepBy(row, sign * (Down(Keys.ShiftKey) ? 5 : 1)); }
     void PouchStepBy(int row, double cm) {
         var s = pouchSliders[row];
-        s.Value = Math.Max(s.Minimum, Math.Min(s.Maximum, s.Value + (int)Math.Round(cm)));   // ValueChanged writes
+        if (!s.Enabled) return;
+        s.Value = Math.Max(s.Minimum, Math.Min(s.Maximum, s.Value + (int)Math.Round(cm)));   // ValueChanged sends it
     }
     void PouchReset() {
-        var v = ReloadRead();
-        for (int i = 2; i < 6; i++) v[i] = RELOAD_DEFAULT[i];
-        ReloadWrite(v);
-        RefreshHolsters();
+        var spot = HolsterOpen();
+        if (spot == null) return;
+        for (int a = 0; a < 4; a++) {
+            string was;
+            if (spot.Vars[a] == null || !holsterAsFound.TryGetValue(spot.Vars[a], out was)) continue;
+            double m;
+            if (double.TryParse(was, NumberStyles.Float, CultureInfo.InvariantCulture, out m)) HolsterSet(a, m * 100.0);
+        }
+        holsterChangedAt = -1000;
+    }
+    void HolsterShowTexts() {
+        var spot = HolsterOpen();
+        if (spot == null) return;
+        for (int i = 0; i < 4; i++) {
+            double x;
+            var v = spot.Vars[i] == null ? null : bridge.Vars.Find(q => q.Name == spot.Vars[i]);
+            if (!HolsterMetres(v, out x)) { pouchValues[i].Text = "the game offers none"; continue; }
+            pouchValues[i].Text = i == 3 ? "reach " + x.ToString("0.#") + " cm" + (spot.OwnSize ? "" : "  (all spots share it)")
+                                         : (x >= 0 ? POUCH_RIGHTS[i].ToLowerInvariant() : POUCH_LEFTS[i].ToLowerInvariant()) + " " + Math.Abs(x).ToString("0.#") + " cm";
+        }
     }
 
-    // five times a second (Refresh2)
+    // five times a second (Refresh2). The bridge's list is asked for by RefreshGame while this tab is open.
     void RefreshHolsters() {
-        if (pouchHead == null) return;
-        string head = (pouchOpen ? "▼   " : "▶   ") + "ammo pouch, left hip   ·   the spare magazine's place";
-        if (pouchHead.Text != head) pouchHead.Text = head;
-        pouchHead.BackColor = pouchOpen ? Term.Lit : Term.ButtonBack;
-        if (pouchOpen && link.DataDir != null && ticks - pouchOpenWritten > 60) { Zones.WriteOpen(link.DataDir, "pouch"); pouchOpenWritten = ticks; }
-        string p = ReloadPath;
-        string sig = (p == null ? "none" : p + "|" + (File.Exists(p) ? File.GetLastWriteTimeUtc(p).Ticks : 0)) + "|" + pouchOpen;
-        if (!pouchOpen || sig == pouchShown) return;
-        pouchShown = sig;
-        if (p == null) { pouchInfo.Text = "The pouch is Village's (Visceral RE8): start it to tune here."; return; }
-        var v = ReloadRead();
+        if (holsterNote == null) return;
+        if (bridge.Pid != 0 && bridge.Pid != holsterFoundPid && bridge.Vars.Count > 0) {   // a game just met: what it has now, for AS IT WAS
+            holsterFoundPid = bridge.Pid;
+            holsterAsFound.Clear();
+            foreach (var v in bridge.Vars) if (v.Name.StartsWith(HOLSTER_GROUP)) holsterAsFound[v.Name] = v.Value;
+        }
+        if (tabNow != TAB_HOLSTERS) return;
+        HolsterFindSpots();
+        string note = bridge.Pid == 0 ? "No game with the MCP Game Bridge answers (" + bridge.Note + "). The spots come from the game's own part: The Darkness's port, Visceral RE8 b225 or newer."
+                    : holsterSpots.Count == 0 ? link.GameName + "'s part offers no body spots through its bridge yet (" + bridge.Note + ")."
+                    : link.GameName + ": " + holsterSpots.Count + (holsterSpots.Count == 1 ? " body spot" : " body spots") + " from the game's own bridge. Open one to move it; places are measured from your head.";
+        if (holsterNote.Text != note) holsterNote.Text = note;
+        for (int i = 0; i < holsterHeads.Count && i < holsterSpots.Count; i++) {
+            bool open = pouchOpen && holsterSpots[i].Key == holsterOpenKey;
+            string head = (open ? "▼   " : "▶   ") + holsterSpots[i].Name;
+            if (holsterHeads[i].Text != head) holsterHeads[i].Text = head;
+            holsterHeads[i].BackColor = open ? Term.Lit : Term.ButtonBack;
+        }
+        var spot = HolsterOpen();
+        if (spot == null) return;
+        if (link.DataDir != null && ticks - pouchOpenWritten > 60) { Zones.WriteOpen(link.DataDir, spot.Key); pouchOpenWritten = ticks; }
         bool dragging = false;
         foreach (var s in pouchSliders) if (s.Capture) dragging = true;
-        pouchSyncing = true;
-        for (int i = 0; i < 4; i++) {
-            double x = Math.Max(POUCH_MIN[i], Math.Min(POUCH_MAX[i], v[2 + i]));
-            if (!dragging) pouchSliders[i].Value = (int)Math.Round(x);
-            pouchValues[i].Text = i == 3 ? "size " + x.ToString("0") + " cm" : (x >= 0 ? POUCH_RIGHTS[i].ToLowerInvariant() : POUCH_LEFTS[i].ToLowerInvariant()) + " " + Math.Abs(x).ToString("0") + " cm";
+        if (!dragging && ticks - holsterChangedAt > HOLSTER_QUIET_TICKS) {
+            pouchSyncing = true;
+            for (int i = 0; i < 4; i++) {
+                double x;
+                var v = spot.Vars[i] == null ? null : bridge.Vars.Find(q => q.Name == spot.Vars[i]);
+                bool has = HolsterMetres(v, out x);
+                pouchSliders[i].Enabled = has;
+                if (has) pouchSliders[i].Value = (int)Math.Round(Math.Max(POUCH_MIN[i], Math.Min(POUCH_MAX[i], x)));
+            }
+            pouchSyncing = false;
         }
-        pouchSyncing = false;
-        pouchInfo.Text = "reload.txt in the mod's folder (its first two numbers, the reload's own, are kept). The game takes each change within half a second (Visceral RE8 b222 or newer).";
+        HolsterShowTexts();
+        var first = bridge.Vars.Find(q => q.Name == spot.Vars[0]);
+        string info = first != null && first.Help.IndexOf(KEPT_BY_GAME, StringComparison.Ordinal) >= 0
+            ? "The game keeps these itself (its own tuning file) and takes each change within half a second."
+            : "The game takes each change at once. They are kept here and put back when " + link.GameName + " next starts.";
+        if (pouchInfo.Text != info) pouchInfo.Text = info;
     }
 }

@@ -276,7 +276,7 @@ partial class MainWindow {
             poseValues = target == "" ? null : PoseLoad(target, out from);
             poseInfo.Text = target == "" ? (poseHand == 0 ? "The left hand is at no spot of the gun: open a Grip zones row (or take a magazine) and come back." :
                                                            "The right hand on the grip has one pose per gun: choose SAVE TO: THIS GUN.")
-                          : poseValues == null ? "The fingers could not be read yet (Visceral RE8 b222 or newer, in play)." :
+                          : poseValues == null ? "The fingers could not be read yet (in play, with Visceral RE8 b222 or The Darkness port b084, or newer)." :
                             "Posing '" + target + "', started from " + from + ".   The game shows each change within a fifth of a second.";
             PoseShowValues();
         }

@@ -177,6 +177,6 @@ partial class MainWindow {
         bool own = Sub(Sub(all, AimGroup, false), "aim", false) != null;
         string who = AimGroup == "default" ? "ALL WEAPONS' numbers (a weapon with its own keeps them)" :
                      (state.Gun == 3046 ? "the LEMI's" : "weapon " + state.Gun + "'s") + " own numbers" + (own ? "" : " (none yet: it uses ALL WEAPONS'; the first change makes its own)");
-        aimInfo.Text = "Setting " + who + ".   The game takes each change within a quarter of a second (Visceral RE8 b222 or newer).";
+        aimInfo.Text = "Setting " + who + ".   The game takes each change within a quarter of a second (Visceral RE8 b222 or newer; The Darkness port b084 or newer).";
     }
 }

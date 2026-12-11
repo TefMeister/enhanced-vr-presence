@@ -417,7 +417,7 @@ partial class MainWindow : Form {
         else if (!state.Alive) s = link.GameName + " is not in play with the mod (start the game; this window waits).";
         else if (state.Gun == 0) s = dark ? "The Darkness, in play, no gun in hand." : "In play, no gun in hand: take the LEMI out.";
         else if (dark) s = "The Darkness, in play, gun " + state.Gun + "   |   fly " + (state.Fly ? "ON" : (input.Playing && input.GameInFront() ? "off, PLAYING: W A S D walk, the mouse turns (Esc: the mouse back)" : "off")) +
-                 "   |   step 1: fly, the Grip zones tab, saves (no hold or moves yet)";
+                 "   |   hold " + (state.Puppet ? "ON" + (state.Zone != "" ? " (" + state.Zone + (state.Dock != 0 ? ", docked" : "") + ")" : "") : "off") + "   |   no moves yet";
         else s = "In play, gun " + state.Gun + (state.Gun == 3046 ? " (LEMI)" : " (step 1 knows the LEMI only)") + "   |   magazine: " + MAG[Math.Max(0, Math.Min(5, state.Mag % 10))] +
                  "   |   hold " + (state.Puppet ? "ON" : "off") + (vrFace ? "   |   VR face: the controller buttons (Window View)" : "   |   fly " + (state.Fly ? "ON" : (input.Playing && input.GameInFront() ? "off, PLAYING: W A S D walk, the mouse turns (Esc: the mouse back)" : "off"))) +
                  (retakes > 0 || link.WorstGapSec > 1.0 || link.Fails > 0 ? "   |   link: worst wait " + link.WorstGapSec.ToString("0.0") + " s, missed " + link.Fails + ", taken again " + retakes : "");

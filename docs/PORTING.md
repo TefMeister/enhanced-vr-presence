@@ -96,11 +96,132 @@ the hand's distance to that spot (`holster.d0`) 0.304 -> 0.335 m, and back.
 **Lesson for the universal app:** for plain numbers, registering them with the bridge is cheaper than a file per tab; a
 proper tab (rows with sliders, a sphere) can sit on the same values later. Not done: a Holsters-tab row per spot; spheres.
 
+## Step 5 (2026-12-11): the bridge into Village's mod (was "Next steps" 1)
+
+**What the app needed:** Village's tunable numbers by name, the way The Darkness's port gives its own, so one tab can serve
+both games.
+**Where they were:** in two small text files the mod re-reads twice a second (`reload.txt`: the reload's two numbers and the
+ammo pouch's four; `wall.txt`: the hand wall's five). Nothing in the mod's memory is the truth for them: the file is.
+**What was written (Visceral RE8 b225, `rebuild2/native/src/gamevalues.cpp`, 100 lines):** the bridge's in-game half
+(`gamebridge/bridge.c`, an unchanged copy of mcp-game-bridge-cubed `core/`) compiled into the plugin and started once at
+load. Eleven values registered as functions, not as memory: "get" reads the file, "set" rewrites the whole file through a
+temporary one, and the part that owns the file takes it at its next re-read. So no game state is written from the pipe's
+thread, no owner changed, and a set value survives the game closing. Places are handed out in METRES (the file is in cm).
+Each sentence ends "[kept]": the game keeps the value itself, so the app must not keep it a second time.
+**Proven** `[verified-live 2026-12-11, simulator, b225, n=1]`: `list` from inside re8.exe gave 12 values; `set
+holster.pouch_size 0.2` turned reload.txt's last number 15 -> 20, and in play the mod logged "the pouch is 13 cm big now"
+after a change from the app.
+**For the universal list:** item 7: *a value's truth stays where the game part already keeps it (a file, memory); the
+bridge is only the one way in. A value the game keeps by itself says so ("[kept]").* Item 8: *places in metres.*
+
+## Step 6 (2026-12-11): the Holsters tab on the bridge, one tab for both games (was "Next steps" 2)
+
+**What the app needed:** a row per body spot without knowing the game.
+**The convention:** a spot is the bridge values `holster.<spot>_right`, `_up`, `_fwd` (metres from the head, turned with
+its left / right only) and, when it has a reach of its own, `holster.<spot>_size`; a game with one reach for all spots
+offers `holster.enter`. The spot's plain name is the start of the game's own sentence, up to the colon.
+**What was written:** only the app (`app/TabHolsters.cs`, rebuilt): it finds the spots in the bridge's list, shows a button
+per spot and four cm sliders under the open one, sends each change as a bridge "set", keeps it per game unless the sentence
+says "[kept]", and names the open spot in `zones_open.json` (the sphere, where the game draws one). AS IT WAS puts a spot
+back to what the game had when the window first met it. The Darkness's port only added "holsters" to its tabs list (b084);
+its fourteen values were step 4's. Village's reload.txt route is gone from the app.
+**Proven** `[verified-live 2026-12-11, simulator, n=1 each]`: Village b225: "1 body spot", the pouch opened (sphere made),
+right +3 cm and reach -2 cm arrived in reload.txt and in the mod's log, AS IT WAS put 7 8 -20 -62 2 15 back; no kept file
+written for Village. The Darkness b084: "4 body spots"; the right hip opened, up +5 cm: `holster.rhip_up` -0.35 -> -0.30 and
+the hand's distance to it `holster.d0` 0.304 -> 0.300; reach +2 cm: `holster.enter` 0.18 -> 0.20; both in the kept file;
+AS IT WAS put -0.35 and 0.18 back.
+**For the universal list:** item 9: *a tab is a naming convention over bridge values; a game that follows it gets the tab.*
+
+## Step 7 (2026-12-11): the Weapon tab's aim on The Darkness (was "Next steps" 3)
+
+**What the app needed:** the gun in the right hand turned, moved and sized by `zones.json` `aim` (seven numbers per gun
+number or under "default": pitch / yaw / roll in degrees, x / y / z in cm, size in percent).
+**Where it was found in the game:** The Darkness's port never places the gun: the game hangs it on the hand bone, and the
+port places the HAND from the right controller. Every user of that controller (the hand's rotation, the IK target, the left
+hand's dock and zones, the body touch, the two-hand aim, the shot) gets its place and axes from two small functions in
+`vr_hand_ik.cpp` and nowhere else. The gun's own matrices pass through the port once, in its set-up hook
+(`sub_821D3DA0`, `vr_gun_model.cpp`), where the port also learns the gun's place in the hand.
+**What was written (port b084):** `vr_gun_aim.cpp`: the turn and the move are applied where the right controller's axes and
+place are MADE, so the whole port sees one "controller as aimed" and nothing can disagree; the gun line-up's learning sees
+the same turned axes and so never learns the aim away. The size is the last write on the gun's world matrix (and its bone
+table) in the set-up hook, after the place is learned from the unscaled matrix. `vr_zones_link.cpp` reads `aim` with the
+zones (same file, same 50 ms look). The turns are written by what they MEAN on the gun's axes (muzzle toward left, muzzle
+toward up, top toward left), so no handedness had to be assumed.
+**Proven** `[verified-live 2026-12-11, simulator, b084, the pistol, n=1]`: yaw 30: the gun in the picture swung its muzzle
+30 degrees to its left; pitch 30 + size 40: the gun pitched and drew bigger (`gunmodel.size` 1.4, 406 draws); the learned
+place of the gun in the hand read the same before, during and after (barrel 0 -1 0, scale 1.00); through the app's Weapon
+tab: size +5 and right +2 cm wrote weapon 124's own `aim` and the port answered "right 2.0 ... size +5 %", RESET ALL put
+it back. Not checked: the pitch's sign by eye in a headset, the long guns, a shot's direction with a turned gun (the reader
+found the shot leaves along the drawn muzzle, so it should follow).
+**For the universal list:** item 10: *find the ONE place where the game part makes "where the gun hand is" and lay the aim
+in there; a size needs the last write on the weapon's own matrix.* In an engine with a scene graph (Village) the same two
+things are the VR layer's hand offsets and the weapon's local scale.
+
+## Step 8 (2026-12-11): the Hand poses tab's files on The Darkness (was "Next steps" 4)
+
+**What the app needed:** the state file to name the gun in plain words (`gunname`), each hand's spot (`lspot`, `rspot`),
+the pose file each hand took (`lpose`, `rpose`) and every finger joint's angles as drawn (`lj`, `rj`: 45 numbers a hand, in
+the order Index 1-3, Middle, Ring, Pinky, Thumb); and the game to take `hand_poser/guns/<gun>[ @ <spot>].json`.
+**Where it was found:** the port already wrote finger joints for the old Hand Poser window (`vr_hand_poser_link.cpp`,
+2026-11-15: a local turn per bone after the hand solve, then the game's own composer), named the bones exactly as the app
+does, and had a JSON reader. The gun's plain name is the gun table's (`vr_gun_table.cpp`), the left hand's spot the dock's
+zone word on that gun ("front grip", "slide", "pump" ...).
+**What was written (port b084):** `vr_gun_poses.cpp` picks the files five times a second (`<gun> @ <spot>`, then `any gun @
+<spot>`; the right hand: `<gun>`), re-reads one when its write time changes, and hands the joints to the existing writer;
+the writer now also reports all 30 finger joints. The old window's holds still win. Switch `poser.files`.
+**Proven** `[verified-live 2026-12-11, simulator, b084, n=1]`: `the pistol (1911).json` with the index finger at 60 60 40:
+the state said `rpose` "the pistol (1911)" and read the finger back at exactly 60 0 0 / 60 0 0 (the game's own had been
+-0.3 -10.9 -4.3 / 65.1 -1.3 1.2); the file changed to 10: read back 10 within two seconds; the file moved away: the game's
+own numbers again. The tab on The Darkness names both hands and their spots.
+**Differences from Village, kept on purpose:** the angles are about the model's bind axes (x first), not Village's joint
+frame, so a pose file is one game's (each game has its own folder); no easing yet (a pose is taken at once); the right hand
+has no "trigger pulled" spot yet.
+**For the universal list:** item 11: *the pose files' angles are the game part's own local angles; the app only needs to
+read back what it wrote. A game part must say the gun's name, each hand's spot and the fingers as drawn.*
+
+## Step 9 (2026-12-11): the app holds the left hand on a zone (the first half of "Next steps" 5)
+
+**What the app needed:** opening a Grip zones row puts the left hand on that zone as it would sit in play (`evp.json`
+"puppet": true, "zone": the row, "lg": true), and the state file says back `puppet`, `zone`, `lg`, `dock`.
+**Where it was found:** the port's dock takes the left controller's place and its grip button in one function
+(`vr_one_gun.cpp` `DockStep`), and already keeps each zone's spot on the gun from its last solve.
+**What was written (port b085, about 50 lines):** `vr_evp_link.cpp` reads the three keys (and lets go when the file is
+stale); `DockStep` starts by swapping the SOURCE of the left hand: its place = the held zone's middle on the gun, its grip =
+the app's, then runs its own rules untouched (the same swap as Village's puppet). The state file's `puppet`, `lg`, `zone`
+are now real.
+**Proven** `[verified-live 2026-12-11, simulator, b085, the pistol, n=1]`: the slide row opened in the app: `puppet` true,
+`zone` "part", `dock` 1, the left hand's distance to the slide zone 0.433 m -> 0.000, `lspot` "slide" (so the Hand poses
+tab has a spot for the left hand), the hand on the gun in the picture; the app ended abruptly: the hand back at its
+controller within four seconds. Not checked: letting go by clicking the open row again (the test's click missed the
+renamed button), the well with a magazine, a long gun's sliding front grip.
+**For the universal list:** item 12: *a held hand is a swap of the hand's SOURCE (place and grip) in front of the game
+part's own hand code, never a second copy of that code; a stale file gives the hand back.*
+
+## What is left, and the routes found for it
+
+- **The zone spheres (the second half of "Next steps" 5).** Nothing in The Darkness's port can draw a shape at a world
+  point inside the eye pictures. The route found (read, not built): the port's SDK patch 19 hangs ONE flat picture in the
+  room as an OpenXR quad layer (the weapon wheel uses it). Extending it to several layers sharing one ring picture gives a
+  head-facing ring per zone and per holster spot, placed straight from the controller and head samples in room metres, no
+  projection maths. Limits to know: always on top (no depth), a ring not a ball, the body turn has to be taken out of the
+  poses. It is an SDK change (the GPU layer's submit) plus about 100 lines in the port. Universal note: *spheres are a
+  drawing capability the game part must own; an OpenXR layer could draw them for every game, the same way Freeze works.*
+  That last idea (the spheres in the app's own OpenXR layer, fed by the state file's zone places) would serve both games
+  and is the better design to try first.
+- **Moves** (the magazine's path on the slider): the hold above is the puppet hand; next is `tracks.json`'s key frames
+  driving the port's own reload parts (`vr_hand_reload.cpp`, `vr_gun_parts.cpp`: `well_in` 0..1 and the slide's travel are
+  already single numbers).
+- **Body**: lengths in the port's own two-bone solve (`vr_hand_ik.cpp`), widths in the bone table.
+- **Timings**: the gun's animation time (`sub_821D3DA0`'s time argument, r8) for FIRE held on a frame; the kick's keys.
+- **Collision**: the port has its own (`vr_body_touch.cpp`, `touch.*` values already in the Game tab); the Collision tab
+  could sit on those values by a naming convention, as Holsters does.
+- **Easing and a trigger spot for the finger poses; Village's mod could offer its zones.json and pose state the same way.**
+
 ## Next steps, in order
 
-1. Village's mod gets the bridge too (its tunables then show in the Game tab, and tabs can share one route).
-2. The Holsters tab's rows on the bridge's `holster.*` values (both games: Village's pouch as `holster.pouch_*`).
-3. Weapon: `zones.json` `aim` laid over each gun's built-in hand pose; size on the item's world matrix.
-4. Hand poses: the port reads the per-weapon pose files (finger bones 38-67).
-5. The zone spheres and a held left hand (the port's own drawing and its own two-bone solve).
-6. Moves, Body, Timings (the gun's animation time), Collision.
+1. The zone and holster spheres, tried first as rings drawn by an OpenXR layer of the app's own (every game), else by the
+   port's quad layers.
+2. Moves on The Darkness (the magazine's path from `tracks.json`).
+3. The Collision tab on bridge values (`touch.*` / `wall.*`), by convention, both games.
+4. Body, then Timings.
+5. The finger poses' easing and the right hand's "trigger pulled" spot.
