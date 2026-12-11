@@ -24,26 +24,16 @@ partial class MainWindow {
     // top; the open tab's page hangs below them, as tall as it needs, and the window's height follows it (FitHeight), never
     // past the bottom of the screen. Smaller than its content, the window scrolls like any other ("or introduce sliders at
     // the bottom and right hand side, like normal windows do").
-    const int FLY_Y = 28, TABS_Y = 62, ROW_H = 28, TIMELINE_Y = 94, TIMELINE_H = 94, PAGE_Y = TIMELINE_Y + TIMELINE_H + 6;
+    const int FLY_Y = 28, TABS_Y = 62, ROW_H = 28, TIMELINE_Y = 94, TIMELINE_H = 94 + 62, PAGE_Y = TIMELINE_Y + TIMELINE_H + 6;
     const int PAGE_SHORT = 44, PAGE_MOVES = 102;
     // 2026-12-11 (RE8-113, Tefa: "can you now build the other tabs into the app"): the tabs of the one-app plan, in its
     // order; each tab's number has a name, so a tab added in the middle moves nothing by hand
-    const int TAB_MOVES = 0, TAB_ZONES = 1, TAB_POSES = 2, TAB_WEAPON = 3, TAB_HOLSTERS = 4, TAB_TIMINGS = 5, TAB_FREEZE = 6, TAB_BODY = 7, TAB_COLLISION = 8;
+    // (2026-12-11, RE8-132: the Moves tab is gone: its controls are in the timeline band, above every tab)
+    const int TAB_ZONES = 0, TAB_POSES = 1, TAB_WEAPON = 2, TAB_HOLSTERS = 3, TAB_TIMINGS = 4, TAB_FREEZE = 5, TAB_BODY = 6, TAB_COLLISION = 7;
     const int TAB_W = 100, TAB_STEP = 104;
-    static readonly string[] TABS = { "Moves", "Grip zones", "Hand poses", "Weapon", "Holsters", "Timings", "Freeze", "Body", "Collision" };
-    static readonly string[] TAB_LATER = {
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-    };
+    static readonly string[] TABS = { "Grip zones", "Hand poses", "Weapon", "Holsters", "Timings", "Freeze", "Body", "Collision" };
+    static readonly string[] TAB_LATER = { null, null, null, null, null, null, null, null };
     static readonly string[] TAB_HELP = {
-        "MOVES: hold a move's part in the left hand and step through it frame by frame; make key frames and tune each one.",
         "GRIP ZONES: where the left hand takes hold of the gun. Pick a zone: the held hand goes onto it and its sphere lights; move and size it to the millimetre.",
         "HAND POSES: the fingers of the hand at a spot of the gun (the magazine, the slide, the grip, the trigger pulled), X Y Z per joint, written into Hand Poser's per-gun files: for this gun, or for every gun.",
         "WEAPON: the weapon in the right hand: aim it down / up, left / right, roll it, move it in the hand, and its size; for this weapon or for all weapons (Weapon Poser's numbers).",
@@ -122,7 +112,6 @@ partial class MainWindow {
             pageHeights.Add(TAB_LATER[i] != null ? PAGE_SHORT : PAGE_MOVES);
             if (TAB_LATER[i] != null) Label("Not built yet. " + TAB_LATER[i], 10, 10, 1200, 22, Term.Dim, page).Font = Term.F(9.5f);
         }
-        BuildMovesTab(tabPages[TAB_MOVES]);
         BuildZonesTab(tabPages[TAB_ZONES]);
         BuildPosesTab(tabPages[TAB_POSES]);      // 2026-12-11: the Hand poses tab (RE8-113 V2, TabPoses.cs)
         BuildWeaponTab(tabPages[TAB_WEAPON]);    // 2026-12-11: the Weapon tab (RE8-113 V3, TabWeapon.cs)
@@ -138,10 +127,10 @@ partial class MainWindow {
         root.Controls.Add(timeline);
         moveButton = Small("Magazine insert", 8, 6, 150, StartMove, timeline, "MAGAZINE INSERT: the magazine leaves the gun into the left hand and the hand is put on the move's FIRST frame (the magazine at the mouth of the well). Then step through it.");
         letGoButton = Small("LET GO", 162, 6, 84, LetGo, timeline, "LET GO: the magazine is seated with its own rounds and the left hand is the controller's again.");
-        firstButton = Small("FIRST", 262, 6, 70, () => SetStep(0), timeline, "FIRST: the move's first frame (the magazine at the mouth of the well). It is always a key; tune it on the Moves tab.");
+        firstButton = Small("FIRST", 262, 6, 70, () => SetStep(0), timeline, "FIRST: the move's first frame (the magazine at the mouth of the well). It is always a key; tune it with the buttons under the slider.");
         backButton = Small("◀ step back", 336, 6, 104, () => SetStep(link.Step - 1), timeline, "One frame back.");
         onButton = Small("step on ▶", 444, 6, 104, () => SetStep(link.Step + 1), timeline, "One frame on.");
-        lastButton = Small("LAST", 552, 6, 70, () => SetStep(Link.STEPS), timeline, "LAST: the move's last frame (the magazine seated). It is always a key; tune it on the Moves tab.");
+        lastButton = Small("LAST", 552, 6, 70, () => SetStep(Link.STEPS), timeline, "LAST: the move's last frame (the magazine seated). It is always a key; tune it with the buttons under the slider.");
         frameLabel = Label("frame 0 / 60", 634, 11, 180, 20, Term.Ink, timeline);
         frameLabel.Font = Term.F(10f);
         Say(frameLabel, "The frame the move stands on, of 60 even steps, and whether it is a key frame.");
@@ -162,8 +151,9 @@ partial class MainWindow {
         timeline.Controls.Add(slider);
         Say(slider, "THE SLIDER: drag through the move. The mouse wheel or the arrow keys on it move one frame.");
 
+        BuildMovesTab(timeline);              // 2026-12-11 (RE8-132): HOLD, the keys, the finish flag, the six nudges: always there
         BuildFace(timeline);                  // 2026-12-09: the VR face and the controller buttons (RE8-113 V1, Face.cs)
-        ShowTab(TAB_MOVES);
+        ShowTab(TAB_ZONES);
         Refresh2();
     }
 

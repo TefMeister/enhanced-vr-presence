@@ -136,6 +136,7 @@ partial class MainWindow : Form {
             for (int a = 0; a < 4; a++) if (zoneTicks[a] != null && zoneTicks[a].Checked) { ZoneStep(a, sign); any = true; }
         if (fireTick != null && fireTick.Checked && tabNow == TAB_TIMINGS && state.FireState == "held") { FireStep(sign); any = true; }
         if (tabNow == TAB_HOLSTERS && pouchOpen) for (int i = 0; i < pouchTicks.Length; i++) if (pouchTicks[i] != null && pouchTicks[i].Checked) { PouchStep(i, sign); any = true; }
+        if (tabNow == TAB_TIMINGS) for (int i = 0; i < kickTicks.Length; i++) if (kickTicks[i] != null && kickTicks[i].Checked) { KickStepBy(i, sign * (i == 2 ? 1.0 : 0.1) * (Down(Keys.ShiftKey) ? 5 : 1)); any = true; }
         if (tabNow == TAB_BODY) for (int i = 0; i < bodyTicks.Length; i++) if (bodyTicks[i] != null && bodyTicks[i].Checked) { BodyStep(i, sign); any = true; }
         if (tabNow == TAB_COLLISION) for (int i = 0; i < wallTicks.Length; i++) if (wallTicks[i] != null && wallTicks[i].Checked) { WallStep(i, sign); any = true; }
         if (tabNow == TAB_WEAPON) for (int i = 0; i < aimTicks.Length; i++) if (aimTicks[i] != null && aimTicks[i].Checked) { AimStep(i, sign); any = true; }

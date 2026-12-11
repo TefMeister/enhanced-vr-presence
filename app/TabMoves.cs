@@ -5,18 +5,22 @@
 using System.Drawing;
 using System.Windows.Forms;
 
+// 2026-12-11 (RE8-132, Tefa: "all the flags and key points have to be placeble with other tabs open as well, not just Moves, so
+// moves stays as it is, and every other tab opens under it. really leaving no point to have the Moves tab at all"): these
+// controls now sit in the timeline band itself, under the slider (rows at MOVES_Y), always there; the Moves tab is gone.
 partial class MainWindow {
+    const int MOVES_Y = 94, MOVES_H = 62;
     void BuildMovesTab(SkinPanel page) {
-        puppetBox = new SkinCheckBox { Text = "HOLD", Location = new Point(10, 8), Size = new Size(90, 24), ForeColor = Term.Ink, BackColor = Color.Transparent, Font = Term.Bold(10f) };
+        puppetBox = new SkinCheckBox { Text = "HOLD", Location = new Point(10, MOVES_Y + 2), Size = new Size(90, 24), ForeColor = Term.Ink, BackColor = Color.Transparent, Font = Term.Bold(10f) };
         puppetBox.CheckedChanged += (s, e) => SetPuppet(puppetBox.Checked);
         page.Controls.Add(puppetBox);
         Say(puppetBox, "HOLD: the left hand is placed by the move instead of by the controller, so it stays exactly still while you look and tune.\nOff, or this window closed: the hand is the controller's again within 2 seconds.");
-        keyHereButton = Small("KEY HERE", 110, 6, 100, KeyHere, page, "KEY HERE: the frame the slider stands on becomes a key frame, at the place the magazine has there now (nothing jumps).\nThen the six buttons below move it, and the move runs straight from key to key.");
-        finishButton = Small("FINISH FROM HERE", 340, 6, 150, () => SetFinish(link.Step), page, "FINISH FROM HERE: in VR, once the player has pushed the magazine this far along its path, the game pushes it home by itself (also if the left grip is let go then); the hand stays on it, then glides back to the controller.\nBefore this mark, letting go drops it. A red flag over the slider shows where it is. Saved with the move and in setups.");
-        noFinishButton = Small("REMOVE FLAG", 494, 6, 120, () => SetFinish(-1), page, "REMOVE FLAG: the finish mark (the red flag) goes; in VR the magazine goes in by itself the moment it touches the well, as before.");
-        removeKeyButton = Small("REMOVE KEY", 214, 6, 110, RemoveKey, page, "REMOVE KEY: the key on this frame goes; the move runs straight past it again.\nThe first and the last frame always stay keys.");
+        keyHereButton = Small("KEY HERE", 110, MOVES_Y, 100, KeyHere, page, "KEY HERE: the frame the slider stands on becomes a key frame, at the place the magazine has there now (nothing jumps).\nThen the six buttons below move it, and the move runs straight from key to key.");
+        finishButton = Small("FINISH FROM HERE", 340, MOVES_Y, 150, () => SetFinish(link.Step), page, "FINISH FROM HERE: in VR, once the player has pushed the magazine this far along its path, the game pushes it home by itself (also if the left grip is let go then); the hand stays on it, then glides back to the controller.\nBefore this mark, letting go drops it. A red flag over the slider shows where it is. Saved with the move and in setups.");
+        noFinishButton = Small("REMOVE FLAG", 494, MOVES_Y, 120, () => SetFinish(-1), page, "REMOVE FLAG: the finish mark (the red flag) goes; in VR the magazine goes in by itself the moment it touches the well, as before.");
+        removeKeyButton = Small("REMOVE KEY", 214, MOVES_Y, 110, RemoveKey, page, "REMOVE KEY: the key on this frame goes; the move runs straight past it again.\nThe first and the last frame always stay keys.");
 
-        tuneLabel = Label("", 10, 40, 1000, 20, Term.Ink, page);
+        tuneLabel = Label("", 10, MOVES_Y + 36, 1400, 20, Term.Ink, page);
         tuneLabel.Font = Term.F(9.5f);
         Say(tuneLabel, "Which key frame the six buttons below move, and where it is now, in mm from where the magazine sits when seated.");
         string[] names = { "◀ left", "right ▶", "down", "up", "back", "front" };
@@ -24,7 +28,7 @@ partial class MainWindow {
                            "Move this frame 1 mm UP (Shift: 5 mm).", "Move this frame 1 mm BACK, toward you (Shift: 5 mm).", "Move this frame 1 mm to the FRONT, toward the muzzle (Shift: 5 mm)." };
         for (int i = 0; i < 6; i++) {
             int axis = i / 2; double sign = (i % 2 == 0 ? -1 : 1) * (axis == 0 ? RIGHT_IS : 1);
-            tuneButtons[i] = Small(names[i], 10 + i * 82, 66, 76, () => Nudge(axis, sign), page, helps[i] + "\nThey move the KEY the slider stands on (a mark above the slider, amber when it is this one). Not on a key: KEY HERE first.");
+            tuneButtons[i] = Small(names[i], 630 + i * 82, MOVES_Y, 76, () => Nudge(axis, sign), page, helps[i] + "\nThey move the KEY the slider stands on (a mark above the slider, amber when it is this one). Not on a key: KEY HERE first.");
         }
     }
 }

@@ -57,7 +57,8 @@ partial class MainWindow {
         fireInfo = Label("", 8, 100, 1280, 20, Term.Dim, firePanel);
         fireInfo.Font = Term.F(9.5f);
         Say(fireInfo, "Which body layers are held with the gun (the arms' own firing clips), as the mod found them.");
-        SetPageHeight(TAB_TIMINGS, firePanel.Bottom + 8);
+        BuildKickPanel(page, firePanel.Bottom + 6);       // 2026-12-11 (RE8-133): the recoil kick's keys (TabKick.cs)
+        SetPageHeight(TAB_TIMINGS, kickPanel.Bottom + 8);
     }
 
     bool FireReady { get { return link.Kind == GameKind.Village && state.Alive && state.Gun > 0 && state.FireState != ""; } }
@@ -90,6 +91,7 @@ partial class MainWindow {
 
     void RefreshFire() {
         if (firePanel == null) return;
+        RefreshKick();
         bool held = state.FireState == "held";
         fireButton.Enabled = FireReady;
         fireSlow.Enabled = FireReady;

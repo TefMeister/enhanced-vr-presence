@@ -50,6 +50,7 @@ partial class MainWindow {
         if (posePanel != null) pad.Section(posePanel, "poses");
         if (aimPanel != null) pad.Section(aimPanel, "weapon");
         if (wallPanel != null) pad.Section(wallPanel, "wall");
+        if (kickPanel != null) pad.Section(kickPanel, "kick");              // 2026-12-11 (RE8-133): "kick:<row>"
         if (bodyPanel != null) pad.Section(bodyPanel, "body");              // 2026-12-11 (V7): "body:<row>"
         if (pouchTuner != null) pad.Section(pouchTuner, "pouch");          // 2026-12-11 (V4): "pouch:<row>"              // 2026-12-11: "wall:<row>"             // 2026-12-11 (V3): "weapon:<row>"          // 2026-12-11 (V2): each slider's tick carries "pose:<n>"
         frameTick.Tag = "frame";
@@ -111,6 +112,7 @@ partial class MainWindow {
         for (int a = 0; a < 4; a++) if (zoneTicks[a] != null && zoneTicks[a].Checked && zoneTicks[a].Visible) ticked.Add("zone:" + a);
         if (fireTick != null && fireTick.Checked) ticked.Add("fire");
         if (tabNow == TAB_HOLSTERS && pouchOpen) for (int i = 0; i < pouchTicks.Length; i++) if (pouchTicks[i] != null && pouchTicks[i].Checked) ticked.Add("pouch:" + i);
+        if (tabNow == TAB_TIMINGS) for (int i = 0; i < kickTicks.Length; i++) if (kickTicks[i] != null && kickTicks[i].Checked) ticked.Add("kick:" + i);
         if (tabNow == TAB_BODY) for (int i = 0; i < bodyTicks.Length; i++) if (bodyTicks[i] != null && bodyTicks[i].Checked) ticked.Add("body:" + i);
         if (tabNow == TAB_COLLISION) for (int i = 0; i < wallTicks.Length; i++) if (wallTicks[i] != null && wallTicks[i].Checked) ticked.Add("wall:" + i);
         if (tabNow == TAB_WEAPON) for (int i = 0; i < aimTicks.Length; i++) if (aimTicks[i] != null && aimTicks[i].Checked) ticked.Add("weapon:" + i);
@@ -127,6 +129,7 @@ partial class MainWindow {
             else if (key == "fire") FireStep((int)step);
             else if (key.StartsWith("pose:")) PoseStep(int.Parse(key.Substring(5)), step);
             else if (key.StartsWith("pouch:")) PouchStepBy(int.Parse(key.Substring(6)), Math.Sign(step) * (Math.Abs(step) >= 5 ? 5 : 1));
+            else if (key.StartsWith("kick:")) { int r = int.Parse(key.Substring(5)); KickStepBy(r, Math.Sign(step) * (r == 2 ? 1.0 : 0.1) * (Math.Abs(step) >= 5 ? 5 : 1)); }
             else if (key.StartsWith("body:")) BodyStepBy(int.Parse(key.Substring(5)), Math.Sign(step) * (Math.Abs(step) >= 5 ? 5 : 1));
             else if (key.StartsWith("wall:")) WallStepBy(int.Parse(key.Substring(5)), Math.Sign(step) * (Math.Abs(step) >= 5 ? 2.5 : 0.5));
             else if (key.StartsWith("weapon:")) { int r = int.Parse(key.Substring(7)); AimStepBy(r, Math.Sign(step) * AIM_ROWS[r].Step * (Math.Abs(step) >= 5 ? 5 : 1)); }

@@ -1,0 +1,52 @@
+# Porting Enhanced VR Presence to another game: the log
+
+Tefa, 2026-12-11: *"please port the app over to the darkness, and log steps you take to do so, so that if possible, we can
+turn EVP into a universal OpenXR app one day, that knows what it needs to find in game to work."*
+
+This file is that log. It is written while the second game (The Darkness, our own port) is brought up to the first (Resident
+Evil Village, Visceral RE8), one tab at a time. Each step says what the app needed from the game, where that was found, and
+what had to be written on the game's side. The last section collects it into the list a universal app would work from.
+
+## How the app talks to a game (true for both games)
+
+The app never touches the game's memory. A small part inside the game (the mod's plugin, or code in our own port) and the app
+share one folder of small text files. The app writes what it wants; the game part reads it a few times a second and writes
+back what is true. A file older than two seconds means "the other side is gone", so a closed app never leaves a hand held.
+
+| File | Written by | What it carries |
+|---|---|---|
+| `evp.json` | the app | fly camera on / off, HOLD, the move and its frame, the open zone, FIRE and its frame, PLAY SLOW |
+| `evp_state.json` | the game | the weapon in hand (a number and a plain name), each zone with its size, where each hand is, the shot's state, the places of head, gun and hands |
+| `zones.json` | the app | per weapon: each grip zone's place and size; `aim` = the weapon turned, moved and sized in the hand |
+| `zones_open.json` | the app | which zone's sphere to show |
+| `tracks.json` | the app | a move's key frames (the magazine's path) and its finish flag |
+| `hand_poser/guns/<weapon> @ <spot>.json` | the app | finger angles for a hand at a spot |
+| `body.json` | the app | body parts' length, width, size in percent |
+| `kick.json` | the app | the recoil kick's keys on the shot's frames |
+| `reload.txt`, `wall.txt` | the app | the ammo pouch's place and size; the hand wall's sizes |
+
+## Step 0 (2026-12-11): where The Darkness stood, tab by tab
+
+Read from the port's source (`the-darkness-vr/dev-archive/port-project/src`), nothing run.
+
+| Tab | What Village's side does | The Darkness today | To do |
+|---|---|---|---|
+| Fly camera | moves the simulated head | done 2026-12-06 (`vr_evp_link.cpp`) | nothing |
+| Grip zones | zones ride the gun, spheres, the hand goes onto a zone | three zones (grip, part, well) listed and tuned; no spheres, no hand onto a zone | spheres; the held hand |
+| Moves (now always on top) | the left hand placed along a move's frames, key frames | its own reload (`vr_hand_reload.cpp`, `vr_gun_parts.cpp`), nothing on a slider | a held hand first (puppet), then the magazine's path |
+| Hand poses | finger angles from per-weapon files | `vr_hand_poser_link.cpp` speaks Hand Poser's OLD command / state files (unrun); finger bones 38-67 known | read the per-weapon pose files the tab writes |
+| Weapon | `aim` turns, moves and sizes the weapon | each gun has a built-in hand pose (b081, `vr_hand_pose.cpp`, `vr_one_gun.cpp`) | lay `aim` over it; size = the item's world matrix scaled |
+| Holsters | the pouch's place and size | four spots on the body (`vr_holster_logic.cpp`) | the spots' numbers from a file, a row per spot |
+| Timings | the shot's clip held, slowed; the kick's keys | the fire path is known (`vr_shot_aim.cpp`); no clip hold | find the gun's animation layer time (`sub_821D3DA0`'s time argument) |
+| Freeze | Hand Freeze's OpenXR layer | the same layer loads into any OpenXR game | check it loads into the port |
+| Body | bone lengths before the arm solve, widths, hand size | the hand's two-bone solve is ours (`vr_hand_ik.cpp`), bones are 4x4 tables | lengths in our own solve; scales in the bone table |
+| Collision | hand against hand and forearm | nothing | later |
+
+## What a game must offer (the list for a universal app, growing)
+
+1. **A folder both sides can write**, found from the running program (today: a `reframework/data/...` folder beside the exe).
+2. **A heartbeat state file** naming the weapon in hand by a stable number and a plain name.
+3. **The room-to-world link**: the head, the gun and both hands in one space, so the app's camera helpers and spheres agree.
+4. **A way to move the head without a headset** (the OpenXR Simulator's pose file) for the fly camera at the monitor.
+5. Per tab, one capability the game part says it has (to come: a `"tabs"` list in the state file, so the app shows a tab
+   only where the game can answer it, instead of asking "is this Village?").
