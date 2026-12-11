@@ -225,6 +225,12 @@ static class Program {
         check(ds.Alive && ds.Gun == 124 && ds.Fly && ds.Zones.Count == 2 && ds.Zones[1].Id == "part", "The Darkness: its state file is read, with its zones");
         link.Use(folder);                                             // back to Village for anything after
         check(Zones.FileKey("part") == "slide", "Village again: the slide's zone is \"slide\" in its file");
+        // 2026-12-11: a bridge value that describes itself (TabGame.cs GameVar: the Collision tab's rows)
+        var gv = new GameVar { Name = "collide.hand", Type = "fn", Writable = true, Value = "0.045", Help = "the hand ball: its radius [m 0.01..0.12] [kept]" };
+        check(gv.HasRange && gv.Lo == 0.01 && gv.Hi == 0.12 && gv.Kept && !gv.IsSwitch, "a bridge value's tags: a length with its ends, kept by the game");
+        check(gv.Title == "hand ball" && gv.Plain == "the hand ball: its radius", "a bridge value's name and its sentence without the tags");
+        var gs = new GameVar { Name = "collide.on", Type = "i32", Writable = true, Value = "1", Help = "the hands bump: 1 = on [switch]" };
+        check(gs.IsSwitch && !gs.HasRange && !gs.Kept && gs.Title == "hands bump", "a bridge value's tags: a switch the app keeps");
         Console.WriteLine(ok ? "SELFTEST OK" : "SELFTEST FAILED");
         return ok;
     }

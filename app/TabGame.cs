@@ -24,7 +24,34 @@ using System.Text;
 using System.Threading;
 using System.Windows.Forms;
 
-class GameVar { public string Name, Type, Value, Help; public bool Writable; public string Group { get { int d = Name.IndexOf('.'); return d > 0 ? Name.Substring(0, d) : "(other)"; } } }
+class GameVar {
+    public string Name, Type, Value, Help;
+    public bool Writable;
+    public string Group { get { int d = Name.IndexOf('.'); return d > 0 ? Name.Substring(0, d) : "(other)"; } }
+    // 2026-12-11 (docs/PORTING.md step 10): A VALUE THAT DESCRIBES ITSELF. Tags in square brackets in the game's own sentence:
+    //   [kept]            the game keeps it itself: the app does not keep it a second time
+    //   [switch]          0 or 1
+    //   [m <lo>..<hi>]    a length in metres with its ends
+    public bool Kept { get { return Help.IndexOf("[kept]", StringComparison.Ordinal) >= 0; } }
+    public bool IsSwitch { get { return Help.IndexOf("[switch]", StringComparison.Ordinal) >= 0; } }
+    public bool HasRange { get { double a, b; return Range(out a, out b); } }
+    public double Lo { get { double a, b; Range(out a, out b); return a; } }
+    public double Hi { get { double a, b; Range(out a, out b); return b; } }
+    bool Range(out double lo, out double hi) {
+        lo = hi = 0;
+        int at = Help.IndexOf("[m ", StringComparison.Ordinal), end = at < 0 ? -1 : Help.IndexOf(']', at), dots = at < 0 ? -1 : Help.IndexOf("..", at, StringComparison.Ordinal);
+        if (at < 0 || end < 0 || dots < 0 || dots > end) return false;
+        var ci = CultureInfo.InvariantCulture;
+        return double.TryParse(Help.Substring(at + 3, dots - at - 3), NumberStyles.Float, ci, out lo) && double.TryParse(Help.Substring(dots + 2, end - dots - 2), NumberStyles.Float, ci, out hi) && hi > lo;
+    }
+    // the sentence without its tags, and its start up to the first colon (a control's name)
+    public string Plain { get {
+        string t = Help;
+        for (int at = t.IndexOf('['); at >= 0; at = t.IndexOf('[', at)) { int end = t.IndexOf(']', at); if (end < 0) break; t = t.Remove(at, end - at + 1); }
+        return t.Trim();
+    } }
+    public string Title { get { string t = Plain; int c = t.IndexOf(':'); t = c > 0 ? t.Substring(0, c).Trim() : Name; return t.StartsWith("the ") ? t.Substring(4) : t; } }
+}
 
 // the pipe, off the window's thread: List() and Set() queue; the answers come back through Post
 class GameBridge {
@@ -163,7 +190,7 @@ partial class MainWindow {
         }
         v.Value = to;                                   // shown at once; the list that follows the set says what the game took
         bridge.Set(name, to);
-        if (v.Help.IndexOf(KEPT_BY_GAME, StringComparison.Ordinal) < 0) GameKeep(name, to);   // "[kept]": the game keeps it itself
+        if (!v.Kept) GameKeep(name, to);   // "[kept]": the game keeps it itself
         GameShowValues();
     }
 
@@ -227,7 +254,7 @@ partial class MainWindow {
     // game start, whichever tab is open
     void RefreshGame() {
         if (gameNote == null) return;
-        bool open = tabNow == TAB_GAME, wanted = open || tabNow == TAB_HOLSTERS;   // the Holsters tab's rows are bridge values too
+        bool open = tabNow == TAB_GAME, wanted = open || tabNow == TAB_HOLSTERS || tabNow == TAB_COLLISION;   // those tabs' rows are bridge values too
         if (ticks - gameAskedAt >= (wanted ? 60 : 300)) { gameAskedAt = ticks; if (wanted || gameAppliedPid != bridge.Pid || bridge.Pid == 0) bridge.List(); }
         if (bridge.Pid != 0 && bridge.Pid != gameAppliedPid && bridge.Vars.Count > 0) {
             gameAppliedPid = bridge.Pid;

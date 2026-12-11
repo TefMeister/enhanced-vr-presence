@@ -197,6 +197,34 @@ renamed button), the well with a magazine, a long gun's sliding front grip.
 **For the universal list:** item 12: *a held hand is a swap of the hand's SOURCE (place and grip) in front of the game
 part's own hand code, never a second copy of that code; a stale file gives the hand back.*
 
+## Step 10 (2026-12-11, no game run): the Collision tab on the bridge; a value that describes itself
+
+**What the app needed:** the collision tab's switches and sizes without knowing the game.
+**The convention (it widens step 6's):** a game part registers `collide.<what>` values, and each value's own sentence says
+what control it is, in tags at its end: `[switch]` (0 / 1, a tick box), `[m 0.01..0.12]` (a length in metres with its ends,
+a slider in cm), `[kept]` (the game keeps it itself). The control's name is the sentence up to its first colon.
+**What was written:** the app: `GameVar` reads the tags (`TabGame.cs`), `TabCollision.cs` rebuilt: it lists the tagged
+`collide.*` values, switches first, sliders in two columns. Village (b226, `gamevalues.cpp`): the hand wall as
+`collide.on / .show / .hand / .arm / .palm` (the b225 names `wall.*` are gone). The Darkness (port b086,
+`vr_body_touch.cpp`): `collide.on / .body / .hands / .gun` and `collide.hand / .head / .chest / .gun_size` in metres beside
+the old `touch.*` (world units, kept for the test scripts); "collision" in its tabs list.
+**Proven:** `[compile-verified 2026-12-11]` both game parts build; the app's self-test checks the tags (three new lines
+pass). NOT RUN in either game: Visceral RE8 b226 is built but NOT installed (b225 is in the game folder, and the app as
+built now shows "no collision shapes" on b225: install b226 before the tab is used), port b086 is a test copy only.
+**For the universal list:** item 13: *a value says what control it wants; then a tab needs no code per game, only a group
+name.* The Game tab could use the same tags for every value later.
+
+## Step 11 (2026-12-11, no game run): eased finger poses, a trigger spot, and the places for the spheres
+
+**What was written (port b086):** a file's finger joint blends from what it showed to its new angles over 0.12 s
+(`vr_hand_poser_link.cpp`, Village's time and curve); the right hand's spot is "trigger pulled" while the right trigger is
+past half (`vr_gun_poses.cpp`: `<gun> @ trigger pulled`, then `any gun @ trigger pulled`, then `<gun>`); the state file's
+zones carry their middle in the ROOM (`"w"`, the same space as `gun_w`, the Weapon tab's aim included) and a new
+`"spots"` list gives each body spot's room place and reach. Those places are what any sphere drawer needs, whichever of
+the two routes below is taken.
+**Proven:** `[compile-verified 2026-12-11]`; the spot's room sum has a rule test (a spot laid into the room and read back
+from the head is the same spot, three head turns: pass). NOT RUN.
+
 ## What is left, and the routes found for it
 
 - **The zone spheres (the second half of "Next steps" 5).** Nothing in The Darkness's port can draw a shape at a world
@@ -208,20 +236,21 @@ part's own hand code, never a second copy of that code; a stale file gives the h
   drawing capability the game part must own; an OpenXR layer could draw them for every game, the same way Freeze works.*
   That last idea (the spheres in the app's own OpenXR layer, fed by the state file's zone places) would serve both games
   and is the better design to try first.
-- **Moves** (the magazine's path on the slider): the hold above is the puppet hand; next is `tracks.json`'s key frames
-  driving the port's own reload parts (`vr_hand_reload.cpp`, `vr_gun_parts.cpp`: `well_in` 0..1 and the slide's travel are
-  already single numbers).
+- **Moves** (the magazine's path on the slider): the hold above is the puppet hand. What stands in the way is in the APP
+  first: the gun ("3046") and the move ("mag-insert") are fixed words in `Tracks.cs` / `Link.cs`, and `EnsureTracks` is
+  Village-only. So: the state file names the gun's moves (`"moves": [{"id", "steps"}]`), the app keys `tracks.json` by
+  `state.Gun` and shows the moves the game names; then the port drives its own reload parts from the keys
+  (`vr_hand_reload.cpp`, `vr_gun_parts.cpp`: `well_in` 0..1 and the slide's travel are already single numbers; the
+  magazine in the left hand is drawn by `vr_gun_model.cpp`'s left-hand role).
 - **Body**: lengths in the port's own two-bone solve (`vr_hand_ik.cpp`), widths in the bone table.
 - **Timings**: the gun's animation time (`sub_821D3DA0`'s time argument, r8) for FIRE held on a frame; the kick's keys.
-- **Collision**: the port has its own (`vr_body_touch.cpp`, `touch.*` values already in the Game tab); the Collision tab
-  could sit on those values by a naming convention, as Holsters does.
-- **Easing and a trigger spot for the finger poses; Village's mod could offer its zones.json and pose state the same way.**
+- **Village's mod could offer its zones and pose state through the bridge the same way** (today: files only).
 
 ## Next steps, in order
 
-1. The zone and holster spheres, tried first as rings drawn by an OpenXR layer of the app's own (every game), else by the
-   port's quad layers.
-2. Moves on The Darkness (the magazine's path from `tracks.json`).
-3. The Collision tab on bridge values (`touch.*` / `wall.*`), by convention, both games.
+1. RUN what step 10 and 11 built: install Visceral RE8 b226 and try the Collision tab on Village; The Darkness test copy
+   build-test-b086: the Collision tab, the eased finger pose, "trigger pulled", the zones' `w` against the drawn gun.
+2. The zone and holster spheres, tried first as rings drawn by an OpenXR layer of the app's own (every game), else by the
+   port's quad layers (Tefa decides which first: asked 2026-12-11).
+3. Moves: the app's gun and move words from the state file, then the port's reload parts on the keys.
 4. Body, then Timings.
-5. The finger poses' easing and the right hand's "trigger pulled" spot.
