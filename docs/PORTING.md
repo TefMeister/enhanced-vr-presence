@@ -211,6 +211,17 @@ the old `touch.*` (world units, kept for the test scripts); "collision" in its t
 **Proven:** `[compile-verified 2026-12-11]` both game parts build; the app's self-test checks the tags (three new lines
 pass). NOT RUN in either game: Visceral RE8 b226 is built but NOT installed (b225 is in the game folder, and the app as
 built now shows "no collision shapes" on b225: install b226 before the tab is used), port b086 is a test copy only.
+**Run (2026-12-11 evening, /lm, both games on the OpenXR Simulator with the robot's hands, the app driven by posted
+messages):** `[verified-live 2026-12-11, simulator, n=1 each]`
+- Village b226 (installed, saved as RE8-131/v0.1.0-b226): the tab says "Village: 5 collision settings from the game's own
+  bridge", lists the 2 switches (HAND WALL PUSHES, SHOW THE SHAPES) and 3 sizes (hand ball 6.0, forearm balls 6.5, palm
+  from the wrist 7.0 cm), the same numbers as wall.txt. SHOW THE SHAPES: wall.txt's last number 0 -> 1, the mod's log
+  "the shapes are drawn", and the grey sphere on the right hand in the game's picture. One "+" on the hand ball: wall.txt
+  6 -> 6.5 and the log's "the hand ball 6.5 cm"; put back. The Holsters tab still finds "ammo pouch" (1 body spot).
+- The Darkness b086 (test copy): "The Darkness: 8 collision settings", the 4 switches (HANDS BUMP INTO THINGS, INTO THE
+  HEAD AND CHEST, INTO EACH OTHER, INTO THE GUN) and 4 sizes (hand ball 4.6, head ball 11.9, chest 14.0, gun's shape
+  2.9 cm). One "+" on the hand ball: `collide.hand` 0.046 -> 0.051 m and the old world-unit value beside it,
+  `touch.hand_r`, 1.81 -> 2.01; back again (and set to its exact 1.8).
 **For the universal list:** item 13: *a value says what control it wants; then a tab needs no code per game, only a group
 name.* The Game tab could use the same tags for every value later.
 
@@ -224,6 +235,33 @@ zones carry their middle in the ROOM (`"w"`, the same space as `gun_w`, the Weap
 the two routes below is taken.
 **Proven:** `[compile-verified 2026-12-11]`; the spot's room sum has a rule test (a spot laid into the room and read back
 from the head is the same spot, three head turns: pass). NOT RUN.
+**Run (2026-12-11 evening, b086 test copy, simulator, the 1911 in hand):** `[verified-live 2026-12-11, simulator, n=1 each]`
+- Finger pose file: the Hand poses tab's RIGHT HAND + FROM THE GAME wrote `the pistol (1911).json`; the port took it
+  (`poses.text` "the right hand: the pistol (1911)", the state's `rpose`). Two angles changed in the file (index joint 2
+  65 -> 5, middle joint 2 93 -> 20) reached the state's `rj` within half a second. The 0.12 s blend itself was NOT seen:
+  the state file is written slower than the blend lasts, so it shows only the end. Seeing it needs a faster read (a
+  bridge value with the shown angle, or a log line per eased frame).
+- Trigger pulled: the robot's right trigger held -> the state's `rspot` "trigger pulled", the file
+  `the pistol (1911) @ trigger pulled.json` taken (its own index angle in `rj`); released -> back to the gun's own file.
+  The two test files are in `hand_poser/guns/removed/`.
+- The places: the four body spots sit exactly at the head plus the holster numbers (right hip 0.2 right, 0.35 down,
+  0.1 forward -> room 0.2, 1.35, -0.1); the zones `part` and `well` lie 7.4 and 11.6 cm from the gun's grip in the room,
+  the well's 11.6 cm the same as its zone file's offset (0, -0.114, -0.020 m). Checked by numbers, not against the
+  drawn gun in a picture.
+- Saved as the home copy `build-home-xr-b086` (DRK-039/v0.1.0-b072). Not worn.
+- Found on the way: the start script's pistol was out of the hand a minute later (`gun.model_a` 0); a second
+  `dk_evp_gun.py 1 40` put it back and it stayed. Cause not known (a fault row). Started from Git Bash, the script's
+  `timeout` lines ran Git's own `timeout` and failed; they now call Windows' `timeout.exe` by its full path.
+
+## The robot's gun hold, one for every game (2026-12-11, Tefa)
+
+Tefa: *"please have the darkness robot also hold guns like re8 does, closer to player"* and *"make this sort of gun
+holding universal across all games please"*. `puppet.py hold <game>` (Visceral RE8 `tools/sim`, the robot hands both
+games use) sets it: the gun low and close in front (room 0.08 right, 1.42 high, 0.27 in front), the left hand down by the
+side. Only the wrist is per game, because each game lays its gun into the controller its own way: Village 21 / 69
+degrees, The Darkness 0 / 55 (the 1911 points straight ahead, seen in the game's picture). Both start scripts use it.
+**For the universal list:** item 14: *the robot's hold is one place for every game; a new game needs one wrist row, found
+by one picture with the barrel pointing ahead.*
 
 ## What is left, and the routes found for it
 
@@ -248,9 +286,18 @@ from the head is the same spot, three head turns: pass). NOT RUN.
 
 ## Next steps, in order
 
-1. RUN what step 10 and 11 built: install Visceral RE8 b226 and try the Collision tab on Village; The Darkness test copy
-   build-test-b086: the Collision tab, the eased finger pose, "trigger pulled", the zones' `w` against the drawn gun.
-2. The zone and holster spheres, tried first as rings drawn by an OpenXR layer of the app's own (every game), else by the
-   port's quad layers (Tefa decides which first: asked 2026-12-11).
-3. Moves: the app's gun and move words from the state file, then the port's reload parts on the keys.
+1. (Done 2026-12-11 evening: steps 10 and 11 run, see their "Run" lines.) Left of it: the blend seen while it happens.
+2. The zone and holster spheres (Tefa decides which route first: asked 2026-12-11, again that evening). A read of both
+   (`the-darkness-vr` engine-research/inbox/2026-12-11-reader-sphere-routes.md): Hand Freeze's layer cannot draw (no
+   swapchain, no frame end) and its shared block must not grow; **Window View's layer already draws quads in the room every
+   headset frame** (its laser dot), so route A is best built there: a ring is the laser dot with a hole, fed by a new
+   shared block the app writes from the state's zone and spot places; about 350-400 lines, no SDK rebuild; first a cheap
+   check that Window View loads in the port at all. Route B (the port's SDK patch 19 grown to many quads): the ring and
+   the drawn gun come from the same sample so they never drift, but an SDK patch and rebuild, and The Darkness only.
+   Both: a disc facing the eyes, at the right depth but always on top (no hiding behind the gun or walls).
+3. Moves: the app's gun and move words from the state file, then the port's reload parts on the keys. The plan, file by
+   file with line numbers, is read and written (`the-darkness-vr` engine-research/inbox/2026-12-11-reader-moves-plan.md):
+   Village's mod needs no change (it already reads any gun and move from tracks.json); the app's fixed words are
+   Tracks.cs GUN / MOVE, Link.cs STEPS and EnsureTracks, and a few MainWindow / Shell lines; a state without "moves"
+   keeps Village exactly as today. In the port only the three pistols have a live magazine well.
 4. Body, then Timings.
