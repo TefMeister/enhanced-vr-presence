@@ -24,7 +24,7 @@ partial class MainWindow : Form {
 
     SkinLabel status, frameLabel;
     SkinCheckBox puppetBox;
-    SkinButton flyBox, handBox, rightHandBox;  // 2026-12-13: lit buttons (were tick boxes)
+    SkinButton flyBox, handBox, rightHandBox, moveAroundBox, ammoButton;  // 2026-12-13: lit buttons (were tick boxes)
     int handMode;                            // the mouse moves the robot's hand: 0 none, 1 left (RE8-137), 2 right (RE8-142)
     SkinButton moveButton, firstButton, lastButton, backButton, onButton, letGoButton;
     SkinButton lookGun, lookHand, orbitLeft, orbitRight, homeButton, arrangeButton;
@@ -312,12 +312,15 @@ partial class MainWindow : Form {
     // ---- RE8-137: the robot's left hand on the mouse (2026-12-13) ----
     const double HAND_M_PER_PIXEL = 0.001, HAND_M_PER_NOTCH = 0.01, HAND_DEG_PER_PIXEL = 0.3;
     double HandScale() { return Down(Keys.ShiftKey) ? 5.0 : Down(Keys.ControlKey) ? 0.2 : 1.0; }
+    // 2026-12-13 (Tefa: "when i press LEFT HAND or RIGHT HAND ... the camera goes back to the player view and i need the camera
+    // to stay put"): the hand modes leave the camera wherever it is; only MOVE AROUND brings it home
     void SetHandMode(int mode) {
         if (mode == handMode) return;
         handMode = mode;
-        if (mode > 0 && cam.Flying) SetFly(false);
         Refresh2();
     }
+    void FlyAround() { handMode = 0; if (!(cam.Flying && !leaving)) SetFly(true); else Refresh2(); }
+    void MoveAround() { handMode = 0; if (cam.Flying && !leaving) SetFly(false); else Refresh2(); }
     string HandKey { get { return handMode == 2 ? "right" : "left"; } }
     // pixels: right, up, ahead (screen down = toward you for the left button, as FLY's ahead / back)
     void HandMove(int right, int up, int toward) {
@@ -383,6 +386,7 @@ partial class MainWindow : Form {
     void Tick() {
         ticks++;
         RobotPadTick();
+        AmmoTick();
         if (cam.Flying) {
             if (!leaving && GetForegroundWindow() == Handle && !slider.Focused) {
                 int f = (Down(Keys.W) ? 1 : 0) - (Down(Keys.S) ? 1 : 0), r = (Down(Keys.D) ? 1 : 0) - (Down(Keys.A) ? 1 : 0), u = (Down(Keys.X) ? 1 : 0) - (Down(Keys.Z) ? 1 : 0);   // 2026-12-06 (Tefa): Z lower, X higher; Q / E step the ticked sliders
@@ -469,7 +473,9 @@ partial class MainWindow : Form {
         string f = "frame " + link.Step + " / " + Link.STEPS + (OnKey ? "  · KEY" : "");
         if (frameLabel.Text != f) frameLabel.Text = f;
         bool flying = cam.Flying && !leaving;
-        Lit(flyBox, flying);
+        Lit(flyBox, flying && handMode == 0);
+        Lit(moveAroundBox, !cam.Flying && handMode == 0);
+        Lit(ammoButton, ammoStep >= 0);
         flyBox.Enabled = state.Alive && !leaving;
         lookGun.Enabled = flying && state.GunW != null;
         lookHand.Enabled = flying && state.LHandW != null;

@@ -280,6 +280,19 @@ static class RobotStick {
             File.Copy(tmp, Cmd, true); File.Delete(tmp);
         } catch (Exception) { }
     }
+    // RE8-143 (2026-12-13, AMMO): the robot's hand where it is now, and put somewhere (right, height, forward-minus, yaw, pitch)
+    public static double[] HandNow(string hand) {
+        double[] v = hand == "right" ? new double[] { 0.20, 1.40, -0.40, 0, 0 } : new double[] { -0.20, 1.20, -0.30, 0, 0 };
+        try {
+            var d = Json.Obj(Json.Parse(File.ReadAllText(Cmd)));
+            var l = d != null && d.ContainsKey(hand) ? Json.Arr(d[hand]) : null;
+            if (l != null) for (int i = 0; i < 5 && i < l.Count; i++) v[i] = Json.Num(l[i], v[i]);
+        } catch (Exception) { }
+        return v;
+    }
+    public static void SetHand(string hand, double[] v) {
+        Put(hand, new List<object> { Math.Round(v[0], 4), Math.Round(v[1], 4), Math.Round(v[2], 4), Math.Round(v[3], 2), Math.Round(v[4], 2) });
+    }
     public static void Left(double x, double y) {
         try {
             var d = Json.Obj(Json.Parse(File.ReadAllText(Cmd))) ?? new Dictionary<string, object>();
