@@ -281,6 +281,19 @@ static class RobotStick {
         } catch (Exception) { }
     }
     // RE8-143 (2026-12-13, AMMO): the robot's hand where it is now, and put somewhere (right, height, forward-minus, yaw, pitch)
+    // RE8-145 (2026-12-14): the robot's hands started again after GAME MENUS: puppet.py run, minimised, on the same command file
+    public static void Start() {
+        try {
+            string sim = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "github-backups", "visceral-re8-vr", "dev-archive", "rebuild2", "tools", "sim");
+            Put("stop", 0);
+            var psi = new System.Diagnostics.ProcessStartInfo("python", "\"" + Path.Combine(sim, "puppet.py") + "\" run") { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = sim };
+            psi.EnvironmentVariables["PUPPET_CMD"] = Cmd;
+            // The Darkness: its start points the robot at the test copy's evp.json as well (dk_evp_start.bat)
+            if (Link.Current == GameKind.Darkness && Link.CurrentFolder != null)
+                psi.EnvironmentVariables["PUPPET_EVP"] = Path.Combine(Link.CurrentFolder, "reframework", "data", "grip_zones", "evp.json");
+            System.Diagnostics.Process.Start(psi);
+        } catch (Exception) { }
+    }
     public static double[] HandNow(string hand) {
         double[] v = hand == "right" ? new double[] { 0.20, 1.40, -0.40, 0, 0 } : new double[] { -0.20, 1.20, -0.30, 0, 0 };
         try {

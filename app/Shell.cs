@@ -72,7 +72,7 @@ partial class MainWindow {
         Term.Use(to); Term.Kit();
         Theme.Recolour(this, from, to);
         if (helpTip != null) { helpTip.Close(); helpTip = null; }
-        themeButton.Text = "THEME: " + to.Name;
+        themeButton.Text = "THEME";   // 2026-12-14: the name in its help only (room on the top row for GAME MENUS)
         to.Keep();
         zoneShown = null; tuneShown = null;
         Refresh2();
@@ -101,13 +101,16 @@ partial class MainWindow {
         // 2026-12-13 (Tefa: "a 4th button that says MOVE AROUND, and that is the only one that puts the camera back on Ethan's
         // shoulders"; "a button on the top row that puts ammo in ethan's hand" [RE8-143])
         moveAroundBox = Small("MOVE AROUND", 292, FLY_Y, 104, MoveAround, root, "MOVE AROUND: the camera goes back into Ethan's head and the mouse is the game's again: click into the game, then W A S D walk and the mouse turns him. Esc (or Alt+Tab) gives the mouse back.");
-        ammoButton = Small("AMMO", 400, FLY_Y, 64, AmmoTrip, root, "AMMO: the robot's left hand goes to the ammo pouch, takes a magazine or shells (LG HELD goes on), and comes back in front of you. LG HELD off (Hand poses tab) lets go of it.");
-        lookGun = Small("Look: gun", 474, FLY_Y, 80, () => LookAt(true), root, "The camera jumps to 20 cm from the gun and looks at it. The round buttons then circle it.");
-        lookHand = Small("Look: hand", 558, FLY_Y, 88, () => LookAt(false), root, "The camera jumps to 20 cm from the left hand and looks at it. The round buttons then circle it.");
-        orbitLeft = Small("◀", 650, FLY_Y, 32, () => cam.Orbit(-30), root, "Circle the thing last looked at, a twelfth of the way round, to the left. The distance stays.");
-        orbitRight = Small("▶", 686, FLY_Y, 32, () => cam.Orbit(30), root, "Circle the thing last looked at, a twelfth of the way round, to the right. The distance stays.");
-        homeButton = Small("To head", 722, FLY_Y, 70, () => cam.GoHome(), root, "Fly the camera back to where Ethan's head is. FLY AROUND stays on.");
-        helpButton = Small("HELP && INFO", CW - 10 - 160 - 6 - 116, FLY_Y, 116, ToggleHelp, root, "HELP & INFO: while on, whatever is under the pointer says what it does, here, left of the pointer. Click again for off.\n\nTHE KEYS (with this window or the game in front):\nF = FLY on / off.\n1 2 3 ... 0 = open that zone of the gun in hand (each gun has its own).\n   To set one: open a zone (Grip zones tab), press Ctrl + the number. Its row then shows [number].\nQ = minus, E = plus on every slider whose box is ticked (held: over and over, no pause).\n   To use: tick the box left of a slider (the frame slider, a zone's sliders); tick several to move them together.\nFLY on: W A S D, Z lower, X higher; mouse: right button turn, left button ahead / back and left / right, middle button slide left / right and up / down, wheel nearer / further.\nFLY off: click into the game to play: W A S D walk, the mouse turns; Esc (or Alt+Tab) gives the mouse back.\n\nSAVES: SAVE SETUP keeps the gun in hand only; each gun also saves itself a moment after every change.");
+        // 2026-12-14 (Tefa: "a 5th tab along the top called GAME MENUS, that's when the robot lets go of every hold and i can just
+        // freely navigate menus") [RE8-145]: the robot's hands stop (the game listens to the keyboard again), every button let go
+        gameMenusBox = Small("GAME MENUS", 400, FLY_Y, 100, GameMenus, root, "GAME MENUS: the robot lets go of everything and its hands stop, the camera goes back to Ethan and the keys and mouse are the game's own: drive the game's menus freely. Any of the other four buttons (or AMMO, HAND ON, a HELD / PRESS button) brings the robot's hands back.");
+        ammoButton = Small("AMMO", 504, FLY_Y, 60, AmmoTrip, root, "AMMO: the robot's left hand goes to the ammo pouch, takes a magazine or shells (LG HELD goes on), and comes back in front of you. LG HELD off (Hand poses tab) lets go of it.");
+        lookGun = Small("Look: gun", 574, FLY_Y, 76, () => LookAt(true), root, "The camera jumps to 20 cm from the gun and looks at it. The round buttons then circle it.");
+        lookHand = Small("Look: hand", 654, FLY_Y, 84, () => LookAt(false), root, "The camera jumps to 20 cm from the left hand and looks at it. The round buttons then circle it.");
+        orbitLeft = Small("◀", 742, FLY_Y, 30, () => cam.Orbit(-30), root, "Circle the thing last looked at, a twelfth of the way round, to the left. The distance stays.");
+        orbitRight = Small("▶", 776, FLY_Y, 30, () => cam.Orbit(30), root, "Circle the thing last looked at, a twelfth of the way round, to the right. The distance stays.");
+        homeButton = Small("To head", 810, FLY_Y, 66, () => cam.GoHome(), root, "Fly the camera back to where Ethan's head is. FLY AROUND stays on.");
+        helpButton = Small("HELP && INFO", CW - 10 - 150 - 6 - 116, FLY_Y, 116, ToggleHelp, root, "HELP & INFO: while on, whatever is under the pointer says what it does, here, left of the pointer. Click again for off.\n\nTHE KEYS (with this window or the game in front):\nF = FLY on / off.\n1 2 3 ... 0 = open that zone of the gun in hand (each gun has its own).\n   To set one: open a zone (Grip zones tab), press Ctrl + the number. Its row then shows [number].\nQ = minus, E = plus on every slider whose box is ticked (held: over and over, no pause).\n   To use: tick the box left of a slider (the frame slider, a zone's sliders); tick several to move them together.\nFLY on: W A S D, Z lower, X higher; mouse: right button turn, left button ahead / back and left / right, middle button slide left / right and up / down, wheel nearer / further.\nFLY off: click into the game to play: W A S D walk, the mouse turns; Esc (or Alt+Tab) gives the mouse back.\n\nSAVES: SAVE SETUP keeps the gun in hand only; each gun also saves itself a moment after every change.");
         helpButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         // 2026-12-06, Tefa: "a save button next to HELP & INFO, so i can actually save this setup as a file that the app recognizes"
         var saveButton = Small("SAVE SETUP", helpButton.Left - 6 - 110, FLY_Y, 110, SaveSetup, root, "SAVE SETUP: the GUN IN HAND's tuning only (its moves and key frames, its grip zones, the hand's holds on it) into one file in that gun's own folder, a name of your choice.\nEvery gun also keeps an automatic save of its own, written a moment after each change here. Other guns are never in a gun's save.");
@@ -115,9 +118,9 @@ partial class MainWindow {
         var loadButton = Small("LOAD SETUP", saveButton.Left - 6 - 110, FLY_Y, 110, () => LoadSetup(null), root, "LOAD SETUP: put one gun's save back; ONLY that gun changes, every other gun's tuning stays as it is. The game takes it within a second.\nWhat that gun had is kept first in its folder's before-load. Also: a double click on a save, or dropping it on this window.");
         loadButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         // 2026-12-06 (Tefa: "different colour themes for the app ... and a button for it next to load setup")
-        themeButton = Small("THEME: " + Term.Now.Name, loadButton.Left - 6 - 150, FLY_Y, 150, NextTheme, root, "THEME: the window's colours. Each click: the next theme (Terminal green, Fallout amber, Nord, Dracula, Gruvbox, Catppuccin, Village), kept for next time.\nAll are well-known dark palettes made to be easy on the eyes; pick by feel.");
+        themeButton = Small("THEME", loadButton.Left - 6 - 70, FLY_Y, 70, NextTheme, root, "THEME: the window's colours (now: " + Term.Now.Name + "). Each click: the next theme (Terminal green, Fallout amber, Nord, Dracula, Gruvbox, Catppuccin, Village), kept for next time.\nAll are well-known dark palettes made to be easy on the eyes; pick by feel.");
         themeButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-        arrangeButton = Small("Game left, app right", CW - 10 - 160, FLY_Y, 160, Arrange, root, "The game's window to the left edge, this window right of it and as wide as the room there, the simulator's preview under it. Nothing is brought to the front.");
+        arrangeButton = Small("Game left, app right", CW - 10 - 150, FLY_Y, 150, Arrange, root, "The game's window to the left edge, this window right of it and as wide as the room there, the simulator's preview under it. Nothing is brought to the front.");
         arrangeButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
 
         // ---- 3. the tab's name and the gun, then the tab row ----

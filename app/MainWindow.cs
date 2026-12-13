@@ -24,7 +24,7 @@ partial class MainWindow : Form {
 
     SkinLabel status, frameLabel;
     SkinCheckBox puppetBox;
-    SkinButton flyBox, handBox, rightHandBox, moveAroundBox, ammoButton;  // 2026-12-13: lit buttons (were tick boxes)
+    SkinButton flyBox, handBox, rightHandBox, moveAroundBox, gameMenusBox, ammoButton;  // 2026-12-13: lit buttons (were tick boxes)
     int handMode;                            // the mouse moves the robot's hand: 0 none, 1 left (RE8-137), 2 right (RE8-142)
     SkinButton moveButton, firstButton, lastButton, backButton, onButton, letGoButton;
     SkinButton lookGun, lookHand, orbitLeft, orbitRight, homeButton, arrangeButton;
@@ -315,12 +315,37 @@ partial class MainWindow : Form {
     // 2026-12-13 (Tefa: "when i press LEFT HAND or RIGHT HAND ... the camera goes back to the player view and i need the camera
     // to stay put"): the hand modes leave the camera wherever it is; only MOVE AROUND brings it home
     void SetHandMode(int mode) {
+        RobotBack();
         if (mode == handMode) return;
         handMode = mode;
         Refresh2();
     }
-    void FlyAround() { handMode = 0; if (!(cam.Flying && !leaving)) SetFly(true); else Refresh2(); }
-    void MoveAround() { handMode = 0; if (cam.Flying && !leaving) SetFly(false); else Refresh2(); }
+    void FlyAround() { RobotBack(); handMode = 0; if (!(cam.Flying && !leaving)) SetFly(true); else Refresh2(); }
+    void MoveAround() { RobotBack(); handMode = 0; if (cam.Flying && !leaving) SetFly(false); else Refresh2(); }
+
+    // ---- RE8-145 GAME MENUS (2026-12-14): the robot's hands stopped, the keys and mouse the game's own ----
+    bool gameMenus;
+    void GameMenus() {
+        if (gameMenus) return;
+        handMode = 0; ammoStep = -1;
+        if (link.Zone != "" || link.Puppet) { if (link.Move != "") LetGo(); link.Zone = ""; link.Puppet = false; link.Lg = false; link.Say(); }
+        for (int i = 0; i < padHeld.Length; i++) padHeld[i] = false;
+        padReleaseAt.Clear();
+        if (RobotStick.There) {
+            foreach (var k in new[] { "lg", "rg", "lt", "rt", "a", "b", "x", "y" }) RobotStick.Button(k, 0);
+            RobotStick.Left(0, 0);
+            RobotStick.Button("stop", 1);       // puppet.py ends and hands the controllers back to the simulator (poses "pass")
+        }
+        gameMenus = true;
+        if (cam.Flying && !leaving) SetFly(false); else Refresh2();
+    }
+    // any robot work brings the hands back: puppet.py run again, as the EVP test start runs it
+    void RobotBack() {
+        if (!gameMenus) return;
+        gameMenus = false;
+        RobotStick.Start();
+        Refresh2();
+    }
     string HandKey { get { return handMode == 2 ? "right" : "left"; } }
     // pixels: right, up, ahead (screen down = toward you for the left button, as FLY's ahead / back)
     void HandMove(int right, int up, int toward) {
@@ -474,7 +499,9 @@ partial class MainWindow : Form {
         if (frameLabel.Text != f) frameLabel.Text = f;
         bool flying = cam.Flying && !leaving;
         Lit(flyBox, flying && handMode == 0);
-        Lit(moveAroundBox, !cam.Flying && handMode == 0);
+        Lit(moveAroundBox, !cam.Flying && handMode == 0 && !gameMenus);
+        Lit(gameMenusBox, gameMenus);
+        gameMenusBox.Enabled = RobotStick.There;
         Lit(ammoButton, ammoStep >= 0);
         flyBox.Enabled = state.Alive && !leaving;
         lookGun.Enabled = flying && state.GunW != null;
@@ -486,7 +513,7 @@ partial class MainWindow : Form {
         input.Flying = flying || handMode > 0;
         bool playable = !cam.Flying && !leaving;
         if (!playable && input.Playing) PlayStick(0, 0);
-        input.Playing = playable;
+        input.Playing = playable && !gameMenus;   // GAME MENUS: the keys and mouse are the game's, not the robot's stick
         bool onKey = moving && OnKey, end = link.Step == 0 || link.Step == Link.STEPS;
         foreach (var b in tuneButtons) if (b != null) b.Enabled = onKey;
         keyHereButton.Enabled = moving && keysNow != null && !OnKey && !end;

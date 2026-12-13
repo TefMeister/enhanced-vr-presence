@@ -18,6 +18,7 @@ partial class MainWindow {
 
     void AmmoTrip() {
         if (ammoStep >= 0) return;
+        RobotBack();
         if (!RobotStick.There || link.DataDir == null) { Notice("AMMO: the robot's hands are not running (start with the Village EVP test icon)"); return; }
         string file = Path.Combine(link.DataDir, "reload.txt");
         double[] p = null;

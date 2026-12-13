@@ -191,6 +191,7 @@ partial class MainWindow {
 
     void ZoneHandOn() {
         if (zonePicked == "" || vrFace) return;
+        RobotBack();
         if (link.Move != "") { link.Command("letgo"); link.Move = ""; letGoAt = -1; }   // the magazine back in first
         link.Puppet = true; link.Lg = true; link.Zone = zonePicked;
         link.Say();

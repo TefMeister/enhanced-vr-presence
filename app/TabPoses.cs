@@ -315,12 +315,14 @@ partial class MainWindow {
     bool PadHeldNow(string key) { int i = Array.IndexOf(PAD_HELD, key); return i >= 0 && padHeld[i]; }
     void PadHold(int i) {
         if (!RobotStick.There) { Notice("the robot's hands are not running (start with the Village EVP test icon)"); return; }
+        RobotBack();
         padHeld[i] = !padHeld[i];
         RobotStick.Button(PAD_HELD[i], padHeld[i] ? 1 : 0);
         RobotPadRefresh();
     }
     void PadPress(string key) {
         if (!RobotStick.There) { Notice("the robot's hands are not running (start with the Village EVP test icon)"); return; }
+        RobotBack();
         RobotStick.Button(key, 1);
         padReleaseAt[key] = ticks + PAD_PRESS_TICKS;
     }
