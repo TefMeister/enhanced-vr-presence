@@ -250,6 +250,12 @@ static class RobotStick {
     public static bool There { get { return File.Exists(Cmd); } }
     // 2026-12-09 (RE8-110, FIRE): the robot's right trigger, 0..1 (the app pulls it for one shot and lets it go)
     public static void Trigger(double v) { Put("rt", Math.Round(v, 3)); }
+    // 2026-12-13 (Tefa: "buttons for LG HELD, LT HELD ... B pressed, LT PRESSED, RT PRESSED, RT HELD, RG HELD"): any of the
+    // robot's buttons / triggers, 0..1 (puppet.py's keys: lg rg lt rt a b x y)
+    public static void Button(string key, double v) { Put(key, Math.Round(v, 3)); }
+    public static double Read(string key) {
+        try { var d = Json.Obj(Json.Parse(File.ReadAllText(Cmd))); return d != null && d.ContainsKey(key) ? Json.Num(d[key], 0) : 0; } catch (Exception) { return 0; }
+    }
     static void Put(string key, object value) {
         try {
             var d = Json.Obj(Json.Parse(File.ReadAllText(Cmd))) ?? new Dictionary<string, object>();
@@ -259,16 +265,16 @@ static class RobotStick {
             File.Copy(tmp, Cmd, true); File.Delete(tmp);
         } catch (Exception) { }
     }
-    // RE8-137 (2026-12-13): the robot's LEFT HAND moved by (metres right, up, back; degrees yaw, pitch), against the head as
+    // RE8-137 / RE8-142 (2026-12-13): the robot's hand ("left" or "right") moved by (metres right, up, back; degrees yaw, pitch), against the head as
     // puppet.py takes it ("left": right, height, forward with minus = in front, yaw, pitch); the rest of the file kept
-    public static void LeftHandBy(double right, double up, double back, double yaw, double pitch) {
+    public static void HandBy(string hand, double right, double up, double back, double yaw, double pitch) {
         try {
             var d = Json.Obj(Json.Parse(File.ReadAllText(Cmd))) ?? new Dictionary<string, object>();
-            var l = d.ContainsKey("left") ? Json.Arr(d["left"]) : null;
-            double[] v = { -0.20, 1.20, -0.30, 0, 0 };
+            var l = d.ContainsKey(hand) ? Json.Arr(d[hand]) : null;
+            double[] v = hand == "right" ? new double[] { 0.20, 1.40, -0.40, 0, 0 } : new double[] { -0.20, 1.20, -0.30, 0, 0 };
             if (l != null) for (int i = 0; i < 5 && i < l.Count; i++) v[i] = Json.Num(l[i], v[i]);
             v[0] += right; v[1] += up; v[2] += back; v[3] += yaw; v[4] = Math.Max(-89, Math.Min(89, v[4] + pitch));
-            d["left"] = new List<object> { Math.Round(v[0], 4), Math.Round(v[1], 4), Math.Round(v[2], 4), Math.Round(v[3], 2), Math.Round(v[4], 2) };
+            d[hand] = new List<object> { Math.Round(v[0], 4), Math.Round(v[1], 4), Math.Round(v[2], 4), Math.Round(v[3], 2), Math.Round(v[4], 2) };
             string tmp = Cmd + ".evp-new";
             File.WriteAllText(tmp, Json.Write(d));
             File.Copy(tmp, Cmd, true); File.Delete(tmp);

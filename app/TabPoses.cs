@@ -62,6 +62,7 @@ partial class MainWindow {
         poseRight = Small("RIGHT HAND", 134, 34, 120, () => PoseHand(1), page, "Pose the RIGHT hand: on the grip, or with the trigger pulled.");
         poseUndo = IconOn(page, "↶", 270, 34, () => PoseUndoStep(true), "UNDO: the last slider touched, one step back (a drag, a run of Q / E is one step). It never reaches back past that slider.");
         poseRedo = IconOn(page, "↷", 310, 34, () => PoseUndoStep(false), "REDO: the step UNDO took back, put back.");
+        BuildPadButtons(page, 370, 34);
 
         posePanel = new SkinPanel { Location = new Point(10, POSE_HEAD_H), Size = new Size(1440, POSE_TITLES_H + 5 * POSE_ROW_H + 30), Tint = Term.BoxTint };
         page.Controls.Add(posePanel);
@@ -283,4 +284,50 @@ partial class MainWindow {
         foreach (var s in poseSliders) if (s != null && s.Enabled != on) s.Enabled = on;
         poseUndo.Enabled = poseUndoList.Count > 0; poseRedo.Enabled = poseRedoList.Count > 0;
     }
+
+    // ---- the robot's controller buttons (2026-12-13, Tefa: "buttons for LG HELD, LT HELD in hand poses, so i can move the hand
+    // with mouse and when in activation zone, press LG to simulate holding left grip on the controller. same with B pressed, LT
+    // PRESSED, RT PRESSED, RT HELD, RG HELD") [RE8-141]. HELD = stays pressed until clicked again (lit); PRESS = one short press.
+    // They write puppet.py's command file, so they work while the robot's hands run (the EVP test start).
+    static readonly string[] PAD_HELD = { "lg", "lt", "rg", "rt" };
+    static readonly string[] PAD_PRESS = { "b", "lt", "rt" };
+    const int PAD_PRESS_TICKS = 15;          // a press lasts a quarter of a second
+    readonly SkinButton[] padHeldButtons = new SkinButton[4];
+    readonly bool[] padHeld = new bool[4];
+    readonly Dictionary<string, int> padReleaseAt = new Dictionary<string, int>();
+    void BuildPadButtons(Control page, int x, int y) {
+        for (int i = 0; i < PAD_HELD.Length; i++) {
+            int n = i;
+            padHeldButtons[i] = Small(PAD_HELD[i].ToUpperInvariant() + " HELD", x, y, 92, () => PadHold(n), page,
+                PAD_HELD[i].ToUpperInvariant() + " HELD: the robot holds its " + PadName(PAD_HELD[i]) + " down until you click again (lit while held).");
+            x += 96;
+        }
+        x += 12;
+        foreach (var key in PAD_PRESS) {
+            string k = key;
+            Small(k.ToUpperInvariant() + " PRESS", x, y, 92, () => PadPress(k), page, k.ToUpperInvariant() + " PRESS: the robot presses its " + PadName(k) + " once (a quarter of a second).");
+            x += 96;
+        }
+    }
+    static string PadName(string k) {
+        switch (k) { case "lg": return "left grip"; case "rg": return "right grip"; case "lt": return "left trigger"; case "rt": return "right trigger"; case "b": return "B button"; default: return k; }
+    }
+    bool PadHeldNow(string key) { int i = Array.IndexOf(PAD_HELD, key); return i >= 0 && padHeld[i]; }
+    void PadHold(int i) {
+        if (!RobotStick.There) { Notice("the robot's hands are not running (start with the Village EVP test icon)"); return; }
+        padHeld[i] = !padHeld[i];
+        RobotStick.Button(PAD_HELD[i], padHeld[i] ? 1 : 0);
+        RobotPadRefresh();
+    }
+    void PadPress(string key) {
+        if (!RobotStick.There) { Notice("the robot's hands are not running (start with the Village EVP test icon)"); return; }
+        RobotStick.Button(key, 1);
+        padReleaseAt[key] = ticks + PAD_PRESS_TICKS;
+    }
+    void RobotPadTick() {
+        if (padReleaseAt.Count == 0) return;
+        foreach (var key in new List<string>(padReleaseAt.Keys))
+            if (ticks >= padReleaseAt[key]) { padReleaseAt.Remove(key); RobotStick.Button(key, PadHeldNow(key) ? 1 : 0); }
+    }
+    void RobotPadRefresh() { for (int i = 0; i < padHeldButtons.Length; i++) Lit(padHeldButtons[i], padHeld[i]); }
 }

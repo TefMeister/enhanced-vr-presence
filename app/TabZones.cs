@@ -24,7 +24,7 @@ partial class MainWindow {
     readonly SkinCheckBox[] zoneTicks = new SkinCheckBox[4];   // ticked: Q / E step it (MainWindow.NudgeTick)
     readonly SkinButton[] zoneSteps = new SkinButton[8];
     readonly SkinButton[] zoneRowReset = new SkinButton[4];
-    SkinButton zoneLetGo;
+    SkinButton zoneLetGo, zoneHandOn, zoneHandFree;
     readonly SkinButton[] zoneRowUndo = new SkinButton[4], zoneRowRedo = new SkinButton[4];
     // UNDO / REDO per gun, zone and ROW: each step is that row's own number before it (mm). A burst on ONE row (a drag, a run
     // of Q / E or of the buttons) is one step; a new step starts after UNDO_GAP_TICKS of quiet on that row.
@@ -91,7 +91,7 @@ partial class MainWindow {
         for (int i = 0; i < ZONE_ROWS.Length; i++) {
             string row = ZONE_ROWS[i];
             var h = Small("", 10, 6, 1100, () => PickZone(zonePicked == row ? "" : row), page,
-                "The " + Zones.Label(row).ToUpperInvariant() + " zone. Open it: the held left hand goes onto it, its sphere lights in the game, and its tuners drop down here. Click again to close it and let go.\n\nA NUMBER KEY FOR IT: with it open, press Ctrl + a number (1 ... 0); the row then shows [number], and that number opens it from here or from the game. Each gun has its own numbers.");
+                "The " + Zones.Label(row).ToUpperInvariant() + " zone. Open it: its sphere lights in the game and its tuners drop down here; HAND ON puts the left hand on it, HAND FREE lets go. Click again to close it.\n\nA NUMBER KEY FOR IT: with it open, press Ctrl + a number (1 ... 0); the row then shows [number], and that number opens it from here or from the game. Each gun has its own numbers.");
             h.TextAlign = ContentAlignment.MiddleLeft;
             h.Height = ZONE_HEAD_H;
             h.Font = Term.Bold(10f);
@@ -132,8 +132,10 @@ partial class MainWindow {
             Say(zoneValues[a], "The zone's " + names[a] + (a == 3 ? " (its radius), in mm." : ", in mm from where the mod puts it by itself."));
         }
         int by = 6 + 4 * TUNE_ROW_H + 2;
-        zoneLetGo = Small("LET GO OF IT", 160, by, 130, () => PickZone(""), zoneTuner, "LET GO OF IT: the row closes, the left hand is the controller's again and the sphere goes out. The numbers stay as tuned.");
-        zoneInfo = Label("", 304, by + 5, 990, 20, Term.Dim, zoneTuner);
+        zoneHandOn = Small("HAND ON", 160, by, 110, ZoneHandOn, zoneTuner, "HAND ON: the left hand goes onto this zone's part and stays there. The row stays open.");
+        zoneHandFree = Small("HAND FREE", 274, by, 110, ZoneHandFree, zoneTuner, "HAND FREE: the left hand is the controller's again (or the robot's: move it with LEFT HAND at the top). The row and its sphere stay.");
+        zoneLetGo = Small("CLOSE", 388, by, 90, () => PickZone(""), zoneTuner, "CLOSE: the row closes, the hand is freed and the sphere goes out. The numbers stay as tuned.");
+        zoneInfo = Label("", 492, by + 5, 800, 20, Term.Dim, zoneTuner);
         zoneInfo.Font = Term.F(9.5f);
         Say(zoneInfo, "What the hand is doing on the open zone, and whose numbers the tuners change.");
         LayoutZones();
@@ -176,13 +178,28 @@ partial class MainWindow {
             // 2026-12-09 (RE8-113 V1): in the headset the hand is the player's own: the zone's sphere and tuners only
             Select("zone", row);
         } else {
-            if (link.Move != "") { link.Command("letgo"); link.Move = ""; letGoAt = -1; }   // the magazine back in first
-            link.Puppet = true; link.Lg = true; link.Zone = row;
-            link.Say();
+            // RE8-139, 2026-12-13 (Tefa: "a button that puts the hand on the zone and one button that frees the hand, without closing the
+            // Grip zone drop down ... right now the left hand jumps on to the grip zone without me being able to move it"):
+            // opening a row lights its sphere only; HAND ON / HAND FREE below. A hand already put on stays on, on the new row.
+            if (link.Zone != "") { link.Zone = row; link.Say(); }
             Select("zone", row);
         }
         if (link.DataDir != null) { Zones.WriteOpen(link.DataDir, row); zoneOpenWritten = ticks; }
         LayoutZones();
+        Refresh2();
+    }
+
+    void ZoneHandOn() {
+        if (zonePicked == "" || vrFace) return;
+        if (link.Move != "") { link.Command("letgo"); link.Move = ""; letGoAt = -1; }   // the magazine back in first
+        link.Puppet = true; link.Lg = true; link.Zone = zonePicked;
+        link.Say();
+        Refresh2();
+    }
+    void ZoneHandFree() {
+        if (link.Zone == "") return;
+        link.Zone = ""; link.Puppet = false; link.Lg = false;
+        link.Say();
         Refresh2();
     }
 

@@ -34,7 +34,7 @@ partial class MainWindow {
     // called once from Build(), after the tabs and the timeline exist
     void BuildFace(SkinPanel timeline) {
         timelinePanel = timeline;
-        flyStrip.AddRange(new Control[] { flyBox, lookGun, lookHand, orbitLeft, orbitRight, homeButton });
+        flyStrip.AddRange(new Control[] { flyBox, handBox, rightHandBox, lookGun, lookHand, orbitLeft, orbitRight, homeButton });
         faceButton = Small("FACE: AUTO", 266 + TABS.Length * TAB_STEP + 10, TABS_Y, 170, NextFace, root,
             "FACE: how this window is worked.\nAUTO: the VR face while Window View is running, the desktop face otherwise.\nVR: the controller buttons (" + global::Nudge.HELP + "); the fly strip and the move timeline are hidden and a zone opened here only lights its sphere: your own hand stays yours.\nDESKTOP: the mouse and the keys, the fly camera and the app's own left hand, as before.\nEach click: the next one.");
         padHelp = Label("", 10, FLY_Y + 5, 660, 20, Term.Dim, root);

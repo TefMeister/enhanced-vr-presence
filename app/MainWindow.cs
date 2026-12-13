@@ -23,8 +23,9 @@ partial class MainWindow : Form {
     bool leaving;                       // FLY is going off: the camera flies home first, then the switch goes off
 
     SkinLabel status, frameLabel;
-    SkinCheckBox puppetBox, flyBox, handBox;
-    bool handMode;                           // RE8-137: the mouse moves the robot's left hand (Shell.cs)
+    SkinCheckBox puppetBox;
+    SkinButton flyBox, handBox, rightHandBox;  // 2026-12-13: lit buttons (were tick boxes)
+    int handMode;                            // the mouse moves the robot's hand: 0 none, 1 left (RE8-137), 2 right (RE8-142)
     SkinButton moveButton, firstButton, lastButton, backButton, onButton, letGoButton;
     SkinButton lookGun, lookHand, orbitLeft, orbitRight, homeButton, arrangeButton;
     const double RIGHT_IS = -1;            // "right" on the buttons = the gun's own x going DOWN (Tefa, 2026-12-06: "plus has to go right, minus left")
@@ -78,10 +79,10 @@ partial class MainWindow : Form {
         timer.Start();
         link.StartBeat();
         input.Post = a => { try { if (IsHandleCreated && !IsDisposed) BeginInvoke(a); } catch (InvalidOperationException) { } };
-        input.Look = (dx, dy) => { if (handMode) HandTurn(dx, dy); else if (cam.Flying && !leaving) cam.Look(dx, dy); };
-        input.Pan = (dx, dy) => { if (handMode) HandMove(dx, 0, dy); else if (cam.Flying && !leaving) cam.Ahead(dx, dy, Down(Keys.ShiftKey), Down(Keys.ControlKey)); };
-        input.Slide = (dx, dy) => { if (handMode) HandMove(dx, -dy, 0); else if (cam.Flying && !leaving) cam.Slide(dx, dy, Down(Keys.ShiftKey), Down(Keys.ControlKey)); };
-        input.Wheel = n => { if (handMode) HandWheel(n); else if (cam.Flying && !leaving) Zoom(n); };
+        input.Look = (dx, dy) => { if (handMode > 0) HandTurn(dx, dy); else if (cam.Flying && !leaving) cam.Look(dx, dy); };
+        input.Pan = (dx, dy) => { if (handMode > 0) HandMove(dx, 0, dy); else if (cam.Flying && !leaving) cam.Ahead(dx, dy, Down(Keys.ShiftKey), Down(Keys.ControlKey)); };
+        input.Slide = (dx, dy) => { if (handMode > 0) HandMove(dx, -dy, 0); else if (cam.Flying && !leaving) cam.Slide(dx, dy, Down(Keys.ShiftKey), Down(Keys.ControlKey)); };
+        input.Wheel = n => { if (handMode > 0) HandWheel(n); else if (cam.Flying && !leaving) Zoom(n); };
         input.Touched = TakeFront;
         input.HotKey = HotKey;
         input.Release = () => { TakeFront(); Notice("the mouse is yours again: click into the game to play on"); };
@@ -306,25 +307,28 @@ partial class MainWindow : Form {
         link.Say();
         Refresh2();
     }
+    static void Lit(SkinButton b, bool on) { var c = on ? Term.Lit : Term.ButtonBack; if (b != null && b.BackColor != c) b.BackColor = c; }
+
     // ---- RE8-137: the robot's left hand on the mouse (2026-12-13) ----
     const double HAND_M_PER_PIXEL = 0.001, HAND_M_PER_NOTCH = 0.01, HAND_DEG_PER_PIXEL = 0.3;
     double HandScale() { return Down(Keys.ShiftKey) ? 5.0 : Down(Keys.ControlKey) ? 0.2 : 1.0; }
-    void SetHandMode(bool on) {
-        if (on == handMode) return;
-        handMode = on;
-        if (on && cam.Flying) SetFly(false);
+    void SetHandMode(int mode) {
+        if (mode == handMode) return;
+        handMode = mode;
+        if (mode > 0 && cam.Flying) SetFly(false);
         Refresh2();
     }
+    string HandKey { get { return handMode == 2 ? "right" : "left"; } }
     // pixels: right, up, ahead (screen down = toward you for the left button, as FLY's ahead / back)
     void HandMove(int right, int up, int toward) {
         double k = HAND_M_PER_PIXEL * HandScale();
-        RobotStick.LeftHandBy(right * k, up * k, toward * k, 0, 0);
+        RobotStick.HandBy(HandKey, right * k, up * k, toward * k, 0, 0);
     }
-    void HandWheel(int notches) { RobotStick.LeftHandBy(0, 0, -notches * HAND_M_PER_NOTCH * HandScale(), 0, 0); }
-    void HandTurn(int dx, int dy) { double k = HAND_DEG_PER_PIXEL * HandScale(); RobotStick.LeftHandBy(0, 0, 0, -dx * k, -dy * k); }
+    void HandWheel(int notches) { RobotStick.HandBy(HandKey, 0, 0, -notches * HAND_M_PER_NOTCH * HandScale(), 0, 0); }
+    void HandTurn(int dx, int dy) { double k = HAND_DEG_PER_PIXEL * HandScale(); RobotStick.HandBy(HandKey, 0, 0, 0, -dx * k, -dy * k); }
 
     void SetFly(bool on) {
-        if (on && handMode) { handMode = false; }
+        if (on && handMode > 0) { handMode = 0; }
         if (on) {
             TakeFront();
             cam.Start(Link.HeadNow());
@@ -378,6 +382,7 @@ partial class MainWindow : Form {
     static bool Down(Keys k) { return (GetAsyncKeyState((int)k) & 0x8000) != 0; }
     void Tick() {
         ticks++;
+        RobotPadTick();
         if (cam.Flying) {
             if (!leaving && GetForegroundWindow() == Handle && !slider.Focused) {
                 int f = (Down(Keys.W) ? 1 : 0) - (Down(Keys.S) ? 1 : 0), r = (Down(Keys.D) ? 1 : 0) - (Down(Keys.A) ? 1 : 0), u = (Down(Keys.X) ? 1 : 0) - (Down(Keys.Z) ? 1 : 0);   // 2026-12-06 (Tefa): Z lower, X higher; Q / E step the ticked sliders
@@ -464,14 +469,15 @@ partial class MainWindow : Form {
         string f = "frame " + link.Step + " / " + Link.STEPS + (OnKey ? "  · KEY" : "");
         if (frameLabel.Text != f) frameLabel.Text = f;
         bool flying = cam.Flying && !leaving;
-        if (flyBox.Checked != (cam.Flying && !leaving) && !leaving) flyBox.Checked = flying;
+        Lit(flyBox, flying);
         flyBox.Enabled = state.Alive && !leaving;
         lookGun.Enabled = flying && state.GunW != null;
         lookHand.Enabled = flying && state.LHandW != null;
         orbitLeft.Enabled = orbitRight.Enabled = homeButton.Enabled = flying;
-        if (handBox.Checked != handMode) handBox.Checked = handMode;
-        handBox.Enabled = state.Alive && RobotStick.There;
-        input.Flying = flying || handMode;
+        Lit(handBox, handMode == 1); Lit(rightHandBox, handMode == 2); Lit(zoneHandOn, link.Zone != "");
+        RobotPadRefresh();
+        handBox.Enabled = rightHandBox.Enabled = state.Alive && RobotStick.There;
+        input.Flying = flying || handMode > 0;
         bool playable = !cam.Flying && !leaving;
         if (!playable && input.Playing) PlayStick(0, 0);
         input.Playing = playable;
@@ -520,7 +526,7 @@ partial class MainWindow : Form {
 
     // ---- hotkeys (Hotkeys.cs): F = FLY on / off; 1..0 = the gun's own zones, Ctrl + a number puts it on the open zone ----
     void HotKey(int vk, bool ctrl) {
-        if (vk == 0x46) { if (flyBox.Enabled) flyBox.Checked = !flyBox.Checked; return; }
+        if (vk == 0x46) { if (flyBox.Enabled) SetFly(!(cam.Flying && !leaving)); return; }
         int n = Hotkeys.NumberOfKey(vk);
         if (n == 0) return;
         if (!state.Alive || state.Gun <= 0) { Notice("the number keys: a gun in hand first (they are each gun's own)"); return; }
