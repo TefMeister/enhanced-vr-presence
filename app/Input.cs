@@ -259,6 +259,21 @@ static class RobotStick {
             File.Copy(tmp, Cmd, true); File.Delete(tmp);
         } catch (Exception) { }
     }
+    // RE8-137 (2026-12-13): the robot's LEFT HAND moved by (metres right, up, back; degrees yaw, pitch), against the head as
+    // puppet.py takes it ("left": right, height, forward with minus = in front, yaw, pitch); the rest of the file kept
+    public static void LeftHandBy(double right, double up, double back, double yaw, double pitch) {
+        try {
+            var d = Json.Obj(Json.Parse(File.ReadAllText(Cmd))) ?? new Dictionary<string, object>();
+            var l = d.ContainsKey("left") ? Json.Arr(d["left"]) : null;
+            double[] v = { -0.20, 1.20, -0.30, 0, 0 };
+            if (l != null) for (int i = 0; i < 5 && i < l.Count; i++) v[i] = Json.Num(l[i], v[i]);
+            v[0] += right; v[1] += up; v[2] += back; v[3] += yaw; v[4] = Math.Max(-89, Math.Min(89, v[4] + pitch));
+            d["left"] = new List<object> { Math.Round(v[0], 4), Math.Round(v[1], 4), Math.Round(v[2], 4), Math.Round(v[3], 2), Math.Round(v[4], 2) };
+            string tmp = Cmd + ".evp-new";
+            File.WriteAllText(tmp, Json.Write(d));
+            File.Copy(tmp, Cmd, true); File.Delete(tmp);
+        } catch (Exception) { }
+    }
     public static void Left(double x, double y) {
         try {
             var d = Json.Obj(Json.Parse(File.ReadAllText(Cmd))) ?? new Dictionary<string, object>();

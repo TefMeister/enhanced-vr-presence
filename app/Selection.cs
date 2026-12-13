@@ -6,7 +6,9 @@ partial class MainWindow {
 
     void Select(string kind, string id) {
         selKind = kind; selId = id;
-        int tab = kind == "zone" ? 1 : kind == "key" ? 0 : -1;
+        // 2026-12-13 (F-434, Tefa: opening Magazine "automatically opens the Hand Poses tab"): the numbers here were the
+        // tabs' places before they were reordered; named now. A key's mark lives in the always-shown Moves band: no jump.
+        int tab = kind == "zone" ? TAB_ZONES : -1;
         if (tab >= 0 && tab != tabNow) ShowTab(tab);
     }
 }

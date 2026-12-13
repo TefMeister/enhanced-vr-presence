@@ -23,7 +23,8 @@ partial class MainWindow : Form {
     bool leaving;                       // FLY is going off: the camera flies home first, then the switch goes off
 
     SkinLabel status, frameLabel;
-    SkinCheckBox puppetBox, flyBox;
+    SkinCheckBox puppetBox, flyBox, handBox;
+    bool handMode;                           // RE8-137: the mouse moves the robot's left hand (Shell.cs)
     SkinButton moveButton, firstButton, lastButton, backButton, onButton, letGoButton;
     SkinButton lookGun, lookHand, orbitLeft, orbitRight, homeButton, arrangeButton;
     const double RIGHT_IS = -1;            // "right" on the buttons = the gun's own x going DOWN (Tefa, 2026-12-06: "plus has to go right, minus left")
@@ -77,10 +78,10 @@ partial class MainWindow : Form {
         timer.Start();
         link.StartBeat();
         input.Post = a => { try { if (IsHandleCreated && !IsDisposed) BeginInvoke(a); } catch (InvalidOperationException) { } };
-        input.Look = (dx, dy) => { if (cam.Flying && !leaving) cam.Look(dx, dy); };
-        input.Pan = (dx, dy) => { if (cam.Flying && !leaving) cam.Ahead(dx, dy, Down(Keys.ShiftKey), Down(Keys.ControlKey)); };
-        input.Slide = (dx, dy) => { if (cam.Flying && !leaving) cam.Slide(dx, dy, Down(Keys.ShiftKey), Down(Keys.ControlKey)); };
-        input.Wheel = n => { if (cam.Flying && !leaving) Zoom(n); };
+        input.Look = (dx, dy) => { if (handMode) HandTurn(dx, dy); else if (cam.Flying && !leaving) cam.Look(dx, dy); };
+        input.Pan = (dx, dy) => { if (handMode) HandMove(dx, 0, dy); else if (cam.Flying && !leaving) cam.Ahead(dx, dy, Down(Keys.ShiftKey), Down(Keys.ControlKey)); };
+        input.Slide = (dx, dy) => { if (handMode) HandMove(dx, -dy, 0); else if (cam.Flying && !leaving) cam.Slide(dx, dy, Down(Keys.ShiftKey), Down(Keys.ControlKey)); };
+        input.Wheel = n => { if (handMode) HandWheel(n); else if (cam.Flying && !leaving) Zoom(n); };
         input.Touched = TakeFront;
         input.HotKey = HotKey;
         input.Release = () => { TakeFront(); Notice("the mouse is yours again: click into the game to play on"); };
@@ -305,7 +306,25 @@ partial class MainWindow : Form {
         link.Say();
         Refresh2();
     }
+    // ---- RE8-137: the robot's left hand on the mouse (2026-12-13) ----
+    const double HAND_M_PER_PIXEL = 0.001, HAND_M_PER_NOTCH = 0.01, HAND_DEG_PER_PIXEL = 0.3;
+    double HandScale() { return Down(Keys.ShiftKey) ? 5.0 : Down(Keys.ControlKey) ? 0.2 : 1.0; }
+    void SetHandMode(bool on) {
+        if (on == handMode) return;
+        handMode = on;
+        if (on && cam.Flying) SetFly(false);
+        Refresh2();
+    }
+    // pixels: right, up, ahead (screen down = toward you for the left button, as FLY's ahead / back)
+    void HandMove(int right, int up, int toward) {
+        double k = HAND_M_PER_PIXEL * HandScale();
+        RobotStick.LeftHandBy(right * k, up * k, toward * k, 0, 0);
+    }
+    void HandWheel(int notches) { RobotStick.LeftHandBy(0, 0, -notches * HAND_M_PER_NOTCH * HandScale(), 0, 0); }
+    void HandTurn(int dx, int dy) { double k = HAND_DEG_PER_PIXEL * HandScale(); RobotStick.LeftHandBy(0, 0, 0, -dx * k, -dy * k); }
+
     void SetFly(bool on) {
+        if (on && handMode) { handMode = false; }
         if (on) {
             TakeFront();
             cam.Start(Link.HeadNow());
@@ -450,7 +469,9 @@ partial class MainWindow : Form {
         lookGun.Enabled = flying && state.GunW != null;
         lookHand.Enabled = flying && state.LHandW != null;
         orbitLeft.Enabled = orbitRight.Enabled = homeButton.Enabled = flying;
-        input.Flying = flying;
+        if (handBox.Checked != handMode) handBox.Checked = handMode;
+        handBox.Enabled = state.Alive && RobotStick.There;
+        input.Flying = flying || handMode;
         bool playable = !cam.Flying && !leaving;
         if (!playable && input.Playing) PlayStick(0, 0);
         input.Playing = playable;
@@ -465,13 +486,14 @@ partial class MainWindow : Form {
         marks.SetFinish(finishNow);
         finishButton.Enabled = moving && !end && finishNow != link.Step;
         noFinishButton.Enabled = finishNow > 0;
-        string shown = (onKey ? "k" : "-") + "@" + link.Step + "f" + finishNow;
+        string shown = (moving ? "m" : "-") + (onKey ? "k" : "-") + "@" + link.Step + "f" + finishNow;
         if (tuneLabel != null && shown != tuneShown) {
             tuneShown = shown;
             var key = onKey ? keysNow.Find(k => k.At == link.Step) : null;
             string which = link.Step == 0 ? "THE FIRST FRAME" : link.Step == Link.STEPS ? "THE LAST FRAME" : "THE KEY AT FRAME " + link.Step;
             string fin = finishNow > 0 ? "   ·   the game finishes it from frame " + finishNow : "   ·   no finish mark";
-            tuneLabel.Text = !moving ? "TUNE: start the move first." + fin : key == null ? "TUNE: frame " + link.Step + " is not a key. KEY HERE makes it one, or click a mark above the slider."
+            tuneLabel.Text = !moving ? "" :   // 2026-12-13 (Tefa: "TUNE: start the move first · no finish mark" is "of no use to me")
+                 key == null ? "TUNE: frame " + link.Step + " is not a key. KEY HERE makes it one, or click a mark above the slider."
                 : "TUNE " + which + "   right " + (key.Pos[0] * 1000 * RIGHT_IS).ToString("0") + "   up " + (key.Pos[1] * 1000).ToString("0") + "   front " + (key.Pos[2] * 1000).ToString("0") + "  mm from the seat   (" + keysNow.Count + " keys)" + fin;
         }
     }

@@ -9,8 +9,8 @@
 // joint's local Euler angles). Only the picked hand's 15 finger joints are written; whatever else the file holds (the
 // other hand's joints, other keys) is kept.
 //
-// SAVE TO: THIS GUN = "<gun> @ <spot>" (the right hand on the grip: "<gun>"); EVERY GUN = "any gun @ <spot>" (a gun with no
-// pose of its own at that spot takes it). A pose that has no file yet starts from the fingers as the game draws them now
+// Every gun is posed on its own: "<gun> @ <spot>" (the right hand on the grip: "<gun>"). EVERY GUN, FROM THE GAME and REMOVE
+// THIS POSE were taken out 2026-12-13 on Tefa's word (the mod still reads an "any gun @ <spot>" file if one is there). A pose that has no file yet starts from the fingers as the game draws them now
 // (b222 writes them into the state file), so the first change never jumps the hand.
 //
 // The layout is wide, never tall (the family rule): five rows, one per finger, and the finger's three joints across, each
@@ -25,68 +25,79 @@ partial class MainWindow {
     static readonly string[] POSE_FINGERS = { "Index", "Middle", "Ring", "Pinky", "Thumb" };
     static readonly string[] POSE_JOINT_TAILS = { "IndexF1", "IndexF2", "IndexF3", "MiddleF1", "MiddleF2", "MiddleF3", "RingF1", "RingF2",
                                                   "RingF3", "PinkyF1", "PinkyF2", "PinkyF3", "Thumb1", "Thumb2", "Thumb3" };   // the mod's order
+    // 2026-12-13 (Tefa's design, "DESIGN 1.png": "it is much easier to understand Rotate, Separate and Curl than think in terms
+    // of X, Y and Z"): the joints are KNUCKLE / MIDDLE / TIP across, each with ROTATE (the joint's X: it twists), SEPARATE (Y:
+    // it swings sideways) and CURL (Z: it bends) [verified-numerically 2026-11-08, modding-notes slider-directions-measured].
+    static readonly string[] POSE_JOINT_WORDS = { "KNUCKLE", "MIDDLE", "TIP" };
+    static readonly string[] POSE_AXIS_WORDS = { "ROTATE", "SEPARATE", "CURL" };
+    // Shown = stored x this, so a slider to the right means the same on both hands (Tefa 2026-11-08: "right must always be up,
+    // outwards, rotate right"): the hands are mirror images, the right hand's X and Z go the other way round (same note).
+    static double PoseSign(int hand, int axis) { return hand == 1 && axis != 1 ? -1.0 : 1.0; }
     const int POSE_JOINTS = 15, POSE_DEG = 180;
-    const int POSE_HEAD_H = 72, POSE_ROW_H = 64, POSE_CELL_W = 452, POSE_AXIS_W = 150, POSE_SLIDER_W = 122;
+    const int POSE_HEAD_H = 72, POSE_TITLES_H = 44, POSE_ROW_H = 48, POSE_CELL_W = 452, POSE_AXIS_W = 150, POSE_SLIDER_W = 122;
     const int POSE_WRITE_TICKS = 3;          // a change is written at most this often (a twentieth of a second)
     const int POSE_UNDO_GAP_TICKS = 20;      // a burst on one slider is one undo step (as the zone rows)
     readonly FancySlider[] poseSliders = new FancySlider[POSE_JOINTS * 3];
     readonly SkinCheckBox[] poseTicks = new SkinCheckBox[POSE_JOINTS * 3];
     SkinPanel posePanel;
-    SkinButton poseLeft, poseRight, poseThisGun, poseEveryGun, poseUndo, poseRedo, poseReset, poseLive;
-    SkinLabel poseWhere, poseInfo;
+    SkinButton poseLeft, poseRight, poseUndo, poseRedo;
+    SkinLabel poseInfo;
     int poseHand;                            // 0 left, 1 right
-    bool poseEvery;                          // SAVE TO: every gun
-    double[] poseValues;                     // the 45 numbers shown (x y z per joint), null = nothing to pose
+    double[] poseValues;                     // the 45 numbers as STORED (x y z per joint), null = nothing to pose
     string poseTarget = "";                  // the file the sliders write ("" = none: no gun, no spot)
     string poseLoadedFor = "";               // target|hand the values were loaded for
     bool poseDirty, poseSyncing;
     int poseWrittenAt = -1000, poseChangedAt = -1000;
+    // UNDO / REDO reach back only over the LAST slider touched (Tefa 2026-12-13: "work on the last slider tuned and don't extend
+    // beyond the last touched slider"): touching another slider (or another set of ticked ones) starts the lists afresh.
+    string poseUndoOwner = "";
     readonly List<double[]> poseUndoList = new List<double[]>(), poseRedoList = new List<double[]>();
 
     void BuildPosesTab(SkinPanel page) {
         page.Controls.Clear();
         handSpots = Label("", 10, 6, 1400, 22, Term.Ink, page);
-        handSpots.Font = Term.F(10f);
-        Say(handSpots, "Where each hand is on the gun now, and the pose file it took. A hand at a spot with no pose kept is the game's (or the resting fingers').");
-        poseLeft = Small("LEFT HAND", 10, 34, 110, () => PoseHand(0), page, "Pose the LEFT hand where it is now (open a Grip zones row first: the held hand goes onto that part).");
-        poseRight = Small("RIGHT HAND", 124, 34, 110, () => PoseHand(1), page, "Pose the RIGHT hand: on the grip (the gun's own pose), or with the trigger pulled.");
-        poseThisGun = Small("SAVE TO: THIS GUN", 250, 34, 170, () => PoseEvery(false), page, "Changes go to this gun's pose for the spot (\"<gun> @ <spot>\").");
-        poseEveryGun = Small("EVERY GUN", 424, 34, 110, () => PoseEvery(true), page, "Changes go to the pose for every gun at this spot (\"any gun @ <spot>\"): a gun with none of its own takes it.");
-        poseUndo = IconOn(page, "↶", 548, 34, () => PoseUndoStep(true), "UNDO: the pose one step back (a drag, a run of Q / E is one step).");
-        poseRedo = IconOn(page, "↷", 588, 34, () => PoseUndoStep(false), "REDO: the step UNDO took back, put back.");
-        poseLive = Small("FROM THE GAME", 634, 34, 140, PoseFromGame, page, "FROM THE GAME: the sliders to the fingers as the game draws them right now (written to the file, UNDO takes it back).");
-        poseReset = Small("REMOVE THIS POSE", 778, 34, 160, PoseRemove, page, "REMOVE THIS POSE: the file for this spot is taken away (kept in the folder's removed list); the hand goes back to the next pose along (every gun's, or none: the game's own fingers).");
-        poseWhere = Label("", 950, 39, 480, 20, Term.Dim, page);
-        poseWhere.Font = Term.F(9.5f);
-        Say(poseWhere, "The file the sliders write to.");
+        handSpots.Font = Term.Bold(10f);
+        Say(handSpots, "Where each hand is on the gun now. Every gun is posed on its own.");
+        poseLeft = Small("LEFT HAND", 10, 34, 120, () => PoseHand(0), page, "Pose the LEFT hand where it is now (open a Grip zones row first: the held hand goes onto that part).");
+        poseRight = Small("RIGHT HAND", 134, 34, 120, () => PoseHand(1), page, "Pose the RIGHT hand: on the grip, or with the trigger pulled.");
+        poseUndo = IconOn(page, "↶", 270, 34, () => PoseUndoStep(true), "UNDO: the last slider touched, one step back (a drag, a run of Q / E is one step). It never reaches back past that slider.");
+        poseRedo = IconOn(page, "↷", 310, 34, () => PoseUndoStep(false), "REDO: the step UNDO took back, put back.");
 
-        posePanel = new SkinPanel { Location = new Point(10, POSE_HEAD_H), Size = new Size(1440, 5 * POSE_ROW_H + 30), Tint = Term.BoxTint };
+        posePanel = new SkinPanel { Location = new Point(10, POSE_HEAD_H), Size = new Size(1440, POSE_TITLES_H + 5 * POSE_ROW_H + 30), Tint = Term.BoxTint };
         page.Controls.Add(posePanel);
+        for (int k = 0; k < 3; k++) {
+            int x0 = 80 + k * POSE_CELL_W;
+            var jt = Label(POSE_JOINT_WORDS[k], x0, 4, 3 * POSE_AXIS_W - 10, 18, Term.Ink, posePanel);
+            jt.Font = Term.Bold(10f); jt.TextAlign = ContentAlignment.MiddleCenter;
+            for (int a = 0; a < 3; a++) {
+                var at = Label(POSE_AXIS_WORDS[a], x0 + a * POSE_AXIS_W + 22, 24, POSE_SLIDER_W, 16, Term.Dim, posePanel);
+                at.Font = Term.F(9f); at.TextAlign = ContentAlignment.MiddleCenter;
+            }
+        }
         for (int f = 0; f < 5; f++) {
-            var fl = Label(POSE_FINGERS[f].ToUpperInvariant(), 8, 6 + f * POSE_ROW_H + 14, 70, 20, Term.Ink, posePanel);
+            int y0 = POSE_TITLES_H + f * POSE_ROW_H;
+            var fl = Label(POSE_FINGERS[f].ToUpperInvariant(), 8, y0 + 14, 70, 20, Term.Ink, posePanel);
             fl.Font = Term.Bold(10f);
             for (int k = 0; k < 3; k++) {
-                int joint = f * 3 + k, x0 = 80 + k * POSE_CELL_W, y0 = 6 + f * POSE_ROW_H;
-                var jl = Label((f < 4 ? "joint " : "joint ") + (k + 1) + (k == 0 ? " (knuckle)" : k == 2 ? " (tip)" : ""), x0, y0, 200, 16, Term.Dim, posePanel);
-                jl.Font = Term.F(8.5f);
+                int joint = f * 3 + k, x0 = 80 + k * POSE_CELL_W;
                 for (int a = 0; a < 3; a++) {
                     int idx = joint * 3 + a, x = x0 + a * POSE_AXIS_W;
-                    var t = new SkinCheckBox { Location = new Point(x, y0 + 24), Size = new Size(20, 20), BackColor = Color.Transparent, Tag = "pose:" + idx };
+                    var t = new SkinCheckBox { Location = new Point(x, y0 + 12), Size = new Size(20, 20), BackColor = Color.Transparent, Tag = "pose:" + idx };
                     posePanel.Controls.Add(t);
                     poseTicks[idx] = t;
-                    Say(t, "TICK: Q turns this one a degree one way, E the other (Shift: 5; held: over and over). Tick several to move them together (a whole finger's bend: tick its three Z boxes). In the headset: the right stick.");
-                    var s = new FancySlider { Location = new Point(x + 22, y0 + 16), Size = new Size(POSE_SLIDER_W, 44), Minimum = -POSE_DEG, Maximum = POSE_DEG, SmallChange = 1, LargeChange = 5, Signed = true };
-                    s.LeftText = "XYZ".Substring(a, 1);
+                    Say(t, "TICK: Q turns this one a degree one way, E the other (Shift: 5; held: over and over). Tick several to move them together (a whole finger's curl: tick its three CURL boxes). In the headset: the right stick.");
+                    var s = new FancySlider { Location = new Point(x + 22, y0 + 4), Size = new Size(POSE_SLIDER_W, 44), Minimum = -POSE_DEG, Maximum = POSE_DEG, SmallChange = 1, LargeChange = 5, Signed = true };
+                    s.LeftText = "0";
                     s.ValueChanged += (o, e) => { if (!poseSyncing) PoseSet(idx, poseSliders[idx].Value); };
                     posePanel.Controls.Add(s);
                     poseSliders[idx] = s;
-                    Say(s, POSE_FINGERS[f] + " joint " + (k + 1) + ", turn about its own " + "XYZ".Substring(a, 1) + " axis, in degrees (-180 to 180). The mouse wheel or the arrow keys on it: 1 degree.");
+                    Say(s, POSE_FINGERS[f] + ", " + POSE_JOINT_WORDS[k].ToLowerInvariant() + ": " + POSE_AXIS_WORDS[a].ToLowerInvariant() + ", in degrees (-180 to 180). The mouse wheel or the arrow keys on it: 1 degree.");
                 }
             }
         }
-        poseInfo = Label("", 8, 6 + 5 * POSE_ROW_H + 4, 1420, 20, Term.Dim, posePanel);
+        poseInfo = Label("", 8, POSE_TITLES_H + 5 * POSE_ROW_H + 4, 1420, 20, Term.Dim, posePanel);
         poseInfo.Font = Term.F(9.5f);
-        Say(poseInfo, "What the sliders are doing.");
+        Say(poseInfo, "Why the sliders are off, when they are.");
         SetPageHeight(TAB_POSES, POSE_HEAD_H + posePanel.Height + 8);
         PoseButtons();
     }
@@ -102,23 +113,21 @@ partial class MainWindow {
     string PosePath(string name) { return PoseGunsDir == null || name == "" ? null : Path.Combine(PoseGunsDir, PoseSafe(name) + ".json"); }
     string PoseJointName(int joint) { return (poseHand == 0 ? "L_" : "R_") + POSE_JOINT_TAILS[joint]; }
 
-    // the file the sliders write: by the hand picked, where the mod says it is, and SAVE TO
+    // the file the sliders write: by the hand picked and where the mod says it is; always THIS gun (Tefa 2026-12-13: "every gun
+    // button needs to be removed, they are all so different that every gun just needs to be fine tuned individually")
     string PoseTargetNow() {
         if (!state.Alive || state.Gun == 0 || state.GunName == "") return "";
         string spot = poseHand == 0 ? state.LSpot : state.RSpot;
         if (poseHand == 0 && spot == "") return "";                          // the left hand is at no spot of the gun
-        if (spot == "") return poseEvery ? "" : state.GunName;               // the right hand on the grip: the gun's own pose
-        return (poseEvery ? "any gun" : state.GunName) + " @ " + spot;
+        if (spot == "") return state.GunName;                                // the right hand on the grip: the gun's own pose
+        return state.GunName + " @ " + spot;
     }
 
     void PoseHand(int hand) { poseHand = hand; poseLoadedFor = ""; PoseButtons(); RefreshPoses(); }
-    void PoseEvery(bool every) { poseEvery = every; poseLoadedFor = ""; PoseButtons(); RefreshPoses(); }
     void PoseButtons() {
         if (poseLeft == null) return;
         poseLeft.BackColor = poseHand == 0 ? Term.Lit : Term.ButtonBack;
         poseRight.BackColor = poseHand == 1 ? Term.Lit : Term.ButtonBack;
-        poseThisGun.BackColor = !poseEvery ? Term.Lit : Term.ButtonBack;
-        poseEveryGun.BackColor = poseEvery ? Term.Lit : Term.ButtonBack;
     }
 
     // the numbers for a target: its own file, else the file the hand uses now, else the fingers as drawn
@@ -172,14 +181,20 @@ partial class MainWindow {
         } catch (Exception) { return false; }
     }
 
-    void PoseRemember() {
+    void PoseRemember(string owner) {
         if (poseValues == null) return;
+        if (owner != poseUndoOwner) { poseUndoOwner = owner; poseUndoList.Clear(); poseRedoList.Clear(); poseChangedAt = -1000; }
         if (ticks - poseChangedAt > POSE_UNDO_GAP_TICKS) {
             poseUndoList.Add((double[])poseValues.Clone());
             if (poseUndoList.Count > 200) poseUndoList.RemoveAt(0);
             poseRedoList.Clear();
         }
         poseChangedAt = ticks;
+    }
+    string PoseTickedOwner() {
+        var sb = new System.Text.StringBuilder();
+        for (int i = 0; i < poseTicks.Length; i++) if (poseTicks[i] != null && poseTicks[i].Checked) sb.Append(i).Append(',');
+        return sb.ToString();
     }
     void PoseChanged() { poseDirty = true; PoseFlush(false); }
     void PoseFlush(bool now) {
@@ -189,18 +204,21 @@ partial class MainWindow {
         poseDirty = false;
         poseWrittenAt = ticks;
     }
+    // a slider moved by hand: deg is as SHOWN
     void PoseSet(int idx, int deg) {
         if (poseValues == null || poseTarget == "") return;
-        if (Math.Abs(poseValues[idx] - deg) < 0.01) return;
-        PoseRemember();
-        poseValues[idx] = deg;
+        double v = deg * PoseSign(poseHand, idx % 3);
+        if (Math.Abs(poseValues[idx] - v) < 0.01) return;
+        PoseRemember(idx + ",");
+        poseValues[idx] = v;
         PoseChanged();
+        PoseShowValue(idx);
     }
-    // the right stick on the VR face, Q / E on the desktop: degrees on one slider
+    // the right stick on the VR face, Q / E on the desktop: degrees on one slider, as SHOWN
     void PoseStep(int idx, double deg) {
         if (poseValues == null || poseTarget == "") return;
-        PoseRemember();
-        double v = poseValues[idx] + deg;
+        PoseRemember(PoseTickedOwner());
+        double v = poseValues[idx] + deg * PoseSign(poseHand, idx % 3);
         while (v > 180) v -= 360;
         while (v < -180) v += 360;
         poseValues[idx] = v;
@@ -219,29 +237,12 @@ partial class MainWindow {
         PoseFlush(true);
         PoseShowValues();
     }
-    void PoseFromGame() {
-        var live = poseHand == 0 ? state.LJoints : state.RJoints;
-        if (live == null || poseTarget == "") { Notice("FROM THE GAME: the hand must be at a spot with the game in play"); return; }
-        poseChangedAt = -1000;
-        PoseRemember();
-        poseValues = (double[])live.Clone();
-        PoseChanged();
-        PoseFlush(true);
-        PoseShowValues();
-    }
-    void PoseRemove() {
-        string path = PosePath(poseTarget);
-        if (path == null || !File.Exists(path)) { Notice("no file kept for '" + poseTarget + "'"); return; }
-        try {
-            string keep = Path.Combine(PoseGunsDir, "removed");
-            Directory.CreateDirectory(keep);
-            File.Move(path, Path.Combine(keep, Path.GetFileNameWithoutExtension(path) + " " + DateTime.Now.ToString("yyyy-MM-dd HH-mm-ss") + ".json"));
-            Notice("'" + poseTarget + "' removed (kept in hand_poser\\guns\\removed)");
-        } catch (Exception) { Notice("the pose file could not be moved"); }
-        poseLoadedFor = "";
-        RefreshPoses();
-    }
 
+    int PoseShown(int i) { return (int)Math.Round(Math.Max(-POSE_DEG, Math.Min(POSE_DEG, poseValues[i] * PoseSign(poseHand, i % 3)))); }
+    void PoseShowValue(int i) {   // the number on a slider being dragged
+        string t = PoseShown(i).ToString();
+        if (poseSliders[i].LeftText != t) { poseSliders[i].LeftText = t; poseSliders[i].Invalidate(); }
+    }
     void PoseShowValues() {
         if (poseValues == null) return;
         bool dragging = false;
@@ -249,10 +250,9 @@ partial class MainWindow {
         if (dragging) return;
         poseSyncing = true;
         for (int i = 0; i < poseSliders.Length; i++) {
-            int v = (int)Math.Round(Math.Max(-POSE_DEG, Math.Min(POSE_DEG, poseValues[i])));
+            int v = PoseShown(i);
             if (poseSliders[i].Value != v) poseSliders[i].Value = v;
-            string t = "XYZ".Substring(i % 3, 1) + " " + v;
-            if (poseSliders[i].LeftText != t) { poseSliders[i].LeftText = t; poseSliders[i].Invalidate(); }
+            PoseShowValue(i);
         }
         poseSyncing = false;
     }
@@ -260,8 +260,8 @@ partial class MainWindow {
     // five times a second (Refresh2): the spots line, the target, the values when the target changed
     void RefreshPoses() {
         if (handSpots == null) return;
-        string hs = !state.Alive ? "" : "left hand: " + (state.LSpot == "" ? "at no spot" : "at '" + state.LSpot + "'") + (state.LPose == "" ? ", no pose kept" : ", takes '" + state.LPose + "'") +
-                    "     right hand: " + (state.RSpot == "" ? "on the grip" : "'" + state.RSpot + "'") + (state.RPose == "" ? ", no pose kept" : ", takes '" + state.RPose + "'");
+        string hs = !state.Alive ? "" : "LEFT HAND AT: " + (state.LSpot == "" ? "NO SPOT" : state.LSpot.ToUpperInvariant()) +
+                    "          RIGHT HAND AT: " + (state.RSpot == "" ? "THE GRIP" : state.RSpot.ToUpperInvariant());
         if (handSpots.Text != hs) handSpots.Text = hs;
         if (poseLeft == null) return;
         PoseFlush(false);
@@ -271,19 +271,16 @@ partial class MainWindow {
             PoseFlush(true);                                   // what was tuned for the old spot is written there first
             poseLoadedFor = key;
             poseTarget = target;
-            poseUndoList.Clear(); poseRedoList.Clear();
+            poseUndoList.Clear(); poseRedoList.Clear(); poseUndoOwner = "";
             string from = "";
             poseValues = target == "" ? null : PoseLoad(target, out from);
-            poseInfo.Text = target == "" ? (poseHand == 0 ? "The left hand is at no spot of the gun: open a Grip zones row (or take a magazine) and come back." :
-                                                           "The right hand on the grip has one pose per gun: choose SAVE TO: THIS GUN.")
-                          : poseValues == null ? "The fingers could not be read yet (in play, with Visceral RE8 b222 or The Darkness port b084, or newer)." :
-                            "Posing '" + target + "', started from " + from + ".   The game shows each change within a fifth of a second.";
+            // 2026-12-13 (Tefa: the file line, "takes ...", "started from ..." are "of no use to me"): only why the sliders are off
+            poseInfo.Text = target == "" ? (poseHand == 0 ? "The left hand is at no spot of the gun: open a Grip zones row (or take a magazine)." : "No gun in hand.")
+                          : poseValues == null ? "The fingers could not be read yet (in play, with the mod running)." : "";
             PoseShowValues();
         }
         bool on = poseTarget != "" && poseValues != null;
         foreach (var s in poseSliders) if (s != null && s.Enabled != on) s.Enabled = on;
-        string w = poseTarget == "" ? "" : "file: hand_poser\\guns\\" + PoseSafe(poseTarget) + ".json" + (File.Exists(PosePath(poseTarget) ?? "") ? "" : "  (made at the first change)");
-        if (poseWhere.Text != w) poseWhere.Text = w;
         poseUndo.Enabled = poseUndoList.Count > 0; poseRedo.Enabled = poseRedoList.Count > 0;
     }
 }
