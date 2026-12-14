@@ -25,6 +25,10 @@ class ZoneSeen {                       // a zone of the gun in hand as the mod m
     public bool Fitted;
 }
 
+class PartMoveSeen {                   // a Grip zones row whose part has a move (evp_state.json "partmoves", RE8-140)
+    public string Row, Move, Title;
+}
+
 class GameState {
     public bool Alive;                 // the state file is fresh: the game is in play with the mod in
     public int Gun;
@@ -43,6 +47,12 @@ class GameState {
     // "timings", "freeze", "body", "collision", "game"); null = it does not say (Village's mod: every tab)
     public List<string> Tabs;
     public double[] LJoints, RJoints;
+    // 2026-12-14 (RE8-140, the mod's partmove.h): the gun's moving part: its joint, how far it is pulled (0..1), who pulls
+    // it ("app", "hand", "home", "none"), and the rows that have a move with the band's title for it
+    public string PartJoint = "", PartBy = "";
+    public bool PartOk;
+    public double PartP;
+    public List<PartMoveSeen> PartMoves = new List<PartMoveSeen>();
     public string FireState = "";      // "idle", "armed", "held", "slow" (b222: PLAY SLOW) ("" = a mod without FIRE)
     public int FireClip;
     public double FireFrames, FireFrame;
@@ -223,6 +233,21 @@ partial class Link {
                 s.FireFrames = fire.TryGetValue("frames", out fv) ? Json.Num(fv, 0) : 0;
                 s.FireFrame = fire.TryGetValue("frame", out fv) ? Json.Num(fv, 0) : 0;
                 s.FireBody = fire.TryGetValue("body", out fv) ? (Json.Str(fv) ?? "") : "";
+            }
+            var part = Json.Obj(get("part"));
+            if (part != null) {
+                object pv;
+                s.PartJoint = part.TryGetValue("joint", out pv) ? (Json.Str(pv) ?? "") : "";
+                s.PartOk = part.TryGetValue("ok", out pv) && Json.Bool(pv);
+                s.PartP = part.TryGetValue("p", out pv) ? Json.Num(pv, 0) : 0;
+                s.PartBy = part.TryGetValue("by", out pv) ? (Json.Str(pv) ?? "") : "";
+            }
+            var pml = Json.Arr(get("partmoves"));
+            if (pml != null) foreach (var o in pml) {
+                var m = Json.Obj(o);
+                object row, mv, ti;
+                if (m == null || !m.TryGetValue("row", out row) || !m.TryGetValue("move", out mv) || Json.Str(row) == null || Json.Str(mv) == null) continue;
+                s.PartMoves.Add(new PartMoveSeen { Row = Json.Str(row), Move = Json.Str(mv), Title = m.TryGetValue("title", out ti) ? (Json.Str(ti) ?? "Part move") : "Part move" });
             }
             var zl = Json.Arr(get("zones"));
             if (zl != null) foreach (var o in zl) {

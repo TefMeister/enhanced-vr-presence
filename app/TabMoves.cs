@@ -28,7 +28,8 @@ partial class MainWindow {
                            "Move this frame 1 mm UP (Shift: 5 mm).", "Move this frame 1 mm BACK, toward you (Shift: 5 mm).", "Move this frame 1 mm to the FRONT, toward the muzzle (Shift: 5 mm)." };
         for (int i = 0; i < 6; i++) {
             int axis = i / 2; double sign = (i % 2 == 0 ? -1 : 1) * (axis == 0 ? RIGHT_IS : 1);
-            tuneButtons[i] = Small(names[i], 630 + i * 82, MOVES_Y, 76, () => Nudge(axis, sign), page, helps[i] + "\nThey move the KEY the slider stands on (a mark above the slider, amber when it is this one). Not on a key: KEY HERE first.");
+            tuneButtons[i] = Small(names[i], 630 + i * 82, MOVES_Y, 76, () => Nudge(axis, sign), page, helps[i] + "\nThey move the KEY the slider stands on (a mark above the slider, amber when it is this one). Not on a key: KEY HERE first.\nOn the magazine's move: the magazine's place. On a part's move (slide, pump, bolt): the HAND's place on the part.");
         }
+        BuildTurnButtons(page, 630 + 6 * 82 + 8, MOVES_Y);   // 2026-12-14 (RE8-140): the hand's turn on a part, per key
     }
 }

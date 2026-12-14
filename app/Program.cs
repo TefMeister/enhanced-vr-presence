@@ -87,6 +87,27 @@ static class Program {
         link.SetFinish(24);
         check(link.SetFinish(-1) && link.Finish() == -1, "REMOVE FLAG takes it away");
 
+        // RE8-140 (2026-12-14): a PART's move (the slide's "rack"): its own keys, the hand's place and turn on the part
+        string magBefore = Json.Write(Json.Obj(Json.Obj(Json.Parse(File.ReadAllText(Path.Combine(data, "tracks.json"))))["3046"])["mag-insert"]);
+        link.TrackGun = "3046"; link.TrackMove = "rack";
+        check(link.Keys() == null, "a part's move that is not in the file has no keys");
+        check(link.EnsureMove("3046", "rack"), "HAND ON on the slide makes its move");
+        var pk = link.Keys();
+        check(pk != null && pk.Count == 2 && pk[0].At == 0 && pk[1].At == 60 && pk[1].Pos[0] == 0 && pk[1].Pos[2] == 0, "a new part move: a key at rest and one fully pulled, the hand riding the part rigidly");
+        check(link.AddKey(30) && link.NudgeKey(30, 2, -0.004) != null, "KEY HERE half way, the hand moved 4 mm back on the part");
+        var tk = link.TurnKey(30, 2, 10);
+        check(tk != null && tk[2] == 10 && tk[0] == 0, "and rolled 10 degrees there");
+        check(link.TurnKey(15, 2, 1) == null, "a frame that is not a key cannot be turned");
+        pk = link.Keys();
+        check(Math.Abs(Link.RotAt(pk, 15)[2] - 5) < 1e-9 && Math.Abs(Link.At(pk, 15)[2] + 0.002) < 1e-9, "between keys the hand's place and turn run evenly (frame 15: half of both)");
+        check(link.AddKey(45) && Math.Abs(link.Keys()[2].RotOrZero[2] - 5) < 1e-9, "a new key takes the turn the hand already has there (nothing jumps)");
+        var rackFile = Json.Obj(Json.Obj(Json.Obj(Json.Parse(File.ReadAllText(Path.Combine(data, "tracks.json"))))["3046"])["rack"]);
+        check(!rackFile.ContainsKey("start") && Json.Arr(rackFile["keys"]).Count == 4, "a part's move is written as keys only");
+        check(link.EnsureMove("3046", "rack") && link.Keys().Count == 4, "a part's move that is there is never made anew");
+        link.UseMagTrack();
+        check(link.TurnKey(0, 0, 5) == null, "the magazine's move has no hand turn");
+        check(Json.Write(Json.Obj(Json.Obj(Json.Parse(File.ReadAllText(Path.Combine(data, "tracks.json"))))["3046"])["mag-insert"]) == magBefore, "the magazine's move is untouched by all of that");
+
         // SAVES PER GUN (Setup.cs), all inside the stand-in folder: a save holds one gun, a load changes only that gun
         string sroot = Path.Combine(folder, "setups");
         Func<string, string> rd = f => File.ReadAllText(Path.Combine(data, f));

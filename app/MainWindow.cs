@@ -243,6 +243,8 @@ partial class MainWindow : Form {
         Refresh2();
     }
     void StartMove() {
+        if (BandMove != null) { ZoneHandOn(); return; }   // RE8-140: the open row's part has a move: the band plays that one
+        link.UseMagTrack(); ReadKeys();
         if (zonePicked != "") { zonePicked = ""; if (link.DataDir != null) Zones.WriteOpen(link.DataDir, ""); }
         link.Puppet = true; link.Lg = true; link.Move = "mag-insert"; link.Step = 0; link.Zone = "";
         link.Say();
@@ -250,6 +252,7 @@ partial class MainWindow : Form {
         Refresh2();
     }
     void LetGo() {
+        if (PartMoveOn) { ZoneHandFree(); return; }
         if (link.Move != "") link.Command("letgo");
         // the mod seats the magazine on the command; the hand is given back on the next rewrite of the file
         letGoAt = ticks + 20;
@@ -293,7 +296,7 @@ partial class MainWindow : Form {
         Refresh2();
     }
     void KeyHere() { link.AddKey(link.Step); ReadKeys(); Changed(); Refresh2(); }
-    void RemoveKey() { link.RemoveKey(link.Step); ReadKeys(); Changed(); Refresh2(); }
+    void RemoveKey() { if (link.RemoveKey(link.Step)) PoseKeyGone(link.Step); ReadKeys(); Changed(); Refresh2(); }
     void JumpKey(int way) {
         if (keysNow == null) return;
         var to = way < 0 ? keysNow.FindLast(k => k.At < link.Step) : keysNow.Find(k => k.At > link.Step);
@@ -453,7 +456,8 @@ partial class MainWindow : Form {
             state = link.Read();
             ReadKeys();
             // the move says "in the hand" but the mod has the magazine seated (it took the app for gone and let go): take it again
-            bool lost = link.Puppet && link.Move != "" && letGoAt < 0 && state.Alive && state.Puppet && state.Mag % 10 == 0;
+            PartMoveWatch();
+            bool lost = link.Puppet && link.Move == MAG_MOVE && letGoAt < 0 && state.Alive && state.Puppet && state.Mag % 10 == 0;
             lostReads = lost ? lostReads + 1 : 0;
             if (lostReads >= RETAKE_AFTER_READS) { lostReads = 0; retakes++; link.Command("take"); }
             if (cam.Flying && !cam.Mapped && !leaving && state.Fly) cam.Map(state.CamW, state.HmdRoom);
@@ -471,7 +475,8 @@ partial class MainWindow : Form {
         else if (state.Gun == 0) s = dark ? "The Darkness, in play, no gun in hand." : "In play, no gun in hand: take the LEMI out.";
         else if (dark) s = "The Darkness, in play, gun " + state.Gun + "   |   fly " + (state.Fly ? "ON" : (input.Playing && input.GameInFront() ? "off, PLAYING: W A S D walk, the mouse turns (Esc: the mouse back)" : "off")) +
                  "   |   hold " + (state.Puppet ? "ON" + (state.Zone != "" ? " (" + state.Zone + (state.Dock != 0 ? ", docked" : "") + ")" : "") : "off") + "   |   no moves yet";
-        else s = "In play, gun " + state.Gun + (state.Gun == 3046 ? " (LEMI)" : " (step 1 knows the LEMI only)") + "   |   magazine: " + MAG[Math.Max(0, Math.Min(5, state.Mag % 10))] +
+        else s = "In play, " + (state.GunName != "" ? state.GunName : "gun " + state.Gun) + "   |   magazine: " + MAG[Math.Max(0, Math.Min(5, state.Mag % 10))] +
+                 (state.PartOk ? "   |   " + state.PartJoint.ToLowerInvariant() + " " + (state.PartP * 100).ToString("0") + " % pulled" + (state.PartBy == "hand" ? " (by hand)" : "") : "") +
                  "   |   hold " + (state.Puppet ? "ON" : "off") + (vrFace ? "   |   VR face: the controller buttons (Window View)" : "   |   fly " + (state.Fly ? "ON" : (input.Playing && input.GameInFront() ? "off, PLAYING: W A S D walk, the mouse turns (Esc: the mouse back)" : "off"))) +
                  (retakes > 0 || link.WorstGapSec > 1.0 || link.Fails > 0 ? "   |   link: worst wait " + link.WorstGapSec.ToString("0.0") + " s, missed " + link.Fails + ", taken again " + retakes : "");
         if (notice != null && ticks < noticeUntil) s = notice + "   |   " + s; else notice = null;
@@ -488,7 +493,9 @@ partial class MainWindow : Form {
         RefreshBody();
         RefreshGame();
         status.ForeColor = state.Alive && (state.Gun == 3046 || (dark && state.Gun != 0)) ? Term.Good : Term.Warn;
-        bool ready = state.Alive && state.Gun == 3046, moving = link.Puppet && link.Move != "";
+        var band = BandMove;
+        bool ready = state.Alive && (band != null || state.Gun == 3046), moving = link.Puppet && link.Move != "";
+        RefreshBand(band);
         moveButton.Enabled = ready && !moving;
         letGoButton.Enabled = moving;
         firstButton.Enabled = backButton.Enabled = onButton.Enabled = lastButton.Enabled = slider.Enabled = moving;
@@ -523,9 +530,11 @@ partial class MainWindow : Form {
         marks.Enabled = moving;
         marks.SetKeys(keysNow, link.Step);
         marks.SetFinish(finishNow);
-        finishButton.Enabled = moving && !end && finishNow != link.Step;
-        noFinishButton.Enabled = finishNow > 0;
-        string shown = (moving ? "m" : "-") + (onKey ? "k" : "-") + "@" + link.Step + "f" + finishNow;
+        finishButton.Enabled = moving && !end && finishNow != link.Step && !PartMoveOn;
+        noFinishButton.Enabled = finishNow > 0 && !PartMoveOn;
+        foreach (var b in turnButtons) if (b != null) b.Enabled = onKey && PartMoveOn;
+        var keyNow = onKey ? keysNow.Find(k => k.At == link.Step) : null;
+        string shown = (moving ? "m" : "-") + (onKey ? "k" : "-") + "@" + link.Step + "f" + finishNow + link.Move + (keyNow != null ? string.Join(",", keyNow.Pos) + string.Join(",", keyNow.RotOrZero) : "");
         if (tuneLabel != null && shown != tuneShown) {
             tuneShown = shown;
             var key = onKey ? keysNow.Find(k => k.At == link.Step) : null;
@@ -533,6 +542,8 @@ partial class MainWindow : Form {
             string fin = finishNow > 0 ? "   ·   the game finishes it from frame " + finishNow : "   ·   no finish mark";
             tuneLabel.Text = !moving ? "" :   // 2026-12-13 (Tefa: "TUNE: start the move first · no finish mark" is "of no use to me")
                  key == null ? "TUNE: frame " + link.Step + " is not a key. KEY HERE makes it one, or click a mark above the slider."
+                : PartMoveOn ? "THE HAND ON THE PART, " + which + "   right " + (key.Pos[0] * 1000 * RIGHT_IS).ToString("0") + "   up " + (key.Pos[1] * 1000).ToString("0") + "   front " + (key.Pos[2] * 1000).ToString("0") +
+                               "  mm from its hold   ·   tilt " + key.RotOrZero[0].ToString("0") + "   turn " + key.RotOrZero[1].ToString("0") + "   roll " + key.RotOrZero[2].ToString("0") + "  degrees   (" + keysNow.Count + " keys; the fingers: the Hand poses tab)"
                 : "TUNE " + which + "   right " + (key.Pos[0] * 1000 * RIGHT_IS).ToString("0") + "   up " + (key.Pos[1] * 1000).ToString("0") + "   front " + (key.Pos[2] * 1000).ToString("0") + "  mm from the seat   (" + keysNow.Count + " keys)" + fin;
         }
     }
@@ -546,7 +557,7 @@ partial class MainWindow : Form {
         if (link.Fire || firePullAt >= 0 || fireReleaseAt >= 0) { link.Fire = false; RobotStick.Trigger(0); }
         pad.Dispose();
         link.StopBeat();
-        if (link.Move != "") { link.Command("letgo"); link.SayAndWait(); }
+        if (link.Move == MAG_MOVE) { link.Command("letgo"); link.SayAndWait(); }
         if (cam.Flying) {
             cam.GoHome();
             for (int i = 0; i < 200 && !cam.AtHome; i++) { cam.Tick(); System.Threading.Thread.Sleep(10); }

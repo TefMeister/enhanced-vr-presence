@@ -121,6 +121,9 @@ partial class MainWindow {
         string spot = poseHand == 0 ? state.LSpot : state.RSpot;
         if (poseHand == 0 && spot == "") return "";                          // the left hand is at no spot of the gun
         if (spot == "") return state.GunName;                                // the right hand on the grip: the gun's own pose
+        // 2026-12-14 (RE8-140): on a move the pose is the KEY's the slider stands on: frame 0 = the spot's own file, a key
+        // at frame N = "<gun> @ <spot> @ N"; between keys the mod blends, and there is nothing to write
+        if (poseHand == 0 && PoseKeyed) return OnKey ? PoseKeyName(link.Step) : "";
         return state.GunName + " @ " + spot;
     }
 
@@ -137,7 +140,8 @@ partial class MainWindow {
         var v = PoseRead(target);
         if (v != null) { from = "its own file"; return v; }
         string inUse = poseHand == 0 ? state.LPose : state.RPose;
-        if (inUse != "" && inUse != target) { v = PoseRead(inUse); if (v != null) { from = "'" + inUse + "' (the pose the hand takes now)"; return v; } }
+        // (a key of a move with no file yet starts from the fingers as drawn there, the blend: never from another key's file)
+        if (!(poseHand == 0 && PoseKeyed) && inUse != "" && inUse != target) { v = PoseRead(inUse); if (v != null) { from = "'" + inUse + "' (the pose the hand takes now)"; return v; } }
         var live = poseHand == 0 ? state.LJoints : state.RJoints;
         if (live != null) { from = "the fingers as the game draws them"; return (double[])live.Clone(); }
         return null;
@@ -276,7 +280,8 @@ partial class MainWindow {
             string from = "";
             poseValues = target == "" ? null : PoseLoad(target, out from);
             // 2026-12-13 (Tefa: the file line, "takes ...", "started from ..." are "of no use to me"): only why the sliders are off
-            poseInfo.Text = target == "" ? (poseHand == 0 ? "The left hand is at no spot of the gun: open a Grip zones row (or take a magazine)." : "No gun in hand.")
+            poseInfo.Text = target == "" && poseHand == 0 && PoseKeyed ? "The slider is between two keys: the fingers blend from one key's pose to the next here. KEY HERE (under the slider) makes this frame a key to pose."
+                          : target == "" ? (poseHand == 0 ? "The left hand is at no spot of the gun: open a Grip zones row (or take a magazine)." : "No gun in hand.")
                           : poseValues == null ? "The fingers could not be read yet (in play, with the mod running)." : "";
             PoseShowValues();
         }

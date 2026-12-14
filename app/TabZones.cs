@@ -132,7 +132,7 @@ partial class MainWindow {
             Say(zoneValues[a], "The zone's " + names[a] + (a == 3 ? " (its radius), in mm." : ", in mm from where the mod puts it by itself."));
         }
         int by = 6 + 4 * TUNE_ROW_H + 2;
-        zoneHandOn = Small("HAND ON", 160, by, 110, ZoneHandOn, zoneTuner, "HAND ON: the left hand goes onto this zone's part and stays there. The row stays open.");
+        zoneHandOn = Small("HAND ON", 160, by, 110, ZoneHandOn, zoneTuner, "HAND ON: the left hand goes onto this zone's part and stays there. The row stays open.\nOn a part that moves (the slide, a pump, a bolt): the big slider at the top then plays the part's pull frame by frame, the hand riding it; KEY HERE makes a frame a key, where the hand's place on the part (the buttons under the slider) and its fingers (the Hand poses tab) are tuned.");
         zoneHandFree = Small("HAND FREE", 274, by, 110, ZoneHandFree, zoneTuner, "HAND FREE: the left hand is the controller's again (or the robot's: move it with LEFT HAND at the top). The row and its sphere stay.");
         zoneLetGo = Small("CLOSE", 388, by, 90, () => PickZone(""), zoneTuner, "CLOSE: the row closes, the hand is freed and the sphere goes out. The numbers stay as tuned.");
         zoneInfo = Label("", 492, by + 5, 800, 20, Term.Dim, zoneTuner);
@@ -173,7 +173,7 @@ partial class MainWindow {
     void PickZone(string row) {
         zonePicked = row;
         if (row == "") {
-            if (link.Zone != "") { link.Zone = ""; link.Puppet = false; link.Lg = false; link.Say(); }
+            if (link.Zone != "") { link.Zone = ""; link.Puppet = false; link.Lg = false; EndPartMove(); link.Say(); }
         } else if (vrFace) {
             // 2026-12-09 (RE8-113 V1): in the headset the hand is the player's own: the zone's sphere and tuners only
             Select("zone", row);
@@ -181,7 +181,7 @@ partial class MainWindow {
             // RE8-139, 2026-12-13 (Tefa: "a button that puts the hand on the zone and one button that frees the hand, without closing the
             // Grip zone drop down ... right now the left hand jumps on to the grip zone without me being able to move it"):
             // opening a row lights its sphere only; HAND ON / HAND FREE below. A hand already put on stays on, on the new row.
-            if (link.Zone != "") { link.Zone = row; link.Say(); }
+            if (link.Zone != "") { link.Zone = row; EndPartMove(); StartPartMove(PartMoveOfRow(row)); link.Say(); }
             Select("zone", row);
         }
         if (link.DataDir != null) { Zones.WriteOpen(link.DataDir, row); zoneOpenWritten = ticks; }
@@ -192,14 +192,16 @@ partial class MainWindow {
     void ZoneHandOn() {
         if (zonePicked == "" || vrFace) return;
         RobotBack();
-        if (link.Move != "") { link.Command("letgo"); link.Move = ""; letGoAt = -1; }   // the magazine back in first
+        if (link.Move == MAG_MOVE) { link.Command("letgo"); link.Move = ""; letGoAt = -1; }   // the magazine back in first
         link.Puppet = true; link.Lg = true; link.Zone = zonePicked;
+        if (!PartMoveOn || link.Move != (PartMoveOfRow(zonePicked) ?? new PartMoveSeen { Move = "" }).Move) { EndPartMove(); StartPartMove(PartMoveOfRow(zonePicked)); }   // RE8-140
         link.Say();
         Refresh2();
     }
     void ZoneHandFree() {
         if (link.Zone == "") return;
         link.Zone = ""; link.Puppet = false; link.Lg = false;
+        EndPartMove();
         link.Say();
         Refresh2();
     }

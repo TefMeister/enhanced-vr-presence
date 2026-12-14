@@ -18,20 +18,40 @@ using System.Linq;
 class TrackKey {
     public int At;
     public double[] Pos;
-    public TrackKey(int at, double[] pos) { At = at; Pos = pos; }
+    public double[] Rot;           // 2026-12-14 (RE8-140): degrees about the gun's x y z (a part move's hand); null = none
+    public TrackKey(int at, double[] pos, double[] rot = null) { At = at; Pos = pos; Rot = rot; }
+    public double[] RotOrZero { get { return Rot ?? new double[3]; } }
 }
 
 partial class Link {
     public const string GUN = "3046", MOVE = "mag-insert";
+    // 2026-12-14 (RE8-140): THE MOVE IN USE. Every key call below works on this gun's this move: the LEMI's magazine insert
+    // until a part's move is started (MainWindow.StartPartMove), and again after it.
+    public string TrackGun = GUN, TrackMove = MOVE;
+    public bool MagTrack { get { return TrackMove == MOVE; } }
+    public void UseMagTrack() { TrackGun = GUN; TrackMove = MOVE; }
+    // a part's move for a gun, made when the file has none: 60 steps, a key at each end, the hand riding the part rigidly
+    public bool EnsureMove(string gun, string move) {
+        string path = TracksPath;
+        if (path == null || !Directory.Exists(DataDir)) return false;
+        var all = ReadTracks(path) ?? new Dictionary<string, object>();
+        object g;
+        var entry = all.TryGetValue(gun, out g) ? Json.Obj(g) : null;
+        if (entry == null) { entry = new Dictionary<string, object>(); all[gun] = entry; }
+        if (entry.ContainsKey(move)) return true;
+        Func<double, object> key = at => new Dictionary<string, object> { { "at", at }, { "pos", new List<object> { 0.0, 0.0, 0.0 } } };
+        entry[move] = new Dictionary<string, object> { { "steps", (double)STEPS }, { "keys", new List<object> { key(0), key(STEPS) } } };
+        return Swap(path, Json.Write(all));
+    }
 
     Dictionary<string, object> ReadTracks(string path) {
         try { if (File.Exists(path)) return Json.Obj(Json.Parse(File.ReadAllText(path))); } catch (IOException) { } catch (FormatException) { } catch (UnauthorizedAccessException) { }
         return null;
     }
-    static Dictionary<string, object> MoveOf(Dictionary<string, object> all) {
+    Dictionary<string, object> MoveOf(Dictionary<string, object> all) {
         object g, m;
-        var gun = all != null && all.TryGetValue(GUN, out g) ? Json.Obj(g) : null;
-        return gun != null && gun.TryGetValue(MOVE, out m) ? Json.Obj(m) : null;
+        var gun = all != null && all.TryGetValue(TrackGun, out g) ? Json.Obj(g) : null;
+        return gun != null && gun.TryGetValue(TrackMove, out m) ? Json.Obj(m) : null;
     }
     static double[] Three(object v) {
         var a = Json.Arr(v);
@@ -50,11 +70,11 @@ partial class Link {
             foreach (var o in list) {
                 var k = Json.Obj(o);
                 if (k == null) continue;
-                object at, pos;
+                object at, pos, rot;
                 int a = k.TryGetValue("at", out at) ? (int)Math.Round(Json.Num(at, -1)) : -1;
                 var p = k.TryGetValue("pos", out pos) ? Three(pos) : null;
                 if (a < 0 || a > STEPS || p == null || keys.Any(x => x.At == a)) continue;
-                keys.Add(new TrackKey(a, p));
+                keys.Add(new TrackKey(a, p, k.TryGetValue("rot", out rot) ? Three(rot) : null));
             }
         } else {
             var s = move.TryGetValue("start", out sv) ? Three(sv) : null;
@@ -79,6 +99,19 @@ partial class Link {
         return (double[])keys[keys.Count - 1].Pos.Clone();
     }
 
+    // the hand's turn at a frame, degrees: straight between the two keys either side (small turns: the mod's own blend
+    // goes the shortest way, the same within a hundredth of a degree for the few degrees a hand is turned)
+    public static double[] RotAt(List<TrackKey> keys, int step) {
+        if (step <= keys[0].At) return (double[])keys[0].RotOrZero.Clone();
+        for (int i = 1; i < keys.Count; i++) {
+            if (step > keys[i].At) continue;
+            var a = keys[i - 1].RotOrZero; var b = keys[i].RotOrZero;
+            double k = (step - keys[i - 1].At) / (double)(keys[i].At - keys[i - 1].At);
+            return new[] { a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k };
+        }
+        return (double[])keys[keys.Count - 1].RotOrZero.Clone();
+    }
+
     string TracksPath { get { return DataDir == null ? null : Path.Combine(DataDir, "tracks.json"); } }
 
     // the LEMI's magazine insert as keys now (null = no file, no track)
@@ -96,9 +129,15 @@ partial class Link {
         if (move == null) return false;
         keys.Sort((x, y) => x.At.CompareTo(y.At));
         Func<double[], List<object>> list = p => new List<object> { Math.Round(p[0], 4), Math.Round(p[1], 4), Math.Round(p[2], 4) };
-        move["keys"] = keys.Select(k => (object)new Dictionary<string, object> { { "at", (double)k.At }, { "pos", list(k.Pos) } }).ToList();
-        move["start"] = list(keys[0].Pos);
-        move["end"] = list(keys[keys.Count - 1].Pos);
+        move["keys"] = keys.Select(k => {
+            var d = new Dictionary<string, object> { { "at", (double)k.At }, { "pos", list(k.Pos) } };
+            if (k.Rot != null && k.Rot.Any(v => Math.Abs(v) > 1e-9)) d["rot"] = new List<object> { Math.Round(k.Rot[0], 2), Math.Round(k.Rot[1], 2), Math.Round(k.Rot[2], 2) };
+            return (object)d;
+        }).ToList();
+        if (MagTrack) {   // (a part's move never had the step-1 form)
+            move["start"] = list(keys[0].Pos);
+            move["end"] = list(keys[keys.Count - 1].Pos);
+        }
         return Swap(path, Json.Write(all));
     }
 
@@ -127,7 +166,7 @@ partial class Link {
     public bool AddKey(int step) {
         var keys = Keys();
         if (keys == null || step <= 0 || step >= STEPS || keys.Any(k => k.At == step)) return false;
-        keys.Add(new TrackKey(step, At(keys, step)));
+        keys.Add(new TrackKey(step, At(keys, step), MagTrack ? null : RotAt(keys, step)));
         return WriteKeys(keys);
     }
 
@@ -150,5 +189,19 @@ partial class Link {
             if (!WriteKeys(keys)) return null;
         }
         return key.Pos;
+    }
+
+    // 2026-12-14 (RE8-140): the key the slider stands on, TURNED by degrees about one of the gun's own axes (0 x: tilt,
+    // 1 y: turn, 2 z: roll). A part's move only. Returns the key's three turns (null = not a key, or no file).
+    public double[] TurnKey(int step, int axis, double degrees) {
+        var keys = Keys();
+        var key = keys == null ? null : keys.FirstOrDefault(k => k.At == step);
+        if (key == null || MagTrack) return null;
+        if (key.Rot == null) key.Rot = new double[3];
+        if (degrees != 0 && axis >= 0 && axis < 3) {
+            key.Rot[axis] = Math.Round(Math.Max(-180, Math.Min(180, key.Rot[axis] + degrees)), 2);
+            if (!WriteKeys(keys)) return null;
+        }
+        return key.Rot;
     }
 }
