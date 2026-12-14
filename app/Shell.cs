@@ -24,7 +24,7 @@ partial class MainWindow {
     // top; the open tab's page hangs below them, as tall as it needs, and the window's height follows it (FitHeight), never
     // past the bottom of the screen. Smaller than its content, the window scrolls like any other ("or introduce sliders at
     // the bottom and right hand side, like normal windows do").
-    const int FLY_Y = 28, TABS_Y = 62, ROW_H = 28, TIMELINE_Y = 94, TIMELINE_H = 94 + 62, PAGE_Y = TIMELINE_Y + TIMELINE_H + 6;
+    const int FLY_Y = 28, TABS_Y = 62, ROW_H = 28, TIMELINE_Y = 94, TIMELINE_H = 94 + 62 + 34, PAGE_Y = TIMELINE_Y + TIMELINE_H + 6;
     const int PAGE_SHORT = 44, PAGE_MOVES = 102;
     // 2026-12-11 (RE8-113, Tefa: "can you now build the other tabs into the app"): the tabs of the one-app plan, in its
     // order; each tab's number has a name, so a tab added in the middle moves nothing by hand

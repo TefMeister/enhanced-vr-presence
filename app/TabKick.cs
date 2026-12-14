@@ -24,7 +24,6 @@ partial class MainWindow {
     readonly SkinCheckBox[] kickTicks = new SkinCheckBox[3];
     SkinPanel kickPanel;
     SkinButton kickKeyHere, kickRemove, kickReset;
-    SkinCheckBox kickAll;
     SkinLabel kickInfo;
     bool kickSyncing;
     string kickShown;
@@ -35,11 +34,11 @@ partial class MainWindow {
         Label("RECOIL KICK", 8, 10, 110, 20, Term.Ink, kickPanel).Font = Term.Bold(10f);
         kickKeyHere = Small("KICK KEY HERE", 122, 6, 130, KickKeyHere, kickPanel, "KICK KEY HERE: the frame the shot is held on becomes a kick key, with the kick the gun shows there now (nothing jumps). The three sliders then set it.");
         kickRemove = Small("REMOVE KICK KEY", 256, 6, 140, KickRemove, kickPanel, "REMOVE KICK KEY: the key on this frame goes; the kick runs straight past it.");
-        kickAll = new SkinCheckBox { Text = "ALL WEAPONS", Location = new Point(410, 8), Size = new Size(150, 24), ForeColor = Term.Ink, BackColor = Color.Transparent, Font = Term.Bold(10f) };
-        kickAll.CheckedChanged += (s, e) => { kickShown = null; RefreshKick(); };
-        kickPanel.Controls.Add(kickAll);
-        Say(kickAll, "Ticked: the keys every weapon without its own uses (\"default\"). Unticked: the weapon in hand's own keys (made from the ones it uses now at the first change).");
-        kickReset = Small("RESET THIS KICK", 566, 6, 140, KickResetAll, kickPanel, "RESET THIS KICK: this weapon's own keys go (it uses ALL WEAPONS' again; with ALL WEAPONS ticked: the mod's built-in kick).");
+        // RE8-161 (2026-12-14, Tefa: "again the all weapons button is not needed ... these are sometimes grayed out, depending on
+        // the frame and i don't understand why i cannot just tune every frame's kick height ... let me have control over the
+        // whole thing"): no ALL WEAPONS (each weapon its own kick); the sliders are always there with a weapon in hand, and a
+        // slider moved on a frame that is not a key makes it one (KICK KEY HERE is then only a shortcut).
+        kickReset = Small("RESET THIS KICK", 1300 - 150, 6, 140, KickResetAll, kickPanel, "RESET THIS KICK: this weapon's own keys go: it is back to the mod's built-in kick.");
         for (int i = 0; i < 3; i++) {
             int row = i, x0 = 8 + i * 430;
             kickTicks[i] = new SkinCheckBox { Location = new Point(x0, 54), Size = new Size(22, 22), BackColor = Color.Transparent, Tag = "kick:" + i };
@@ -51,7 +50,7 @@ partial class MainWindow {
             s.ValueChanged += (o, e) => { if (!kickSyncing) KickSet(row, kickSliders[row].Value / 10.0); };
             kickPanel.Controls.Add(s);
             kickSliders[i] = s;
-            Say(s, "The kick key on this frame: the gun " + (i == 0 ? "pushed BACK toward you" : i == 1 ? "lifted UP" : "tipped MUZZLE UP") + ". Only on a kick key (KICK KEY HERE first).");
+            Say(s, "The kick key on this frame: the gun " + (i == 0 ? "pushed BACK toward you" : i == 1 ? "lifted UP" : "tipped MUZZLE UP") + ". On any frame: moving it makes the frame a key.");
             kickValues[i] = Label("", x0 + 326, 55, 90, 20, Term.Ink, kickPanel);
             kickValues[i].Font = Term.F(10f);
         }
@@ -61,7 +60,7 @@ partial class MainWindow {
     }
 
     string KickPath { get { return link.DataDir == null || link.Kind != GameKind.Village ? null : Path.Combine(link.DataDir, "kick.json"); } }
-    string KickGroup { get { return kickAll != null && kickAll.Checked || state.Gun <= 0 ? "default" : state.Gun.ToString(); } }
+    string KickGroup { get { return state.Gun <= 0 ? "default" : state.Gun.ToString(); } }
     int KickFrame { get { return (int)Math.Round(link.FireFrame); } }
     Dictionary<string, object> KickLoad() {
         try { string p = KickPath; if (p != null && File.Exists(p)) { var d = Json.Obj(Json.Parse(File.ReadAllText(p))); if (d != null) return d; } } catch (Exception) { }
@@ -108,7 +107,7 @@ partial class MainWindow {
     }
     bool KickHeld { get { return state.FireState == "held"; } }
     void KickKeyHere() {
-        if (!KickHeld) { Notice("KICK KEY HERE: press FIRE first, so the shot is held on a frame"); return; }
+        if (state.Gun <= 0) return;
         var all = KickLoad();
         var keys = KickEffective(all, KickGroup);
         if (keys.Exists(k => (int)Math.Round(k[0]) == KickFrame)) { KickSave(all, keys); return; }
@@ -122,19 +121,24 @@ partial class MainWindow {
         if (keys.RemoveAll(k => (int)Math.Round(k[0]) == KickFrame) > 0) KickSave(all, keys);
     }
     void KickSet(int which, double v) {
-        if (!KickHeld) return;
+        if (state.Gun <= 0) return;
         var all = KickLoad();
         var keys = KickEffective(all, KickGroup);
         var key = keys.Find(k => (int)Math.Round(k[0]) == KickFrame);
-        if (key == null) return;
+        if (key == null) {   // not a key yet: this frame becomes one, from what the kick is here now (nothing jumps)
+            var at = KickAt(keys, KickFrame);
+            key = new[] { (double)KickFrame, at[1], at[2], at[3] };
+            keys.Add(key);
+        }
         v = Math.Max(KICK_MIN[which], Math.Min(KICK_MAX[which], v));
         if (Math.Abs(key[1 + which] - v) < 1e-6) return;
         key[1 + which] = v;
         KickSave(all, keys);
     }
     void KickStepBy(int which, double amount) {
-        var key = KickEffective(KickLoad(), KickGroup).Find(k => (int)Math.Round(k[0]) == KickFrame);
-        if (key != null) KickSet(which, key[1 + which] + amount);
+        var keys = KickEffective(KickLoad(), KickGroup);
+        var key = keys.Find(k => (int)Math.Round(k[0]) == KickFrame) ?? KickAt(keys, KickFrame);
+        KickSet(which, key[1 + which] + amount);
     }
     void KickResetAll() {
         var all = KickLoad();
@@ -157,7 +161,7 @@ partial class MainWindow {
         var all = KickLoad();
         var keys = KickEffective(all, KickGroup);
         var key = keys.Find(k => (int)Math.Round(k[0]) == KickFrame);
-        bool on = KickHeld && key != null;
+        bool on = state.Gun > 0;
         var show = key ?? KickAt(keys, KickFrame);
         bool dragging = false;
         foreach (var s in kickSliders) if (s.Capture) dragging = true;
@@ -168,12 +172,12 @@ partial class MainWindow {
             kickValues[i].Text = show[1 + i].ToString("0.0") + " " + KICK_UNITS[i];
         }
         kickSyncing = false;
-        kickKeyHere.Enabled = KickHeld && key == null;
-        kickRemove.Enabled = KickHeld && key != null;
+        kickKeyHere.Enabled = on && key == null;
+        kickRemove.Enabled = on && key != null;
         var parts = new List<string>();
         foreach (var k in keys) parts.Add("frame " + k[0].ToString("0") + ": " + k[1].ToString("0.0") + " / " + k[2].ToString("0.0") + " cm / " + k[3].ToString("0") + "°");
         bool own = KickKeysOf(all, KickGroup) != null;
-        kickInfo.Text = (KickGroup == "default" ? "ALL WEAPONS" : state.Gun == 3046 ? "LEMI" : "weapon " + state.Gun) + (own ? "" : KickGroup == "default" ? " (the mod's built-in)" : " (uses ALL WEAPONS')") +
-                        "   keys  " + string.Join("   |   ", parts.ToArray()) + (KickHeld ? (key != null ? "      · THIS FRAME IS A KEY" : "") : "      · FIRE first to tune");
+        kickInfo.Text = (state.Gun <= 0 ? "no weapon in hand" : state.Gun == 3046 ? "LEMI" : "weapon " + state.Gun) + (own ? "" : " (the mod's built-in)") +
+                        "   keys  " + string.Join("   |   ", parts.ToArray()) + (key != null ? "      · THIS FRAME IS A KEY" : "") + (KickHeld ? "" : "      · FIRE to see it on the gun");
     }
 }

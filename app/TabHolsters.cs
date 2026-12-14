@@ -39,11 +39,22 @@ partial class MainWindow {
     bool pouchOpen, pouchSyncing;
     string holsterOpenKey = "", holsterBuilt = "";
     int pouchOpenWritten = -1000, holsterChangedAt = -1000, holsterFoundPid;
+    // F-441, 2026-12-14 (Tefa, the Holsters tab: "the balls keep alternating between those, blue see through one shows up for a few
+    // frames, yellow is present for a few seconds"): the Grip zones tab and this one both kept naming their open row in
+    // zones_open.json once a second. Now the one opened last owns the sphere.
+    string sphereOwner = "";
+    // RE8-156 per row: UNDO / REDO (Tefa, the same day: "REDO and UNDO buttons next to the RESET round arrow buttons")
+    readonly List<double>[] holsterUndo = { new List<double>(), new List<double>(), new List<double>(), new List<double>() };
+    readonly List<double>[] holsterRedo = { new List<double>(), new List<double>(), new List<double>(), new List<double>() };
+    readonly int[] holsterRowChangedAt = { -1000, -1000, -1000, -1000 };
+    string holsterHistKey = "";
 
     void BuildHolstersTab(SkinPanel page) {
         holsterPage = page;
         page.Controls.Clear();
-        holsterNote = Label("", 10, 8, 1300, 20, Term.Dim, page);
+        holsterNote = Label("", 10, 8, 1180, 20, Term.Dim, page);
+        // RESET ALL (was AS IT WAS) at the top right, as on the Weapon tab (Tefa 2026-12-14: "AS IT WAS button needs to be renamed to RESET ALL")
+        Small("RESET ALL", 10 + 1300 - 110, 4, 110, PouchReset, page, "RESET ALL: every slider of the open spot back to the place and reach the game had when this window first met it this run. UNDO takes each row back.");
         holsterNote.Font = Term.F(9.5f);
         holsterHeadRow = new SkinPanel { Location = new Point(10, 32), Size = new Size(4 * (HOLSTER_HEAD_W + 6), 34) };
         page.Controls.Add(holsterHeadRow);
@@ -63,12 +74,15 @@ partial class MainWindow {
             pouchSliders[i] = s;
             Say(s, "Drag: the open spot " + POUCH_NAMES[i] + (i == 3 ? " (the hand counts as in the spot this near its middle)" : ", in cm from your head (turned with the head's left / right only)") + ". The mouse wheel or the arrow keys on it: 1 cm.");
             Small("+", 932, y + 4, 40, () => PouchStep(row, +1), pouchTuner, "1 cm (Shift: 5 cm).");
-            pouchValues[i] = Label("", 980, y + 9, 300, 22, Term.Ink, pouchTuner);
+            pouchValues[i] = Label("", 980, y + 9, 180, 22, Term.Ink, pouchTuner);
             pouchValues[i].Font = Term.F(10f);
+            IconOn(pouchTuner, "↶", 1170, y + 4, () => HolsterUndoStep(row, true), "UNDO (this row only): one step back (a drag, a run of Q / E is one step).");
+            IconOn(pouchTuner, "↷", 1210, y + 4, () => HolsterUndoStep(row, false), "REDO (this row only): the step UNDO took back, put back.");
+            var reset = Small("⟲", 1250, y + 4, 36, () => HolsterRowReset(row), pouchTuner, "RESET (this row only): back to where the game had it when this window first met it this run. UNDO takes it back.");
+            reset.Font = new Font("Segoe UI Symbol", 12f, FontStyle.Bold);
         }
-        pouchInfo = Label("", 8, 6 + 4 * 46 + 4, 1170, 20, Term.Dim, pouchTuner);
+        pouchInfo = Label("", 8, 6 + 4 * 46 + 4, 1280, 20, Term.Dim, pouchTuner);
         pouchInfo.Font = Term.F(9.5f);
-        Small("AS IT WAS", 1180, 6 + 4 * 46, 110, PouchReset, pouchTuner, "AS IT WAS: the open spot back to the place and reach the game had when this window first met it this run.");
         PouchLayout();
     }
 
@@ -122,7 +136,7 @@ partial class MainWindow {
 
     void HolsterPick(string key) {
         holsterOpenKey = key; pouchOpen = key != "";
-        if (link.DataDir != null) { Zones.WriteOpen(link.DataDir, key); pouchOpenWritten = ticks; }
+        if (link.DataDir != null) { Zones.WriteOpen(link.DataDir, key); pouchOpenWritten = ticks; sphereOwner = "holster"; }
         holsterChangedAt = -1000;
         PouchLayout();
         Refresh2();
@@ -134,13 +148,24 @@ partial class MainWindow {
         cm = m * 100.0; return true;
     }
     // one slider's number (cm) to the game (metres); kept here unless the game keeps it itself
-    void HolsterSet(int row, double cm) {
+    void HolsterSet(int row, double cm) { HolsterSet(row, cm, true); }
+    void HolsterSet(int row, double cm, bool remember) {
         var spot = HolsterOpen();
         if (spot == null || spot.Vars[row] == null) return;
         var v = bridge.Vars.Find(x => x.Name == spot.Vars[row]);
         if (v == null) return;
         string to = Math.Round(cm / 100.0, 4).ToString(CultureInfo.InvariantCulture);
         if (v.Value == to) return;
+        if (holsterHistKey != spot.Key) { holsterHistKey = spot.Key; foreach (var l in holsterUndo) l.Clear(); foreach (var l in holsterRedo) l.Clear(); }
+        double was;
+        if (remember && HolsterMetres(v, out was)) {
+            if (ticks - holsterRowChangedAt[row] > 20) {
+                holsterUndo[row].Add(was);
+                if (holsterUndo[row].Count > 200) holsterUndo[row].RemoveAt(0);
+                holsterRedo[row].Clear();
+            }
+            holsterRowChangedAt[row] = ticks;
+        }
         v.Value = to;
         bridge.Set(v.Name, to);
         if (v.Help.IndexOf(KEPT_BY_GAME, StringComparison.Ordinal) < 0) GameKeep(v.Name, to);
@@ -154,6 +179,35 @@ partial class MainWindow {
         if (!s.Enabled) return;
         s.Value = Math.Max(s.Minimum, Math.Min(s.Maximum, s.Value + (int)Math.Round(cm)));   // ValueChanged sends it
     }
+    // a value put in from here (UNDO, REDO, RESET): the slider shown at once, then sent
+    void HolsterPut(int row, double cm, bool remember) {
+        pouchSyncing = true;
+        pouchSliders[row].Value = (int)Math.Round(Math.Max(POUCH_MIN[row], Math.Min(POUCH_MAX[row], cm)));
+        pouchSyncing = false;
+        HolsterSet(row, cm, remember);
+    }
+    void HolsterUndoStep(int row, bool undo) {
+        var spot = HolsterOpen();
+        if (spot == null || spot.Vars[row] == null || holsterHistKey != spot.Key) return;
+        var from = undo ? holsterUndo[row] : holsterRedo[row];
+        var to = undo ? holsterRedo[row] : holsterUndo[row];
+        if (from.Count == 0) return;
+        double now;
+        if (!HolsterMetres(bridge.Vars.Find(x => x.Name == spot.Vars[row]), out now)) return;
+        to.Add(now);
+        double v = from[from.Count - 1];
+        from.RemoveAt(from.Count - 1);
+        holsterRowChangedAt[row] = -1000;
+        HolsterPut(row, v, false);
+    }
+    void HolsterRowReset(int row) {
+        var spot = HolsterOpen();
+        string was; double m;
+        if (spot == null || spot.Vars[row] == null || !holsterAsFound.TryGetValue(spot.Vars[row], out was)) return;
+        if (!double.TryParse(was, NumberStyles.Float, CultureInfo.InvariantCulture, out m)) return;
+        holsterRowChangedAt[row] = -1000;
+        HolsterPut(row, m * 100.0, true);
+    }
     void PouchReset() {
         var spot = HolsterOpen();
         if (spot == null) return;
@@ -161,7 +215,7 @@ partial class MainWindow {
             string was;
             if (spot.Vars[a] == null || !holsterAsFound.TryGetValue(spot.Vars[a], out was)) continue;
             double m;
-            if (double.TryParse(was, NumberStyles.Float, CultureInfo.InvariantCulture, out m)) HolsterSet(a, m * 100.0);
+            if (double.TryParse(was, NumberStyles.Float, CultureInfo.InvariantCulture, out m)) { holsterRowChangedAt[a] = -1000; HolsterPut(a, m * 100.0, true); }
         }
         holsterChangedAt = -1000;
     }
@@ -199,7 +253,7 @@ partial class MainWindow {
         }
         var spot = HolsterOpen();
         if (spot == null) return;
-        if (link.DataDir != null && ticks - pouchOpenWritten > 60) { Zones.WriteOpen(link.DataDir, spot.Key); pouchOpenWritten = ticks; }
+        if (sphereOwner == "holster" && link.DataDir != null && ticks - pouchOpenWritten > 60) { Zones.WriteOpen(link.DataDir, spot.Key); pouchOpenWritten = ticks; }
         bool dragging = false;
         foreach (var s in pouchSliders) if (s.Capture) dragging = true;
         if (!dragging && ticks - holsterChangedAt > HOLSTER_QUIET_TICKS) {

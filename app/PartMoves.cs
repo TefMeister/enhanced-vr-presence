@@ -73,9 +73,8 @@ partial class MainWindow {
                            "ROLL the hand on the part, 1 degree (Shift: 5): about the barrel's line." };
         for (int i = 0; i < 6; i++) {
             int axis = i / 2; double sign = i % 2 == 0 ? -1 : 1;
-            turnButtons[i] = Small(names[i], x + i * 54, y, 50, () => Turn(axis, sign), page,
+            turnButtons[i] = Small(names[i], x + i * 82, y, 76, () => Turn(axis, sign), page,
                 helps[axis] + "\nOnly on a part's move (slide, pump, bolt), on the KEY the slider stands on. Between keys the hand turns evenly from one key to the next.");
-            turnButtons[i].Font = Term.F(8.5f);
         }
     }
     void Turn(int axis, double sign) {

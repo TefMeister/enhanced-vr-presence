@@ -1,7 +1,8 @@
 // TabWeapon.cs -- Enhanced VR Presence, RE8-113 step V3 (2026-12-11): the Weapon tab, Weapon Poser's seven sliders. Tefa,
 // 2026-12-11: "can you now build the other tabs into the app and i'll be testing them on Sunday".
 //
-// The numbers and the file are Weapon Poser's, unchanged: zones.json "aim" per weapon ("3046"), over "default" (ALL WEAPONS):
+// The numbers and the file are Weapon Poser's, unchanged: zones.json "aim" per weapon ("3046"; an old "default" is still read
+// by the game for a weapon with none of its own, but since 2026-12-14 the tab sets the weapon in hand only, RE8-127):
 // pitch / yaw / roll in degrees, x / y / z in cm (z forward), size in percent (0 = the size the game made it). As in Weapon
 // Poser and the old script, a weapon with an "aim" of its own uses it whole, else the default's whole; so the first change for
 // a weapon copies the default's numbers in first, and nothing jumps. The game side is Visceral RE8's visceral_re8_aim.lua
@@ -29,7 +30,6 @@ partial class MainWindow {
     readonly SkinLabel[] aimValues = new SkinLabel[7];
     readonly SkinCheckBox[] aimTicks = new SkinCheckBox[7];
     SkinPanel aimPanel;
-    SkinCheckBox aimAll;
     SkinLabel aimInfo;
     SkinButton aimUndo, aimRedo;
     bool aimSyncing;
@@ -39,13 +39,11 @@ partial class MainWindow {
 
     void BuildWeaponTab(SkinPanel page) {
         page.Controls.Clear();
-        aimAll = new SkinCheckBox { Text = "ALL WEAPONS (the numbers every weapon without its own starts from)", Location = new Point(10, 8), Size = new Size(560, 24), ForeColor = Term.Ink, BackColor = Color.Transparent, Font = Term.Bold(10f) };
-        aimAll.CheckedChanged += (s, e) => { aimShown = null; aimUndoList.Clear(); aimRedoList.Clear(); RefreshWeapon(); };
-        page.Controls.Add(aimAll);
-        Say(aimAll, "Ticked: the sliders set the numbers for ALL weapons (\"default\"); a weapon with numbers of its own keeps them.\nUnticked: the weapon in hand only.");
-        aimUndo = IconOn(page, "↶", 580, 6, () => AimUndoStep(true), "UNDO: the weapon's numbers one step back (a drag, a run of Q / E is one step).");
-        aimRedo = IconOn(page, "↷", 620, 6, () => AimUndoStep(false), "REDO: the step UNDO took back, put back.");
-        Small("RESET ALL", 666, 6, 110, AimResetAll, page, "RESET ALL: this weapon's numbers taken away (it goes back to ALL WEAPONS' numbers; with ALL WEAPONS ticked: every number to 0). UNDO takes it back.");
+        // RE8-127, 2026-12-14, Tefa: "we don't need the all guns button, these have to be individual to each weapon. please
+        // move RESET ALL to the far right top corner, so it cannot be pressed by mistake". The sliders set the weapon in hand only.
+        aimUndo = IconOn(page, "↶", 10, 6, () => AimUndoStep(true), "UNDO: the weapon's numbers one step back (a drag, a run of Q / E is one step).");
+        aimRedo = IconOn(page, "↷", 50, 6, () => AimUndoStep(false), "REDO: the step UNDO took back, put back.");
+        Small("RESET ALL", 10 + 1300 - 110, 6, 110, AimResetAll, page, "RESET ALL: every number of the weapon in hand back to 0. UNDO takes it back.");
         aimPanel = new SkinPanel { Location = new Point(10, 40), Size = new Size(1300, 7 * AIM_ROW_H + 34), Tint = Term.BoxTint };
         page.Controls.Add(aimPanel);
         for (int i = 0; i < AIM_ROWS.Length; i++) {
@@ -75,7 +73,7 @@ partial class MainWindow {
         SetPageHeight(TAB_WEAPON, aimPanel.Bottom + 8);
     }
 
-    string AimGroup { get { return aimAll != null && aimAll.Checked || state.Gun <= 0 ? "default" : state.Gun.ToString(); } }
+    string AimGroup { get { return state.Gun <= 0 ? "default" : state.Gun.ToString(); } }
     static Dictionary<string, object> Sub(Dictionary<string, object> d, string key, bool make) {
         object v;
         var o = d != null && d.TryGetValue(key, out v) ? Json.Obj(v) : null;
@@ -104,14 +102,28 @@ partial class MainWindow {
         if (own == null) { own = new Dictionary<string, object>(AimOf(all, AimGroup)); g["aim"] = own; }
         return own;
     }
+    // RE8-149 (2026-12-14, Tefa: "very laggy, if it possible to do what you did with Hand poser and Grip zones, please do it"):
+    // besides zones.json (the store), the weapon in hand's numbers go into a small file of their own, aim_live.json, that
+    // visceral_re8_aim.lua reads 30 times a second (zones.json: four times a second, and much bigger)
+    int aimLiveCount;
+    void AimLive(Dictionary<string, object> all) {
+        if (link.DataDir == null || state.Gun <= 0) return;
+        try {
+            var d = new Dictionary<string, object> { { "gun", state.Gun }, { "n", ++aimLiveCount }, { "aim", AimOf(all, AimGroup) } };
+            string path = System.IO.Path.Combine(link.DataDir, "aim_live.json"), tmp = path + ".evp-new";
+            System.IO.File.WriteAllText(tmp, Json.Write(d));
+            if (System.IO.File.Exists(path)) System.IO.File.Replace(tmp, path, null); else System.IO.File.Move(tmp, path);
+        } catch (Exception) { }
+    }
     void AimSetRaw(int row, double value) {
-        if (link.DataDir == null) return;
+        if (link.DataDir == null || state.Gun <= 0) return;   // per weapon only: nothing in hand, nothing to set
         var r = AIM_ROWS[row];
         value = Math.Max(r.Min, Math.Min(r.Max, value));
         var all = Zones.Load(link.DataDir);
         if (Math.Abs(AimNum(AimOf(all, AimGroup), r.Key) - value) < 1e-6) return;
         AimRemember(all);
         AimOwn(all)[r.Key] = Math.Round(value, 2);
+        AimLive(all);
         if (!Zones.Save(link.DataDir, all)) Notice("zones.json could not be written (held by another program?)");
         Changed();
         aimShown = null;
@@ -134,6 +146,7 @@ partial class MainWindow {
         to.Add(new Dictionary<string, object>(AimOf(all, AimGroup)));
         Sub(all, AimGroup, true)["aim"] = from[from.Count - 1];
         from.RemoveAt(from.Count - 1);
+        AimLive(all);
         Zones.Save(link.DataDir, all);
         aimChangedAt = -1000;
         Changed();
@@ -141,12 +154,13 @@ partial class MainWindow {
         RefreshWeapon();
     }
     void AimResetAll() {
-        if (link.DataDir == null) return;
+        if (link.DataDir == null || state.Gun <= 0) return;
         var all = Zones.Load(link.DataDir);
         aimChangedAt = -1000;
         AimRemember(all);
-        var g = Sub(all, AimGroup, false);
-        if (g != null) { if (AimGroup == "default") g["aim"] = new Dictionary<string, object>(); else g.Remove("aim"); }
+        // its own aim all zeros (not taken away: an old "default" aim would otherwise come back in)
+        Sub(all, AimGroup, true)["aim"] = new Dictionary<string, object>();
+        AimLive(all);
         Zones.Save(link.DataDir, all);
         Changed();
         aimShown = null;
@@ -174,9 +188,7 @@ partial class MainWindow {
             aimValues[i].Text = side + Math.Abs(shown).ToString(r.Step < 1 ? "0.0" : "0") + " " + r.Unit;
         }
         aimSyncing = false;
-        bool own = Sub(Sub(all, AimGroup, false), "aim", false) != null;
-        string who = AimGroup == "default" ? "ALL WEAPONS' numbers (a weapon with its own keeps them)" :
-                     (state.Gun == 3046 ? "the LEMI's" : "weapon " + state.Gun + "'s") + " own numbers" + (own ? "" : " (none yet: it uses ALL WEAPONS'; the first change makes its own)");
-        aimInfo.Text = "Setting " + who + ".   The game takes each change within a quarter of a second (Visceral RE8 b222 or newer; The Darkness port b084 or newer).";
+        string who = AimGroup == "default" ? "nothing: no weapon in hand" : (state.Gun == 3046 ? "the LEMI's" : "weapon " + state.Gun + "'s") + " own numbers";
+        aimInfo.Text = "Setting " + who + ".   Turns and moves go along the gun itself (Visceral RE8 b235 or newer); the game takes each change within a quarter of a second.";
     }
 }

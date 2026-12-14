@@ -184,7 +184,7 @@ partial class MainWindow {
             if (link.Zone != "") { link.Zone = row; EndPartMove(); StartPartMove(PartMoveOfRow(row)); link.Say(); }
             Select("zone", row);
         }
-        if (link.DataDir != null) { Zones.WriteOpen(link.DataDir, row); zoneOpenWritten = ticks; }
+        if (link.DataDir != null) { Zones.WriteOpen(link.DataDir, row); zoneOpenWritten = ticks; sphereOwner = "zone"; }
         LayoutZones();
         Refresh2();
     }
@@ -257,7 +257,7 @@ partial class MainWindow {
             if (zoneHeads[i].Text != t) zoneHeads[i].Text = t;
             zoneHeads[i].BackColor = open ? Term.Lit : Term.ButtonBack;
         }
-        if (zonePicked != "" && link.DataDir != null && ticks - zoneOpenWritten > 60) { Zones.WriteOpen(link.DataDir, zonePicked); zoneOpenWritten = ticks; }
+        if (zonePicked != "" && sphereOwner == "zone" && link.DataDir != null && ticks - zoneOpenWritten > 60) { Zones.WriteOpen(link.DataDir, zonePicked); zoneOpenWritten = ticks; }
         if (zonePicked == "" || link.DataDir == null) return;
         bool dragging = false;
         foreach (var s in zoneSliders) if (s.Capture) dragging = true;
