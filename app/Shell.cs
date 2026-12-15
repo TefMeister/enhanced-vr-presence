@@ -87,7 +87,7 @@ partial class MainWindow {
         root.AutoScrollMinSize = new Size(CW, CH);
 
         // ---- 1. the status ----
-        status = Label("", 10, 5, CW - 20, 20, Term.Dim, root);
+        status = Label("", 10, 5, CW - 20 - 106, 20, Term.Dim, root);   // 2026-12-16: HANDS UP sits right of it
         status.Font = Term.F(9.5f); status.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
         Say(status, "What the game says now: the gun in hand, where the magazine is, whether the left hand is held by a move, whether the camera flies.");
 
@@ -104,6 +104,9 @@ partial class MainWindow {
         // 2026-12-14 (Tefa: "a 5th tab along the top called GAME MENUS, that's when the robot lets go of every hold and i can just
         // freely navigate menus") [RE8-145]: the robot's hands stop (the game listens to the keyboard again), every button let go
         gameMenusBox = Small("GAME MENUS", 400, FLY_Y, 100, GameMenus, root, "GAME MENUS: the robot lets go of everything and its hands stop, the camera goes back to Ethan and the keys and mouse are the game's own: drive the game's menus freely. Any of the other four buttons (or AMMO, HAND ON, a HELD / PRESS button) brings the robot's hands back.");
+        handsUpButton = Button("HANDS UP", CW - 10 - 100, 2, 100, FLY_Y - 4, HandsUp, root);
+        handsUpButton.Font = Term.F(9f); handsUpButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        Say(handsUpButton, "HANDS UP: the robot's hands back in the gun hold (the gun low and close in front of you, the left hand by your side), every button let go; started again if GAME MENUS stopped them. The camera stays where it is.");
         ammoButton = Small("AMMO", 504, FLY_Y, 60, AmmoTrip, root, "AMMO: the robot's left hand goes to the ammo pouch, takes a magazine or shells (LG HELD goes on), and comes back in front of you. LG HELD off (Hand poses tab) lets go of it.");
         lookGun = Small("Look: gun", 574, FLY_Y, 76, () => LookAt(true), root, "The camera jumps to 20 cm from the gun and looks at it. The round buttons then circle it.");
         lookHand = Small("Look: hand", 654, FLY_Y, 84, () => LookAt(false), root, "The camera jumps to 20 cm from the left hand and looks at it. The round buttons then circle it.");

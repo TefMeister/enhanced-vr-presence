@@ -294,6 +294,28 @@ static class RobotStick {
             System.Diagnostics.Process.Start(psi);
         } catch (Exception) { }
     }
+    // 2026-12-16 (Tefa: "a button into EVP that tells the openxr sim to put the hands up correctly"): is a puppet.py run alive?
+    public static bool Running() {
+        try {
+            using (var q = new System.Management.ManagementObjectSearcher("SELECT CommandLine FROM Win32_Process WHERE Name LIKE 'python%'"))
+                foreach (System.Management.ManagementObject p in q.Get()) {
+                    string c = p["CommandLine"] as string;
+                    if (c != null && c.Contains("puppet.py") && c.Contains(" run")) return true;
+                }
+        } catch (Exception) { return true; }   // cannot tell: do not start a second keeper
+        return false;
+    }
+    // HANDS UP: THE gun hold (puppet.py hold <game>, the one place its numbers live), the robot's hands started if they are not running
+    public static void HoldGun(bool darkness) {
+        try {
+            string sim = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "github-backups", "visceral-re8-vr", "dev-archive", "rebuild2", "tools", "sim");
+            Put("stop", 0);
+            var psi = new System.Diagnostics.ProcessStartInfo("python", "\"" + Path.Combine(sim, "puppet.py") + "\" hold " + (darkness ? "the-darkness" : "village")) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = sim };
+            psi.EnvironmentVariables["PUPPET_CMD"] = Cmd;
+            using (var p = System.Diagnostics.Process.Start(psi)) p.WaitForExit(5000);
+            if (!Running()) Start();
+        } catch (Exception) { }
+    }
     public static double[] HandNow(string hand) {
         double[] v = hand == "right" ? new double[] { 0.20, 1.40, -0.40, 0, 0 } : new double[] { -0.20, 1.20, -0.30, 0, 0 };
         try {

@@ -27,7 +27,7 @@ partial class MainWindow : Form {
     SkinButton flyBox, handBox, rightHandBox, moveAroundBox, gameMenusBox, ammoButton;  // 2026-12-13: lit buttons (were tick boxes)
     int handMode;                            // the mouse moves the robot's hand: 0 none, 1 left (RE8-137), 2 right (RE8-142)
     SkinButton moveButton, firstButton, lastButton, backButton, onButton, letGoButton;
-    SkinButton lookGun, lookHand, orbitLeft, orbitRight, homeButton, arrangeButton;
+    SkinButton lookGun, lookHand, orbitLeft, orbitRight, homeButton, arrangeButton, handsUpButton;
     const double RIGHT_IS = -1;            // "right" on the buttons = the gun's own x going DOWN (Tefa, 2026-12-06: "plus has to go right, minus left")
     readonly SkinButton[] tuneButtons = new SkinButton[6];
     SkinLabel tuneLabel;
@@ -348,6 +348,21 @@ partial class MainWindow : Form {
         gameMenus = false;
         RobotStick.Start();
         Refresh2();
+    }
+    // 2026-12-16 (Tefa: "a button into EVP that tells the openxr sim to put the hands up correctly"): HANDS UP puts the robot's
+    // hands back in THE gun hold (the gun low and close in front, the left hand by the side), every button let go, the mouse
+    // given back from LEFT / RIGHT HAND; the hands started again when GAME MENUS (or anything) stopped them. The camera stays.
+    void HandsUp() {
+        if (!RobotStick.There) { Notice("HANDS UP: the robot's command file is not there (start the game with the EVP test icon)"); return; }
+        handMode = 0; ammoStep = -1;
+        foreach (var k in new[] { "lg", "rg", "lt", "rt", "a", "b", "x", "y" }) RobotStick.Button(k, 0);
+        RobotStick.Left(0, 0);
+        gameMenus = false;
+        RobotStick.HoldGun(link.Kind == GameKind.Darkness);
+        // 2026-12-16: the hands stayed down because VR Bench was off (the game never saw the robot's hands): say so
+        if (!System.IO.File.Exists(System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "VRBench", "enabled")))
+            Notice("HANDS UP: VR Bench is OFF, so the game cannot see the robot's hands: close the game, start it again with the EVP test icon");
+        else Notice("HANDS UP: the robot holds the gun in front of you again");
     }
     string HandKey { get { return handMode == 2 ? "right" : "left"; } }
     // pixels: right, up, ahead (screen down = toward you for the left button, as FLY's ahead / back)
