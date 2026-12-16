@@ -46,6 +46,22 @@ game must supply); what carried over unchanged from another game; what did NOT c
   C++ once per drawn frame, scripts only for slow things. A game with NO skeleton of its own (the player is a camera)
   needs its body built first; the app's Body tab should be able to list bones the mod made, not only the game's.
 
+### 2026-12-16 (late) · Resident Evil Village (Visceral RE8) · finger collision: the design and stage 1 (the Collision tab's future)
+
+- **Built (game side only, mod b242):** every finger bone, the palm and the forearm as a tube with round ends (17 an
+  arm); each finger's gap to the other arm in the state file (`fingers`). Measures only. Design and measurements:
+  Village's modding-notes `2026-12-16d-finger-collision-design.md`.
+- **Needed from the game:** finger, wrist and elbow joints by name, readable after the game's last hand solve. For
+  the world later: a "nearest surface to a ball" test and a way to ask only for solid world shapes.
+- **Carries over to any game:** `fingermath.h` whole (plain sums, no engine call, its own test); the rule "bend a
+  finger first, push the hand second"; the rule "a finger's bend is worked out after the frame's last hand move and
+  drawn one frame late, by the one part that already owns the finger joints".
+- **Does not carry over:** how the world is asked. RE Engine: `via.physics.System.closestSphere` on the Character layer
+  with the mask's first bit off sees only solid world shapes (measured in Village); another engine needs its own
+  recipe (Unreal: a sphere overlap or sweep on the world channel).
+- **Traps met:** the Default layer sees every trigger zone (sound, loading, sensors): never test on it. A mask with
+  all bits set found nothing where "all but the first bit" found the wall: keep the proven recipe, do not tidy it.
+
 ### 2026-12-16 · Resident Evil Village (Visceral RE8) · the hand tuning grown: the design, and the hand band (step A)
 
 - **Built (app only, no change on the game's side):** the HAND BAND: six sliders (left / right, down / up, back /
