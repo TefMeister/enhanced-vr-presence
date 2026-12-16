@@ -28,6 +28,24 @@ game must supply); what carried over unchanged from another game; what did NOT c
 
 ## The log
 
+### 2026-12-16 · Ashes 2063 (GZDoomVR) · before any tab: can the engine move a bone at all?
+
+- **Built (the game's side only, nothing in the app):** the engine could load models with bones (IQM) and play stored
+  animations, but nothing could move ONE bone while playing. A small engine addition now lets script and C++ turn any
+  bone by name, on top of an animation or instead of it (`ashes-2063-weapons` `engine/BONES.md`,
+  `engine/gzdoomvr-bones.patch`). Proven flat on a three-joint test finger.
+- **What the app will need from this game, and where it stands:** finger joints by name: yes, and the proposed
+  skeleton uses the app's own names (`L_IndexF1` ... `R_Thumb3`), so pose files need no translation table
+  (`body/STANDARDS.md`, proposed). A part's joint writable each frame: turning yes; MOVING a bone (a slide's travel) and
+  SIZING one (arm length) not yet, same spot in the engine, next step. The link folder, the fly camera, the state file:
+  nothing yet.
+- **Carried over:** the joint names and their order; the idea of a local turn per bone after the arm solve (The
+  Darkness's writer). **Did not carry over:** everything about how the game is reached: this engine has no
+  REFramework, so the link will be the engine's own code reading the small files.
+- **Traps:** a script here runs 35 times a second, the headset draws 72 to 90: hands and arms must be written from
+  C++ once per drawn frame, scripts only for slow things. A game with NO skeleton of its own (the player is a camera)
+  needs its body built first; the app's Body tab should be able to list bones the mod made, not only the game's.
+
 ### 2026-12-16 · Resident Evil Village (Visceral RE8) · the hand tuning grown: the design, and the hand band (step A)
 
 - **Built (app only, no change on the game's side):** the HAND BAND: six sliders (left / right, down / up, back /
