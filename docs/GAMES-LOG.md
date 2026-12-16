@@ -111,3 +111,18 @@ game must supply); what carried over unchanged from another game; what did NOT c
 - 2026-12-05 to 2026-12-16, Village: every tab's first build and Tefa's test rounds: Village's modding-notes from
   `2026-12-05-enhanced-vr-presence-design.md` on.
 - 2026-12-06 and 2026-12-11, The Darkness (our own port): the fly camera, the zones, the Game tab: `PORTING.md`.
+
+### 2026-12-16 (night) · Resident Evil Village · the finger bend after the first worn look
+
+- **What the person saw that the robot could not:** a slow swing of fingers resting on the other hand. The robot's
+  hands are perfectly still and only one finger of a pair could bend at the places tried, so the run read "steady".
+  **Carries over:** when two things both answer the same overlap, each must take a SHARE of the correction (here 0.35
+  each), worked out from its own lever, never a fixed "degrees per millimetre". Test it as a closed loop in plain
+  numbers (two fingers, one overlap, the lever wrong by half and double) before any game run.
+- **A body part the game hides without touching the bones:** Ethan's two lost fingers keep full-size joints; the hand
+  is hidden by mesh PARTS on its own object. **Carries over:** for "is this limb really there" ask, in order: joint
+  scale, bone lengths, materials on/off, mesh parts on/off, a different mesh. Each game will have its own answer; the
+  shapes code takes a plain "gone" flag per finger so the game-specific check stays small.
+- **Limits per finger, not one for the hand:** the thumb needed a quarter of the other fingers' limit.
+- **Trap:** a state file read 4 times a second cannot show a swing of a third of a second. A proof of "no flicker"
+  needs the sum or a per-frame trace, not a few readings.
