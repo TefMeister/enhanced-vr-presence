@@ -51,6 +51,10 @@ game must supply); what carried over unchanged from another game; what did NOT c
 - **Built (game side only, mod b242):** every finger bone, the palm and the forearm as a tube with round ends (17 an
   arm); each finger's gap to the other arm in the state file (`fingers`). Measures only. Design and measurements:
   Village's modding-notes `2026-12-16d-finger-collision-design.md`.
+- **Stage 3 the same evening (mod b243):** a finger inside the other arm bends out of the way, one frame late, as an
+  extra turn multiplied into the single write each finger joint gets. Proven by numbers on the simulator, not by eye.
+  Carries over: the direction rule (the joint's bending line crossed with the arm to the touched point, against the
+  way out) needs only the joint's world turn and which local axis bends (Village: z).
 - **Needed from the game:** finger, wrist and elbow joints by name, readable after the game's last hand solve. For
   the world later: a "nearest surface to a ball" test and a way to ask only for solid world shapes.
 - **Carries over to any game:** `fingermath.h` whole (plain sums, no engine call, its own test); the rule "bend a
