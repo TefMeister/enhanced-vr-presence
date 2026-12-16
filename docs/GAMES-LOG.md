@@ -77,6 +77,8 @@ game must supply); what carried over unchanged from another game; what did NOT c
 - **Does not carry over by itself:** which things a game can offer the band beyond move keys (each is one case in
   `HandTargetNow` plus a file the game reads).
 - **Traps met:**
+  - RE Engine's swept-ball test (`castSphere`) takes the ball's middle as an OFFSET from the path, not a place; the
+    nearest-surface test (`closestSphere`) takes it as the place. Measured in Village; expect it in every RE Engine game.
   - Two parts that both place the same hand in one frame: only the first is drawn. A part that shifts a hand and must
     still let another part push it has to MOVE the target early, not ask for it late (Village: the hand wall).
   - A tuned hold of a thing that also has a fixed seat (a magazine) must fade to nothing at the seat, or it jumps
