@@ -126,3 +126,10 @@ game must supply); what carried over unchanged from another game; what did NOT c
 - **Limits per finger, not one for the hand:** the thumb needed a quarter of the other fingers' limit.
 - **Trap:** a state file read 4 times a second cannot show a swing of a third of a second. A proof of "no flicker"
   needs the sum or a per-frame trace, not a few readings.
+- **Later the same night: the sum was right and still not the cure.** The person still saw the twitch. A per-frame
+  recorder (one CSV line a frame while anything is near) found a second fault on the robot within one run: asking only
+  the NEAREST shape makes a finger between two shapes step back and forth. **Carries over:** build the per-frame
+  recorder WITH the first version of any reacting part, not after two failed guesses; and let every overlapping shape
+  vote, weighed by depth, so opposite ones cancel.
+- **What the person wants from the app:** every size, limit and distance as a slider to dial at the monitor. Ship
+  first guesses as guesses; do not spend rounds polishing numbers the person will tune.
