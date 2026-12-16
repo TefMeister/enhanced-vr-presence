@@ -195,6 +195,7 @@ partial class MainWindow {
         if (link.Move == MAG_MOVE) { link.Command("letgo"); link.Move = ""; letGoAt = -1; }   // the magazine back in first
         link.Puppet = true; link.Lg = true; link.Zone = zonePicked;
         if (!PartMoveOn || link.Move != (PartMoveOfRow(zonePicked) ?? new PartMoveSeen { Move = "" }).Move) { EndPartMove(); StartPartMove(PartMoveOfRow(zonePicked)); }   // RE8-140
+        HoldKeyStart();   // 2026-12-16 (RE8-154 step B): a row whose part does not move: its hold key for the hand band
         link.Say();
         Refresh2();
     }
@@ -202,6 +203,7 @@ partial class MainWindow {
         if (link.Zone == "") return;
         link.Zone = ""; link.Puppet = false; link.Lg = false;
         EndPartMove();
+        if (!link.MagTrack) { link.UseMagTrack(); ReadKeys(); }
         link.Say();
         Refresh2();
     }

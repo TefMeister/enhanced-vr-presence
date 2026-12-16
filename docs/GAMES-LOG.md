@@ -59,6 +59,15 @@ game must supply); what carried over unchanged from another game; what did NOT c
 - **Designed, not built** (Village's modding-notes, 2026-12-16b): a hold key for parts that do not move; the magazine
   in the hand and the spare from one file in the magazine's own axes; a pose for every hand spot through a list and
   SHOW; the hand across a zone as a move on how deep the hand is in the zone.
+- **Later the same day (Village, mod b240, proven on the simulator with the robot's hand):** the game's side of the
+  design's steps B to E. What a game must offer for each, in general words:
+  - *a hold key for a part that does not move*: wherever the docked hand's target is worked out, add the key of
+    `hold-<row>` (frame 0) in the gun's axes. The app's band has this case already (HAND ON on such a row).
+  - *the magazine in the hand, the spare*: the game reads `magtune.json` and multiplies its own hold by the shift, in
+    the MAGAZINE's axes; the shift fades to nothing at the seat. It reports `magtune` in its state file.
+  - *show a spot*: the game honours `show_spot` {hand, spot} in evp.json for the fingers.
+  - *the hand across a zone*: the game works out depth = 1 - distance / zone size, reads `near-<row>` at depth x steps
+    and shifts a free hand; it reports `near` in its state file.
 - **Needed from the game:** nothing new for the band. The later steps need: the hand's distance into a zone (every
   game that has zones already has it), a way to shift a FREE hand's target before the game's own hand collision reads
   it, the magazine's place in the hand as "a measured hold times a tunable shift".

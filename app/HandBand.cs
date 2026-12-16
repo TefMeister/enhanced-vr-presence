@@ -28,7 +28,7 @@ partial class MainWindow {
         "TILT, 1 degree a step (Shift: 5): about the gun's left-right line (the fingers dip toward the barrel, or lift).",
         "TURN, 1 degree a step (Shift: 5): about the gun's up-down line.", "ROLL, 1 degree a step (Shift: 5): about the barrel's line." };
 
-    enum HandTarget { None, PartKey, MagKey }
+    enum HandTarget { None, PartKey, MagKey, HoldKey }
     readonly FancySlider[] handSliders = new FancySlider[6];
     readonly SkinCheckBox[] handTicks = new SkinCheckBox[6];
     readonly SkinLabel[] handValues = new SkinLabel[6];
@@ -75,20 +75,31 @@ partial class MainWindow {
     // ---- the ONE place that decides what the sliders move (the design's fixed order; step A has two of its cases) ----
     HandTarget HandTargetNow {
         get {
-            if (!state.Alive || !link.Puppet || link.Move == "") return HandTarget.None;
-            return PartMoveOn ? HandTarget.PartKey : HandTarget.MagKey;
+            if (!state.Alive || !link.Puppet) return HandTarget.None;
+            if (link.Move != "") return PartMoveOn ? HandTarget.PartKey : HandTarget.MagKey;
+            return link.Zone != "" && link.TrackMove == HOLD_PREFIX + link.Zone && link.TrackGun == state.Gun.ToString() ? HandTarget.HoldKey : HandTarget.None;
         }
     }
-    static bool HandHas(HandTarget t, int which) { return t == HandTarget.PartKey || (t == HandTarget.MagKey && which < 3); }
+    static bool HandHas(HandTarget t, int which) { return t == HandTarget.PartKey || t == HandTarget.HoldKey || (t == HandTarget.MagKey && which < 3); }
+    // step B (the same day): THE HAND'S HOLD on a part with no move (the magazine zone, a plain front grip): the move
+    // "hold-<row>" in tracks.json, its frame 0 (the mod's partmove.cpp adds it to the docked hand). Started by HAND ON.
+    const string HOLD_PREFIX = "hold-";
+    void HoldKeyStart() {
+        if (link.Kind != GameKind.Village || state.Gun <= 0 || link.Zone == "" || PartMoveOfRow(link.Zone) != null) return;
+        link.TrackGun = state.Gun.ToString(); link.TrackMove = HOLD_PREFIX + link.Zone;
+        if (!link.EnsureMove(link.TrackGun, link.TrackMove)) { link.UseMagTrack(); Notice("the hold key could not be written into tracks.json"); }
+        ReadKeys();
+    }
+    int HandFrame { get { return HandTargetNow == HandTarget.HoldKey ? 0 : link.Step; } }
     // the app's "right" is the gun's own x going down (RIGHT_IS): the file's number and the slider's differ in sign there
     static double HandSign(int which) { return which == 0 ? RIGHT_IS : 1; }
     // the frame's six numbers in the sliders' units (mm, degrees), from the keys as last read from the file
     double[] HandNow() {
         if (keysNow == null || HandTargetNow == HandTarget.None) return null;
-        double[] p = Link.At(keysNow, link.Step), r = Link.RotAt(keysNow, link.Step);
+        double[] p = Link.At(keysNow, HandFrame), r = Link.RotAt(keysNow, HandFrame);
         return new[] { p[0] * 1000 * RIGHT_IS, p[1] * 1000, p[2] * 1000, r[0], r[1], r[2] };
     }
-    string HandFrameKey { get { return link.TrackGun + "|" + link.TrackMove + "|" + link.Step; } }
+    string HandFrameKey { get { return link.TrackGun + "|" + link.TrackMove + "|" + HandFrame; } }
 
     // one slider set to a value (mm or degrees): by a drag, Q / E, RESET, UNDO
     void HandSet(int which, double value, bool history = true) {
@@ -99,7 +110,7 @@ partial class MainWindow {
         if (Math.Abs(value - Math.Round(now[which])) < 0.5) return;
         if (history) HandRemember(which, now[which]);
         double file = which < 3 ? value / 1000.0 * HandSign(which) : value;
-        if (link.SetKeyValue(link.Step, which, file) == null) { Notice("the key could not be written into tracks.json"); return; }
+        if (link.SetKeyValue(HandFrame, which, file) == null) { Notice("the key could not be written into tracks.json"); return; }
         ReadKeys();
         Changed();
         handShown = null;
@@ -154,7 +165,9 @@ partial class MainWindow {
             line = "THE SIX SLIDERS: nothing to move yet. Open a Grip zones row and press HAND ON (the hand's place on that part), or press Magazine insert (the magazine's way in).";
         else {
             string nums = "left/right " + now[0].ToString("0") + "   down/up " + now[1].ToString("0") + "   back/front " + now[2].ToString("0") + " mm";
-            if (t == HandTarget.PartKey)
+            if (t == HandTarget.HoldKey)
+                line = "THE SLIDERS MOVE: THE HAND'S HOLD ON " + Zones.Label(link.Zone).ToUpperInvariant() + "   ·   " + nums + " from its kept hold   ·   tilt " + now[3].ToString("0") + "   turn " + now[4].ToString("0") + "   roll " + now[5].ToString("0") + "°";
+            else if (t == HandTarget.PartKey)
                 line = "THE SLIDERS MOVE: THE HAND ON THE PART, " + frame + "   ·   " + nums + " from its hold   ·   tilt " + now[3].ToString("0") + "   turn " + now[4].ToString("0") + "   roll " + now[5].ToString("0") + "°   ·   " + keysNow.Count + " keys";
             else
                 line = "THE SLIDERS MOVE: THE MAGAZINE ON ITS WAY IN, " + frame + "   ·   " + nums + " from its seat   ·   " + keysNow.Count + " keys" +
