@@ -18,13 +18,13 @@ using System.Drawing;
 using System.Windows.Forms;
 
 partial class MainWindow {
-    const int CW = 1480, CH = 300;                       // the client area as designed (Tefa's screen: 3440 wide, the game 1936)
+    const int CW = 1480, CH = 360;                       // the client area as designed (Tefa's screen: 3440 wide, the game 1936)
     // 2026-12-06 (Tefa: "i want the EVP controls to always be visible and the others - grip zones and Hand poser and so on, to
     // extend out downwards ... as low as the screen allowes"): the status, the fly strip, the tab row and the timeline stay on
     // top; the open tab's page hangs below them, as tall as it needs, and the window's height follows it (FitHeight), never
     // past the bottom of the screen. Smaller than its content, the window scrolls like any other ("or introduce sliders at
     // the bottom and right hand side, like normal windows do").
-    const int FLY_Y = 28, TABS_Y = 62, ROW_H = 28, TIMELINE_Y = 94, TIMELINE_H = 94 + 62 + 34, PAGE_Y = TIMELINE_Y + TIMELINE_H + 6;
+    const int FLY_Y = 28, TABS_Y = 62, ROW_H = 28, TIMELINE_Y = 94, TIMELINE_H = MOVES_Y + 32 + HAND_H + 6, PAGE_Y = TIMELINE_Y + TIMELINE_H + 6;
     const int PAGE_SHORT = 44, PAGE_MOVES = 102;
     // 2026-12-11 (RE8-113, Tefa: "can you now build the other tabs into the app"): the tabs of the one-app plan, in its
     // order; each tab's number has a name, so a tab added in the middle moves nothing by hand

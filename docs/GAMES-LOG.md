@@ -1,0 +1,64 @@
+# Enhanced VR Presence across games: the running log
+
+Tefa, 2026-12-16: *"for evp, as we are planning on using it for a bunch of different games, can you start keeping a
+detailed log of what you are doing with all these games, so hopefully some things will overlap and with every game, it
+gets a little easyer to get it working with something else."*
+
+**The rule:** every session that changes the app, or a game's side of it, adds an entry here before it saves. Newest
+first. `PORTING.md` stays the step-by-step story of the second game (The Darkness); this file is the log across ALL
+games and the place to look first when a new game is started.
+
+**Each entry says:** the game; what was built or changed; what the app needed FROM THE GAME for it (the facts a new
+game must supply); what carried over unchanged from another game; what did NOT carry over and why; the traps.
+
+## What carries over, kept up to date (read this before starting a game)
+
+| Piece | Needs from the game | Same for every game | Per game |
+|---|---|---|---|
+| The link (small files in one folder) | a part inside the game that reads and writes files a few times a second | the file names and formats (`PORTING.md`) | where the folder is |
+| Fly camera | nothing but the fly switch honoured (the head must not walk the body) | the camera itself (it moves the simulated head) | what the game holds still while flying |
+| Grip zones | the gun's place and turn; an anchor per part (a joint or a fixed spot) | zones as spheres in the gun's own axes, zones.json, the nearest-zone rule | each gun's joints and first numbers |
+| A held hand (HAND ON) | a way to place a hand's target and solve the arm again, late in the frame | the app's side whole | the arm solve call |
+| Moves on a slider | the part's joint writable each frame; whether the game puts it back by itself | keys on HOW FAR a part is pulled, not on time; tracks.json | joint names, travel line and length |
+| Hand poses | finger joints by name, their angle order | pose files per weapon and spot, blended between keys | the angle order (Village: y, then x, then z) |
+| **The hand band** (six sliders, 2026-12-16) | nothing new: it writes the same keys | all of it | nothing |
+| Timings (FIRE, PLAY SLOW, kick) | the gun's animation layer: its clip, frame and speed; the game's time scale | the keys, the panel | how a shot is recognised |
+| Body, Collision, Holsters | bone lengths writable before the arm solve; body-space spots | the tabs build their rows from what the game lists | the list |
+| Game tab | the MCP Game Bridge in the game | everything | nothing |
+
+## The log
+
+### 2026-12-16 · Resident Evil Village (Visceral RE8) · the hand tuning grown: the design, and the hand band (step A)
+
+- **Built (app only, no change on the game's side):** the HAND BAND: six sliders (left / right, down / up, back /
+  front, tilt, turn, roll) under the big slider, on every tab, each with a tick box for Q / E and its own undo, redo
+  and reset. They move one named thing; a line above them says which and shows its numbers read back from the file.
+  The twelve small buttons that moved a key (grey off a key) are gone. `app/HandBand.cs`, `Link.SetKeyValue`.
+- **Proven with no game running:** `tools/look_handband.py` starts the app against a stand-in game folder with a
+  stand-in state file, presses its buttons and sliders by messages and prints what the key file holds. New switch
+  `--setups <folder>` sends the app's own saves there, so a test never writes a real gun's automatic save. This
+  works for ANY game's side: a tab can be built and looked at before the game can answer it.
+- **Designed, not built** (Village's modding-notes, 2026-12-16b): a hold key for parts that do not move; the magazine
+  in the hand and the spare from one file in the magazine's own axes; a pose for every hand spot through a list and
+  SHOW; the hand across a zone as a move on how deep the hand is in the zone.
+- **Needed from the game:** nothing new for the band. The later steps need: the hand's distance into a zone (every
+  game that has zones already has it), a way to shift a FREE hand's target before the game's own hand collision reads
+  it, the magazine's place in the hand as "a measured hold times a tunable shift".
+- **Carries over to any game:** the band whole (it only writes tracks.json keys); the rule "a slider moved on a frame
+  that is no key makes it a key at what is drawn there"; the rule "one place in the code decides what the sliders
+  move, in a fixed order, and the window says it".
+- **Does not carry over by itself:** which things a game can offer the band beyond move keys (each is one case in
+  `HandTargetNow` plus a file the game reads).
+- **Traps met:**
+  - Two parts that both place the same hand in one frame: only the first is drawn. A part that shifts a hand and must
+    still let another part push it has to MOVE the target early, not ask for it late (Village: the hand wall).
+  - A tuned hold of a thing that also has a fixed seat (a magazine) must fade to nothing at the seat, or it jumps
+    when it is released.
+  - Sliders in the gun's own axes read naturally; the controller's axes do not (the Weapon tab, 2026-12-14).
+  - The app's "right" and the gun's own x run opposite ways in Village (`RIGHT_IS`): check the sign per game.
+
+### Before this log (see the notes named)
+
+- 2026-12-05 to 2026-12-16, Village: every tab's first build and Tefa's test rounds: Village's modding-notes from
+  `2026-12-05-enhanced-vr-presence-design.md` on.
+- 2026-12-06 and 2026-12-11, The Darkness (our own port): the fly camera, the zones, the Game tab: `PORTING.md`.

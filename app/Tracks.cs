@@ -191,6 +191,30 @@ partial class Link {
         return key.Pos;
     }
 
+    // 2026-12-16 (RE8-154, the hand band): ONE number of a frame SET: which 0-2 the place (metres, the gun's own x y z),
+    // 3-5 the turn (degrees; a part's move only). A frame that is no key becomes one first, at the place and turn drawn
+    // there, so only the number asked for changes. Returns the frame's six numbers as the FILE has them afterwards
+    // (null = not written).
+    public double[] SetKeyValue(int step, int which, double value) {
+        var keys = Keys();
+        if (keys == null || which < 0 || which > 5 || step < 0 || step > STEPS || (which >= 3 && MagTrack)) return null;
+        var key = keys.FirstOrDefault(k => k.At == step);
+        if (key == null) { key = new TrackKey(step, At(keys, step), MagTrack ? null : RotAt(keys, step)); keys.Add(key); }
+        if (which < 3) key.Pos[which] = Math.Round(value, 4);
+        else {
+            if (key.Rot == null) key.Rot = new double[3];
+            key.Rot[which - 3] = Math.Round(Math.Max(-180, Math.Min(180, value)), 2);
+        }
+        return WriteKeys(keys) ? KeyValues(step) : null;
+    }
+    // a frame's six numbers as the file has them now (between keys: what is drawn there); null = no move
+    public double[] KeyValues(int step) {
+        var keys = Keys();
+        if (keys == null) return null;
+        double[] p = At(keys, step), r = RotAt(keys, step);
+        return new[] { p[0], p[1], p[2], r[0], r[1], r[2] };
+    }
+
     // 2026-12-14 (RE8-140): the key the slider stands on, TURNED by degrees about one of the gun's own axes (0 x: tilt,
     // 1 y: turn, 2 z: roll). A part's move only. Returns the key's three turns (null = not a key, or no file).
     public double[] TurnKey(int step, int axis, double degrees) {

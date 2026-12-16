@@ -143,6 +143,7 @@ partial class MainWindow : Form {
         if (tabNow == TAB_COLLISION) for (int i = 0; i < wallTicks.Length; i++) if (wallTicks[i] != null && wallTicks[i].Checked) { WallStep(i, sign); any = true; }
         if (tabNow == TAB_WEAPON) for (int i = 0; i < aimTicks.Length; i++) if (aimTicks[i] != null && aimTicks[i].Checked) { AimStep(i, sign); any = true; }
         if (tabNow == TAB_POSES) for (int i = 0; i < poseTicks.Length; i++) if (poseTicks[i] != null && poseTicks[i].Checked) { PoseStep(i, sign * (Down(Keys.ShiftKey) ? 5.0 : 1.0)); any = true; }
+        if (HandNudge(sign)) any = true;   // 2026-12-16: the hand band, on every tab
         if (!any && !nudgeTold) { nudgeTold = true; Notice("Q / E: tick the box beside a slider first (the frame slider, or a zone's sliders)"); }
     }
 
@@ -507,6 +508,7 @@ partial class MainWindow : Form {
         RefreshHolsters();
         RefreshBody();
         RefreshGame();
+        RefreshHand();
         status.ForeColor = state.Alive && (state.Gun == 3046 || (dark && state.Gun != 0)) ? Term.Good : Term.Warn;
         var band = BandMove;
         bool ready = state.Alive && (band != null || state.Gun == 3046), moving = link.Puppet && link.Move != "";

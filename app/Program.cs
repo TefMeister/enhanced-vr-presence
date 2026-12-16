@@ -21,6 +21,7 @@ static class Program {
         for (int i = 0; i < args.Length; i++) {
             if (args[i] == "--game" && i + 1 < args.Length) gameArg = args[++i];
             else if (args[i] == "--quiet") quiet = true;
+            else if (args[i] == "--setups" && i + 1 < args.Length) Setup.RootOverride = Path.Combine(args[++i], "setups");
             else if (args[i] == "--selftest" && i + 1 < args.Length) return SelfTest(args[++i]) ? 0 : 1;
             else if (args[i].EndsWith(Setup.EXT, StringComparison.OrdinalIgnoreCase)) setupArg = Path.GetFullPath(args[i]);
         }
@@ -105,6 +106,15 @@ static class Program {
         check(!rackFile.ContainsKey("start") && Json.Arr(rackFile["keys"]).Count == 4, "a part's move is written as keys only");
         check(link.EnsureMove("3046", "rack") && link.Keys().Count == 4, "a part's move that is there is never made anew");
         link.UseMagTrack();
+        // 2026-12-16 (RE8-154, the hand band): one number of a frame set; a frame that is no key becomes one, nothing else moves
+        var hb = link.SetKeyValue(10, 1, 0.007);
+        check(hb != null && Math.Abs(hb[1] - 0.007) < 1e-9 && link.Keys().Exists(k => k.At == 10), "the hand band: a slider moved on a frame that is no key makes it a key with that number");
+        check(link.SetKeyValue(10, 4, 3) == null, "the hand band: the magazine's move takes no turn");
+        var hbBefore = link.KeyValues(40);
+        link.SetKeyValue(40, 0, hbBefore[0]);
+        var hbAfter = link.KeyValues(40);
+        check(Math.Abs(hbAfter[1] - hbBefore[1]) < 1e-4 && Math.Abs(hbAfter[2] - hbBefore[2]) < 1e-4, "the hand band: a new key keeps the place drawn there on the other two lines");
+        check(link.RemoveKey(10) && link.RemoveKey(40), "the hand band's test keys are out again");
         check(link.TurnKey(0, 0, 5) == null, "the magazine's move has no hand turn");
         check(Json.Write(Json.Obj(Json.Obj(Json.Parse(File.ReadAllText(Path.Combine(data, "tracks.json"))))["3046"])["mag-insert"]) == magBefore, "the magazine's move is untouched by all of that");
 

@@ -28,7 +28,10 @@ using System.Linq;
 
 static class Setup {
     public const string EXT = ".evpsetup", AUTOSAVE = "autosave";
-    public static string Root { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Enhanced VR Presence", "setups"); } }
+    // 2026-12-16: --setups <folder> puts the saves (and, beside them, the theme and the hotkeys) somewhere else: a look-test
+    // against a stand-in game folder must never write a real gun's automatic save
+    public static string RootOverride;
+    public static string Root { get { return RootOverride ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Enhanced VR Presence", "setups"); } }
     public static string Folder { get { return Root; } }
 
     static readonly Dictionary<int, string> Names = new Dictionary<int, string> {   // the Grip Zones app's table (grip-zones-vr GripZones.cs)

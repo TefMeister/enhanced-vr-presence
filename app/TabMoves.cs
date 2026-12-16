@@ -20,18 +20,8 @@ partial class MainWindow {
         noFinishButton = Small("REMOVE FLAG", 494, MOVES_Y, 120, () => SetFinish(-1), page, "REMOVE FLAG: the finish mark (the red flag) goes; in VR the magazine goes in by itself the moment it touches the well, as before.");
         removeKeyButton = Small("REMOVE KEY", 214, MOVES_Y, 110, RemoveKey, page, "REMOVE KEY: the key on this frame goes; the move runs straight past it again.\nThe first and the last frame always stay keys.");
 
-        tuneLabel = Label("", 10, MOVES_Y + 70, 1400, 20, Term.Ink, page);   // under the turn row (2026-12-14)
-        tuneLabel.Font = Term.F(9.5f);
-        Say(tuneLabel, "Which key frame the six buttons below move, and where it is now, in mm from where the magazine sits when seated.");
-        string[] names = { "◀ left", "right ▶", "down", "up", "back", "front" };
-        string[] helps = { "Move this frame 1 mm to the LEFT (Shift: 5 mm).", "Move this frame 1 mm to the RIGHT (Shift: 5 mm).", "Move this frame 1 mm DOWN (Shift: 5 mm).",
-                           "Move this frame 1 mm UP (Shift: 5 mm).", "Move this frame 1 mm BACK, toward you (Shift: 5 mm).", "Move this frame 1 mm to the FRONT, toward the muzzle (Shift: 5 mm)." };
-        for (int i = 0; i < 6; i++) {
-            int axis = i / 2; double sign = (i % 2 == 0 ? -1 : 1) * (axis == 0 ? RIGHT_IS : 1);
-            tuneButtons[i] = Small(names[i], 630 + i * 82, MOVES_Y, 76, () => Nudge(axis, sign), page, helps[i] + "\nThey move the KEY the slider stands on (a mark above the slider, amber when it is this one). Not on a key: KEY HERE first.\nOn the magazine's move: the magazine's place. On a part's move (slide, pump, bolt): the HAND's place on the part.");
-        }
-        // 2026-12-14 (RE8-140): the hand's turn on a part, per key; on a row of their own under the nudges (Tefa, the same day:
-        // "these need to be on a separate row i think so the names don't get cut off")
-        BuildTurnButtons(page, 630, MOVES_Y + 34);
+        // 2026-12-16 (RE8-154): the six nudges, the six turn buttons and the TUNE line are gone: the hand band's sliders
+        // (HandBand.cs) move a key now, on any frame
+        BuildHandBand(page);
     }
 }
