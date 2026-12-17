@@ -181,9 +181,14 @@ partial class MainWindow {
         var ci = CultureInfo.InvariantCulture;
         string to;
         if (v.Type == "bool") to = v.Value == "1" || v.Value == "true" ? "0" : "1";
+        // 2026-12-17 (the check-up): a "[switch]" stored as a float went 0 -> 0.1 on one click of +, which the game reads as off.
+        // A switch is 0 or 1 whatever its type: + turns it on, - turns it off.
+        else if (v.IsSwitch) to = sign > 0 ? "1" : "0";
         else if (v.Type.StartsWith("f")) {
             double d; if (!double.TryParse(v.Value, NumberStyles.Float, ci, out d)) return;
-            to = Math.Round(d + sign * GAME_STEPS[gameStep] * (Down(Keys.ShiftKey) ? 10 : 1), 4).ToString(ci);
+            d = Math.Round(d + sign * GAME_STEPS[gameStep] * (Down(Keys.ShiftKey) ? 10 : 1), 4);
+            if (v.HasRange) d = Math.Max(v.Lo, Math.Min(v.Hi, d));   // "[m lo..hi]": stays inside its ends
+            to = d.ToString(ci);
         } else {
             long n; if (!long.TryParse(v.Value, NumberStyles.Integer, ci, out n)) return;
             to = (n + sign * (Down(Keys.ShiftKey) ? 10 : 1)).ToString(ci);

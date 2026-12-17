@@ -84,8 +84,12 @@ partial class MainWindow {
     // step B (the same day): THE HAND'S HOLD on a part with no move (the magazine zone, a plain front grip): the move
     // "hold-<row>" in tracks.json, its frame 0 (the mod's partmove.cpp adds it to the docked hand). Started by HAND ON.
     const string HOLD_PREFIX = "hold-";
+    // the rows the mod keeps a hold key for (partmove.cpp hold_of()); "well" is where a magazine goes in, no part the hand
+    // holds, so a hold-well key would be written and never read
+    static readonly string[] HOLD_ROWS = { "part", "slide-left", "grip", "mag", "mag-hc" };
     void HoldKeyStart() {
         if (link.Kind != GameKind.Village || state.Gun <= 0 || link.Zone == "" || PartMoveOfRow(link.Zone) != null) return;
+        if (Array.IndexOf(HOLD_ROWS, link.Zone) < 0) return;   // the band then says "nothing to move yet"
         link.TrackGun = state.Gun.ToString(); link.TrackMove = HOLD_PREFIX + link.Zone;
         if (!link.EnsureMove(link.TrackGun, link.TrackMove)) { link.UseMagTrack(); Notice("the hold key could not be written into tracks.json"); }
         ReadKeys();

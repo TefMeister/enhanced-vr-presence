@@ -103,7 +103,7 @@ partial class MainWindow {
         moveAroundBox = Small("MOVE AROUND", 292, FLY_Y, 104, MoveAround, root, "MOVE AROUND: the camera goes back into Ethan's head and the mouse is the game's again: click into the game, then W A S D walk and the mouse turns him. Esc (or Alt+Tab) gives the mouse back.");
         // 2026-12-14 (Tefa: "a 5th tab along the top called GAME MENUS, that's when the robot lets go of every hold and i can just
         // freely navigate menus") [RE8-145]: the robot's hands stop (the game listens to the keyboard again), every button let go
-        gameMenusBox = Small("GAME MENUS", 400, FLY_Y, 100, GameMenus, root, "GAME MENUS: the robot lets go of everything and its hands stop, the camera goes back to Ethan and the keys and mouse are the game's own: drive the game's menus freely. Any of the other four buttons (or AMMO, HAND ON, a HELD / PRESS button) brings the robot's hands back.");
+        gameMenusBox = Small("GAME MENUS", 400, FLY_Y, 100, GameMenus, root, "GAME MENUS: the robot lets go of everything and its hands stop, the camera stays where it is (MOVE AROUND brings it back to Ethan) and the keys and mouse are the game's own: drive the game's menus freely. Any of the other four buttons (or AMMO, HAND ON, a HELD / PRESS button) brings the robot's hands back.");
         handsUpButton = Button("HANDS UP", CW - 10 - 100, 2, 100, FLY_Y - 4, HandsUp, root);
         handsUpButton.Font = Term.F(9f); handsUpButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         Say(handsUpButton, "HANDS UP: the robot's hands back in the gun hold (the gun low and close in front of you, the left hand by your side), every button let go; started again if GAME MENUS stopped them. The camera stays where it is.");

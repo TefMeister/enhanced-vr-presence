@@ -28,6 +28,26 @@ game must supply); what carried over unchanged from another game; what did NOT c
 
 ## The log
 
+### 2026-12-17 (evening) · Resident Evil Village (Visceral RE8) · the check-up of every tab, and a gun picker
+
+- **What was done:** every tab driven on the simulator with the robot's hands, each against a stated prediction read
+  from the mod's own files (`evp_state.json`, `wall.txt`, `reload.txt`, `body.json`, `aim_live.json`, `tracks.json`) and
+  its log; four faults found and fixed on the way (Game tab switches, the pose undo leftover, PLAY SLOW's frame, the
+  bridge's number form), plus F-440 and the well row. Village notes: `2026-12-17-evp-check-up-every-tab.md`.
+- **Carries over: a tab test that changes the person's saved tuning must put it back.** Moving a slider on a key frame
+  rewrote a key the person had tuned; UNDO put it back, but HAND ON alone also added an empty track. Back up every data
+  file before a check-up and compare after; restore from the saved build when the app has already written.
+- **Carries over: a value the mod both writes from the app AND overwrites itself every tick is a flicker waiting to
+  happen.** PLAY SLOW's frame was set from the app's slider at the top of each tick and from the clip lower down; the
+  kick, reading in between, jumped to its peak. One writer per value per state.
+- **Carries over: a "switch" must be 0 / 1 whatever its stored type.** The Game tab built from the game's own value list
+  stepped a float switch by 0.1. Tag-driven controls need the tag to decide the step, not the type.
+- **Carries over: posting clicks into wordless sliders works,** but their ends are padded: map a wanted value to a
+  click position by two or three trial clicks and the slider's own label, not by the plain share of its width.
+- **New for Village: a gun picker on the Weapon tab (RE8-174)**, the game's own inventory and weapon change asked by
+  item number. **For another game:** find the game's "give item" and "equip" calls once (a connector or a debugger), then
+  the tab's row of buttons is the same.
+
 ### 2026-12-17 · Condemned 2 (our own port, same SDK as The Darkness) · the link and the fly camera
 
 - **What the game needed:** the same two files as The Darkness, in a folder of its own (`evp` beside

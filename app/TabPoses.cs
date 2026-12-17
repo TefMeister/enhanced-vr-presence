@@ -201,6 +201,7 @@ partial class MainWindow {
         for (int i = 0; i < poseTicks.Length; i++) if (poseTicks[i] != null && poseTicks[i].Checked) sb.Append(i).Append(',');
         return sb.ToString();
     }
+    bool poseHadFile;   // the pose on the sliders was loaded from its own file (not a blend or the drawn fingers)
     void PoseChanged() { poseDirty = true; PoseFlush(false); }
     void PoseFlush(bool now) {
         if (!poseDirty || poseTarget == "" || poseValues == null) return;
@@ -238,6 +239,22 @@ partial class MainWindow {
         poseValues = from[from.Count - 1];
         from.RemoveAt(from.Count - 1);
         poseChangedAt = -1000;
+        // 2026-12-17 (the EVP check-up): a pose with no file of its own (a key frame's blend) that is undone all the way back
+        // used to be written as a file holding the blend, which pins that frame: later keys either side stop blending
+        // through it. Undone to where it was loaded from, the file is put away in "removed" (kept), as REMOVE KEY does.
+        if (undo && poseUndoList.Count == 0 && !poseHadFile) {
+            string path = PosePath(poseTarget);
+            if (path != null && File.Exists(path)) {
+                try {
+                    string dir = Path.Combine(PoseGunsDir, "removed");
+                    Directory.CreateDirectory(dir);
+                    File.Move(path, Path.Combine(dir, Path.GetFileNameWithoutExtension(path) + " " + DateTime.Now.ToString("yyyy-MM-dd HH-mm-ss") + ".json"));
+                } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            }
+            poseDirty = false;
+            PoseShowValues();
+            return;
+        }
         PoseChanged();
         PoseFlush(true);
         PoseShowValues();
@@ -279,6 +296,7 @@ partial class MainWindow {
             poseUndoList.Clear(); poseRedoList.Clear(); poseUndoOwner = "";
             string from = "";
             poseValues = target == "" ? null : PoseLoad(target, out from);
+            poseHadFile = from == "its own file";
             // 2026-12-13 (Tefa: the file line, "takes ...", "started from ..." are "of no use to me"): only why the sliders are off
             poseInfo.Text = target == "" && poseHand == 0 && PoseKeyed ? "The slider is between two keys: the fingers blend from one key's pose to the next here. KEY HERE (under the slider) makes this frame a key to pose."
                           : target == "" ? (poseHand == 0 ? "The left hand is at no spot of the gun: open a Grip zones row (or take a magazine)." : "No gun in hand.")

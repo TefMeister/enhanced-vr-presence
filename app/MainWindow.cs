@@ -341,7 +341,9 @@ partial class MainWindow : Form {
             RobotStick.Button("stop", 1);       // puppet.py ends and hands the controllers back to the simulator (poses "pass")
         }
         gameMenus = true;
-        if (cam.Flying && !leaving) SetFly(false); else Refresh2();
+        // F-440 (Tefa 2026-12-14: "The GAME MENUS button must not reset the view, like MOVE AROUND does"): the camera stays
+        // where it is; only its mouse and keys stand down (Tick, Refresh2) so the game's menus get them. MOVE AROUND brings it home.
+        Refresh2();
     }
     // any robot work brings the hands back: puppet.py run again, as the EVP test start runs it
     void RobotBack() {
@@ -432,14 +434,14 @@ partial class MainWindow : Form {
         RobotPadTick();
         AmmoTick();
         if (cam.Flying) {
-            if (!leaving && GetForegroundWindow() == Handle && !slider.Focused) {
+            if (!leaving && !gameMenus && GetForegroundWindow() == Handle && !slider.Focused) {
                 int f = (Down(Keys.W) ? 1 : 0) - (Down(Keys.S) ? 1 : 0), r = (Down(Keys.D) ? 1 : 0) - (Down(Keys.A) ? 1 : 0), u = (Down(Keys.X) ? 1 : 0) - (Down(Keys.Z) ? 1 : 0);   // 2026-12-06 (Tefa): Z lower, X higher; Q / E step the ticked sliders
                 cam.Move(f, r, u, Down(Keys.ShiftKey), Down(Keys.ControlKey), TICK_MS / 1000.0);
             }
             int pdx, pdy;
-            if (!leaving && input.PollLook(out pdx, out pdy)) cam.Look(pdx, pdy);   // the right-drag without the hook (Input.PollLook)
+            if (!leaving && !gameMenus && input.PollLook(out pdx, out pdy)) cam.Look(pdx, pdy);   // the right-drag without the hook (Input.PollLook)
             cam.Tick();
-            if (!leaving && ticks % 6 == 0 && input.IsGame(GetForegroundWindow())) TakeFront();
+            if (!leaving && !gameMenus && ticks % 6 == 0 && input.IsGame(GetForegroundWindow())) TakeFront();
             if (leaving && cam.AtHome) { leaving = false; cam.Stop(); link.Fly = false; link.Say(); Refresh2(); }
         }
         if (letGoAt >= 0 && ticks >= letGoAt) {
@@ -535,7 +537,7 @@ partial class MainWindow : Form {
         Lit(handBox, handMode == 1); Lit(rightHandBox, handMode == 2); Lit(zoneHandOn, link.Zone != "");
         RobotPadRefresh();
         handBox.Enabled = rightHandBox.Enabled = state.Alive && RobotStick.There;
-        input.Flying = flying || handMode > 0;
+        input.Flying = (flying && !gameMenus) || handMode > 0;   // F-440: in GAME MENUS the mouse over the game is the game's
         bool playable = !cam.Flying && !leaving;
         if (!playable && input.Playing) PlayStick(0, 0);
         input.Playing = playable && !gameMenus;   // GAME MENUS: the keys and mouse are the game's, not the robot's stick

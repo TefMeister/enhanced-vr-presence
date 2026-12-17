@@ -25,6 +25,47 @@ partial class MainWindow {
         new AimRow { Key = "x", Name = "move", Left = "LEFT", Right = "RIGHT", Unit = "cm", Min = -10, Max = 10, Step = 0.5 },
         new AimRow { Key = "size", Name = "size", Left = "SMALLER", Right = "BIGGER", Unit = "%", Min = -50, Max = 50, Step = 1 },
     };
+    // RE8-174 (2026-12-17, Tefa: "you can summon weapons in these games, but can this be baked in to the evp app for re8, so under
+    // weapons tab i can choose what weapon to have in my hand?"): one button per gun; a click sends the command "gun:<item id>"
+    // and the mod (gunpick.cpp, b252 and up) puts it in the case if it is not there and asks the game's own weapon change to
+    // take it in hand. Item ids and weapon numbers measured 2026-12-14 (Visceral RE8 tools/sim/gunsurvey.py, all twelve).
+    class PickGun { public string Name; public uint Item; public int Weapon; }
+    static readonly PickGun[] PICK_GUNS = {
+        new PickGun { Name = "LEMI", Item = 97158149, Weapon = 3046 }, new PickGun { Name = "M1911", Item = 2735256250, Weapon = 3040 },
+        new PickGun { Name = "V61", Item = 1157345091, Weapon = 3047 }, new PickGun { Name = "USM-AI", Item = 3132227914, Weapon = 3124 },
+        new PickGun { Name = "STAKE", Item = 3875003266, Weapon = 3050 }, new PickGun { Name = "SAMURAI EDGE", Item = 949611560, Weapon = 3122 },
+        new PickGun { Name = "F2 RIFLE", Item = 4186049118, Weapon = 3042 }, new PickGun { Name = "WCX", Item = 3003110346, Weapon = 3049 },
+        new PickGun { Name = "DRAGOON", Item = 2146816802, Weapon = 3125 }, new PickGun { Name = "SYG-12", Item = 241847407, Weapon = 3048 },
+        new PickGun { Name = "W870", Item = 738899953, Weapon = 3021 }, new PickGun { Name = "M1897", Item = 2838037082, Weapon = 3036 },
+    };
+    readonly SkinButton[] pickButtons = new SkinButton[12];
+    SkinLabel pickInfo;
+    int pickAskedAt = -1000; string pickAsked = "";
+    const int PICK_H = 76;   // the picker's height above the sliders
+    void PickGunNow(int i) {
+        if (link.Kind != GameKind.Village) { Notice("the gun picker is Village's only for now"); return; }
+        if (!state.Alive) { Notice("the game is not in play"); return; }
+        var g = PICK_GUNS[i];
+        link.Command("gun:" + g.Item);
+        pickAskedAt = ticks; pickAsked = g.Name;
+        pickInfo.Text = "Asked the game for the " + g.Name + " ...";
+    }
+    void RefreshPick() {
+        if (pickInfo == null) return;
+        bool on = link.Kind == GameKind.Village && state.Alive;
+        for (int i = 0; i < pickButtons.Length; i++) {
+            if (pickButtons[i] == null) continue;
+            if (pickButtons[i].Enabled != on) pickButtons[i].Enabled = on;
+            Lit(pickButtons[i], state.Gun == PICK_GUNS[i].Weapon);
+        }
+        if (pickAsked != "" && ticks - pickAskedAt > 50) {   // ten seconds: say what came of it
+            int held = Array.FindIndex(PICK_GUNS, g => g.Weapon == state.Gun);
+            pickInfo.Text = held >= 0 && PICK_GUNS[held].Name == pickAsked ? "The " + pickAsked + " is in hand." : "The " + pickAsked + " did not come into the hand (in a cutscene or a menu? the mod's log says why).";
+            pickAsked = "";
+        }
+        if (!on && link.Kind != GameKind.Village) pickInfo.Text = "The gun picker is Village's only for now.";
+    }
+
     const int AIM_ROW_H = 46, AIM_SLIDER_W = 720, AIM_SCALE = 10;   // the sliders count tenths (0.1 degree, 1 mm, 0.1 %)
     readonly FancySlider[] aimSliders = new FancySlider[7];
     readonly SkinLabel[] aimValues = new SkinLabel[7];
@@ -44,7 +85,16 @@ partial class MainWindow {
         aimUndo = IconOn(page, "↶", 10, 6, () => AimUndoStep(true), "UNDO: the weapon's numbers one step back (a drag, a run of Q / E is one step).");
         aimRedo = IconOn(page, "↷", 50, 6, () => AimUndoStep(false), "REDO: the step UNDO took back, put back.");
         Small("RESET ALL", 10 + 1300 - 110, 6, 110, AimResetAll, page, "RESET ALL: every number of the weapon in hand back to 0. UNDO takes it back.");
-        aimPanel = new SkinPanel { Location = new Point(10, 40), Size = new Size(1300, 7 * AIM_ROW_H + 34), Tint = Term.BoxTint };
+        var pickTitle = Label("GUN IN HAND", 10 + 90, 10, 200, 22, Term.Ink, page);
+        pickTitle.Font = Term.Bold(10f);
+        for (int i = 0; i < PICK_GUNS.Length; i++) {
+            int gi = i;
+            pickButtons[i] = Small(PICK_GUNS[i].Name, 10 + (i % 6) * 150, 36 + (i / 6) * 30, 144, () => PickGunNow(gi), page,
+                "GUN IN HAND: the " + PICK_GUNS[i].Name + " into the hand. If it is not in the case it is put there first (this playthrough only: it is kept if you save). Lit = the gun in hand now.");
+        }
+        pickInfo = Label("", 10 + 920, 40, 370, 50, Term.Dim, page);
+        pickInfo.Font = Term.F(9.5f);
+        aimPanel = new SkinPanel { Location = new Point(10, 40 + PICK_H), Size = new Size(1300, 7 * AIM_ROW_H + 34), Tint = Term.BoxTint };
         page.Controls.Add(aimPanel);
         for (int i = 0; i < AIM_ROWS.Length; i++) {
             int row = i, y = 6 + i * AIM_ROW_H;
@@ -169,6 +219,7 @@ partial class MainWindow {
 
     // five times a second (Refresh2)
     void RefreshWeapon() {
+        RefreshPick();
         if (aimInfo == null || link.DataDir == null) return;
         string path = System.IO.Path.Combine(link.DataDir, "zones.json");
         string sig = AimGroup + "|" + (System.IO.File.Exists(path) ? System.IO.File.GetLastWriteTimeUtc(path).Ticks : 0);
