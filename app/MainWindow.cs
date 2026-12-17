@@ -27,7 +27,7 @@ partial class MainWindow : Form {
     SkinButton flyBox, handBox, rightHandBox, moveAroundBox, gameMenusBox, ammoButton;  // 2026-12-13: lit buttons (were tick boxes)
     int handMode;                            // the mouse moves the robot's hand: 0 none, 1 left (RE8-137), 2 right (RE8-142)
     SkinButton moveButton, firstButton, lastButton, backButton, onButton, letGoButton;
-    SkinButton lookGun, lookHand, orbitLeft, orbitRight, homeButton, arrangeButton, handsUpButton;
+    SkinButton arrangeButton, handsUpButton;   // (Look: gun / hand, the round buttons, To head: the camera row, CamRow.cs)
     const double RIGHT_IS = -1;            // "right" on the buttons = the gun's own x going DOWN (Tefa, 2026-12-06: "plus has to go right, minus left")
     readonly SkinButton[] tuneButtons = new SkinButton[6];
     SkinLabel tuneLabel;
@@ -390,12 +390,6 @@ partial class MainWindow : Form {
         }
         Refresh2();
     }
-    void LookAt(bool gun) {
-        var target = gun ? state.GunW : state.LHandW;
-        if (target == null) return;
-        if (!cam.Mapped) cam.Map(state.CamW, state.HmdRoom);
-        cam.LookAt(target, 0.20);
-    }
     // the game's own window to the left edge, this window right of it, the simulator's preview under this window. Nothing
     // is resized and nothing is brought to the front.
     void Arrange() {
@@ -531,9 +525,7 @@ partial class MainWindow : Form {
         gameMenusBox.Enabled = RobotStick.There;
         Lit(ammoButton, ammoStep >= 0);
         flyBox.Enabled = state.Alive && !leaving;
-        lookGun.Enabled = flying && state.GunW != null;
-        lookHand.Enabled = flying && state.LHandW != null;
-        orbitLeft.Enabled = orbitRight.Enabled = homeButton.Enabled = flying;
+        RefreshCamRow(flying);   // 2026-12-17 (RE8-166, CamRow.cs)
         Lit(handBox, handMode == 1); Lit(rightHandBox, handMode == 2); Lit(zoneHandOn, link.Zone != "" && !ApproachOn); Lit(zoneApproach, ApproachOn);
         RobotPadRefresh();
         handBox.Enabled = rightHandBox.Enabled = state.Alive && RobotStick.There;

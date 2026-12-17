@@ -15,7 +15,7 @@ using System.IO;
 using System.Windows.Forms;
 
 partial class MainWindow {
-    const int SPOT_COL_W = 220, SPOT_ROWS = 14, SPOT_ROW_H = 20, SPOT_GO_W = 36;
+    const int SPOT_COL_W = 220, SPOT_ROWS = 14, SPOT_ROW_H = 21, SPOT_GO_W = 36;
     SkinPanel spotPanel;
     SkinLabel spotHead;
     SkinButton followButton;
@@ -33,11 +33,12 @@ partial class MainWindow {
         for (int i = 0; i < SPOT_ROWS; i++) {
             int n = i, ry = 24 + i * SPOT_ROW_H;
             spotButtons[i] = Button("", 4, ry, SPOT_COL_W - SPOT_GO_W - 12, SPOT_ROW_H - 1, () => SpotClick(n), spotPanel);
-            spotButtons[i].Font = Term.F(8.5f);
+            spotButtons[i].Font = Term.F(7.5f);
+            spotButtons[i].Padding = Padding.Empty;   // 2026-12-17: with the default padding the text was cut at the bottom in a 19 px row
             spotButtons[i].TextAlign = ContentAlignment.MiddleLeft;
             Say(spotButtons[i], "SHOW: this spot's fingers on the hand now, wherever it is; the sliders then tune this spot's pose file.");
             spotGo[i] = Button("GO", SPOT_COL_W - SPOT_GO_W - 4, ry, SPOT_GO_W, SPOT_ROW_H - 1, () => SpotGo(n), spotPanel);
-            spotGo[i].Font = Term.F(8.5f);
+            spotGo[i].Font = Term.F(7.5f);
             Say(spotGo[i], "GO: the robot's hand is driven into this spot for real (a dock: HAND ON its zone; the magazine in the hand: Magazine insert; a spare: AMMO with the magazine still in the gun; the trigger: RT HELD). Shows how the pose sits on the part.");
         }
     }

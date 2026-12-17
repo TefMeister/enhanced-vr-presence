@@ -24,17 +24,17 @@ class FlyCam {
     // the room in the world: world = origin + turn(mapYaw) * room
     double mapYaw, ox, oy, oz;
     public bool Mapped { get; private set; }
-    // an orbit under way: degrees still to go round the centre (room)
-    double orbitLeft, cx, cy, cz;
+    // an orbit under way: degrees still to go round the centre (room); orbitUp: degrees still to go over it (RE8-166)
+    double orbitLeft, orbitUp, cx, cy, cz;
 
     public void Start(double[] headNow) {
         if (headNow != null) { X = headNow[0]; Y = headNow[1]; Z = headNow[2]; Yaw = headNow[3]; Pitch = headNow[4]; }
         wx = X; wy = Y; wz = Z; wyaw = Yaw; wpitch = Pitch;
         home = new[] { X, Y, Z, Yaw, Pitch };
-        Flying = true; Mapped = false; orbitLeft = 0;
+        Flying = true; Mapped = false; orbitLeft = 0; orbitUp = 0;
     }
     public void Stop() { Flying = false; }
-    public void GoHome() { if (home == null) return; orbitLeft = 0; wx = home[0]; wy = home[1]; wz = home[2]; wyaw = home[3]; wpitch = home[4]; }
+    public void GoHome() { if (home == null) return; orbitLeft = 0; orbitUp = 0; wx = home[0]; wy = home[1]; wz = home[2]; wyaw = home[3]; wpitch = home[4]; }
     public bool AtHome { get { return home == null || (Dist(X, Y, Z, home[0], home[1], home[2]) < 0.002 && Math.Abs(Wrap(Yaw - home[3])) < 0.2 && Math.Abs(Pitch - home[4]) < 0.2); } }
 
     static double Dist(double ax, double ay, double az, double bx, double by, double bz) { return Math.Sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by) + (az - bz) * (az - bz)); }
@@ -63,7 +63,7 @@ class FlyCam {
 
     // ---- flying by hand -------------------------------------------------------------------------------------------------
     public void Look(int dxPixels, int dyPixels) {
-        orbitLeft = 0;
+        orbitLeft = 0; orbitUp = 0;
         wyaw = Wrap(wyaw - dxPixels * LOOK_DEG_PER_PIXEL);
         wpitch = Math.Max(-PITCH_MAX, Math.Min(PITCH_MAX, wpitch - dyPixels * LOOK_DEG_PER_PIXEL));
     }
@@ -127,9 +127,58 @@ class FlyCam {
     // go round the thing last looked at, by degrees (positive = to the left as seen from above), keeping the distance
     public void Orbit(double degrees) { orbitLeft += degrees; }
 
+    // ---- RE8-166, the camera row (2026-12-17; design: visceral-re8-vr modding-notes 2026-12-16-hands-up-play-slow-kick-camera-row-todo.md
+    // item 2, Tefa: "10 yes please!"): a thing looked at from one of five sides, named from where YOU stand (the fly
+    // camera's home turn, Ethan's view when flying began), never from the gun's own sides; and over / under it
+    public const int SIDE_LEFT = 0, SIDE_RIGHT = 1, SIDE_ABOVE = 2, SIDE_FACING = 3, SIDE_BEHIND = 4;
+    public const double ABOVE_LEAN = 0.10;     // "above" leans this much of the distance toward you, so "up" in the picture is ahead
+    public const double ELEVATION_MAX = 85.0;  // an orbit over the top stops here (no flip at the pole)
+    public double[] Wanted { get { return new[] { wx, wy, wz, wyaw, wpitch }; } }   // where the head is going (room, degrees)
+    public bool View(double[] world, int side, double metres) {
+        if (!Mapped || world == null || world.Length < 3 || metres <= 0) return false;
+        var t = ToRoom(world);
+        cx = t[0]; cy = t[1]; cz = t[2];
+        double hy = Rad(home != null ? home[3] : wyaw);
+        double fx = -Math.Sin(hy), fz = -Math.Cos(hy), rx = Math.Cos(hy), rz = -Math.Sin(hy);   // your ahead and your right (level)
+        double ox = 0, oy = 0, oz = 0;
+        switch (side) {
+            case SIDE_LEFT: ox = -rx; oz = -rz; break;
+            case SIDE_RIGHT: ox = rx; oz = rz; break;
+            case SIDE_ABOVE: oy = 1; ox = -fx * ABOVE_LEAN; oz = -fz * ABOVE_LEAN; break;
+            case SIDE_FACING: ox = fx; oz = fz; break;          // beyond it, looking back at you
+            case SIDE_BEHIND: ox = -fx; oz = -fz; break;        // between you and it, looking the way you look
+            default: return false;
+        }
+        double len = Math.Sqrt(ox * ox + oy * oy + oz * oz);
+        wx = cx + ox / len * metres; wy = cy + oy / len * metres; wz = cz + oz / len * metres;
+        orbitLeft = 0; orbitUp = 0;
+        Aim(cx, cy, cz);
+        return true;
+    }
+    // over (positive) or under the thing last looked at, by degrees, keeping the distance and the side
+    public void OrbitOver(double degrees) { orbitUp += degrees; }
+    // one step of it, at once (Tick walks it 2 degrees at a time); false = nothing looked at yet
+    public bool ApplyUp(double degrees) {
+        double dx = wx - cx, dy = wy - cy, dz = wz - cz, h = Math.Sqrt(dx * dx + dz * dz), r = Math.Sqrt(h * h + dy * dy);
+        if (r < 1e-4) return false;
+        double e = Math.Atan2(dy, h) * 180.0 / Math.PI, e2 = Math.Max(-ELEVATION_MAX, Math.Min(ELEVATION_MAX, e + degrees));
+        double ux = h > 1e-6 ? dx / h : 0, uz = h > 1e-6 ? dz / h : 1, c = Math.Cos(Rad(e2)), s = Math.Sin(Rad(e2));
+        wx = cx + ux * r * c; wy = cy + r * s; wz = cz + uz * r * c;
+        Aim(cx, cy, cz);
+        return true;
+    }
+
     // one tick: true when the head moved (the file was written)
     public bool Tick() {
         if (!Flying) return false;
+        if (Math.Abs(orbitUp) > 0.01) {   // RE8-166: over / under, along the arc as the orbit round
+            double step = Math.Max(-ORBIT_STEP_DEG, Math.Min(ORBIT_STEP_DEG, orbitUp));
+            orbitUp -= step;
+            if (!ApplyUp(step)) orbitUp = 0;
+            X = wx; Y = wy; Z = wz; Yaw = wyaw; Pitch = wpitch;
+            Link.Head(X, Y, Z, Yaw, Pitch);
+            return true;
+        }
         if (Math.Abs(orbitLeft) > 0.01) {
             double step = Math.Max(-ORBIT_STEP_DEG, Math.Min(ORBIT_STEP_DEG, orbitLeft)), a = Rad(step);
             orbitLeft -= step;

@@ -324,6 +324,41 @@ static class Program {
         check(Math.Abs(room[0]) < 1e-6 && Math.Abs(room[2] + 1.0) < 1e-6, "a world place is found in the room through the map");
         cam.Stop();                                                   // (no head file is written by a stopped camera)
 
+        // 2026-12-17 (RE8-166, the camera row): the five sides are YOURS (the home turn), the distance kept, over and under
+        // (View / ApplyUp only work out where the head is wanted: nothing is written, no Tick is run)
+        var vc = new FlyCam();
+        vc.Start(new[] { 0.0, 1.7, 0.0, 0.0, 0.0 });
+        check(!vc.View(new[] { 0.0, 1.5, -1.0 }, FlyCam.SIDE_LEFT, 0.4), "camera row: nothing is placed before the room is mapped");
+        vc.Map(new[] { 0.0, 1.7, 0, 0, 0, 0, 1 }, new[] { 0.0, 1.7, 0, 0, 0, 0, 1 });   // the room is the world
+        Func<int, double[]> viewAt = side => { vc.View(new[] { 0.0, 1.5, -1.0 }, side, 0.4); return vc.Wanted; };
+        Func<double, double, bool> near = (a, b) => Math.Abs(a - b) < 1e-6;
+        var vw = viewAt(FlyCam.SIDE_LEFT);
+        check(near(vw[0], -0.4) && near(vw[1], 1.5) && near(vw[2], -1.0) && near(vw[3], -90) && near(vw[4], 0), "camera row: your left of the thing, 40 cm, level, looking right at it");
+        vw = viewAt(FlyCam.SIDE_RIGHT);
+        check(near(vw[0], 0.4) && near(vw[3], 90), "camera row: your right, looking left at it");
+        vw = viewAt(FlyCam.SIDE_FACING);
+        check(near(vw[2], -1.4) && near(Math.Abs(vw[3]), 180), "camera row: facing you: beyond it, looking back");
+        vw = viewAt(FlyCam.SIDE_BEHIND);
+        check(near(vw[2], -0.6) && near(vw[3], 0), "camera row: behind you: between you and it, looking the way you look");
+        vw = viewAt(FlyCam.SIDE_ABOVE);
+        double above = Math.Sqrt(vw[0] * vw[0] + (vw[1] - 1.5) * (vw[1] - 1.5) + (vw[2] + 1.0) * (vw[2] + 1.0));
+        check(vw[1] > 1.5 + 0.39 && vw[4] < -80 && near(above, 0.4) && near(vw[3], 0), "camera row: above, 40 cm, looking down with ahead up in the picture");
+        viewAt(FlyCam.SIDE_LEFT);
+        vc.ApplyUp(30);
+        vw = vc.Wanted;
+        check(near(vw[1], 1.5 + 0.4 * Math.Sin(Math.PI / 6)) && near(Math.Sqrt(vw[0] * vw[0] + (vw[1] - 1.5) * (vw[1] - 1.5) + (vw[2] + 1) * (vw[2] + 1)), 0.4) && near(vw[4], -30),
+              "camera row: OVER it by 30 degrees, the distance kept, still looking at it");
+        vc.ApplyUp(200);
+        check(Math.Abs(Math.Atan2(vc.Wanted[1] - 1.5, Math.Abs(vc.Wanted[0])) * 180 / Math.PI - FlyCam.ELEVATION_MAX) < 1e-6, "camera row: over the top stops at " + FlyCam.ELEVATION_MAX + " degrees (no flip)");
+        var vt = new FlyCam();
+        vt.Start(new[] { 0.0, 1.7, 0.0, 90.0, 0.0 });                // you stood turned a quarter to the left (looking down -X)
+        vt.Map(new[] { 0.0, 1.7, 0, 0, 0, 0, 1 }, new[] { 0.0, 1.7, 0, 0, 0, 0, 1 });
+        vt.View(new[] { -1.0, 1.5, 0.0 }, FlyCam.SIDE_LEFT, 0.4);
+        check(near(vt.Wanted[0], -1.0) && near(vt.Wanted[2], 0.4), "camera row: \"your left\" turns with the way you stood, not the world's");
+        vc.Stop(); vt.Stop();
+        check(MainWindow.CamWords(0, FlyCam.SIDE_LEFT, 40) == "40 cm to your left of the gun, looking at it", "camera row: the status line says where GO will go");
+        check(MainWindow.CamRowWidth() <= MainWindow.CAM_ROOM, "camera row: its words fit the window's width (" + MainWindow.CamRowWidth() + " of " + MainWindow.CAM_ROOM + " px)");
+
         // 2026-12-06: The Darkness, a stand-in folder with its program
         string dark = Path.Combine(folder, "the-darkness");
         Directory.CreateDirectory(dark);

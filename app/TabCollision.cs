@@ -77,7 +77,7 @@ partial class MainWindow {
         int top = wallSwitches.Count > 0 ? y + 34 : 8;
         var ranged = vars.FindAll(q => q.HasRange);
         int cols = ranged.Count > 8 ? 3 : 2, per = (ranged.Count + cols - 1) / cols;
-        int colW = 2 * WALL_COL_W / cols, labelW = cols == 3 ? 120 : 170, sliderW = cols == 3 ? 196 : 300;
+        int colW = 2 * WALL_COL_W / cols, labelW = cols == 3 ? 120 : 170, sliderW = cols == 3 ? 140 : 300;   // three: the value fits inside the column (196 cut it off at the window edge)
         for (int i = 0; i < ranged.Count; i++) {
             var v = ranged[i];
             int row = i, x0 = (i / Math.Max(1, per)) * colW, y0 = top + (i % Math.Max(1, per)) * WALL_ROW_H;
@@ -97,7 +97,7 @@ partial class MainWindow {
             wallPanel.Controls.Add(s);
             Say(s, "Drag: " + v.Plain + " The mouse wheel or the arrow keys on it: " + stepWords);
             Small("+", px, y0 + 4, 36, () => WallStep(row, +1), wallPanel, stepWords);
-            var val = Label("", vx, y0 + 9, cols == 3 ? 66 : 100, 22, Term.Ink, wallPanel);
+            var val = Label("", vx, y0 + 9, cols == 3 ? 76 : 100, 22, Term.Ink, wallPanel);
             val.Font = Term.F(10f);
             wallSliders.Add(s); wallValues.Add(val); wallSliderVars.Add(v.Name); wallSliderDeg.Add(deg); wallSliderFine.Add(fine);
         }
