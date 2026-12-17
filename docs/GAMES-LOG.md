@@ -28,6 +28,23 @@ game must supply); what carried over unchanged from another game; what did NOT c
 
 ## The log
 
+### 2026-12-17 · Ashes 2063 (GZDoomVR) · a whole body on bones, driven every drawn frame
+
+- **What the game needed:** the bone table had to carry a PLACE and a SIZE as well as a turn (a small engine
+  addition, proven on test fingers: a segment sliding, a finger growing, one segment stretching); a body rig in the
+  engine (head + two controllers in, joints out) and a pure header that turns the joints into a place and a turn per
+  bone, relative to its parent; a stand-in body (a box figure, 53 bones) built by script through our own IQM writer.
+- **What it has now:** the finger joints carry this app's names (`L_IndexF1` ... `R_Thumb3`), each curling about its
+  own X with positive = closing, and the engine can write any of them each drawn frame. For now the fingers follow
+  grip and trigger; pose files from the Hand poses tab are the next step.
+- **Carries over:** (1) take each bone's turn as "the rig's frame now against the rig's frame of the model's rest
+  pose, laid over the bone's rest turn": then no model has to follow an axis convention, only names and a rest pose.
+  (2) Put every driven bone ON the rig's joint (a place, not a size): arm length per player comes free, and sizing a
+  bone shears whatever hangs below a bent joint. (3) Prove the maths outside the game first: 17 numeric checks over
+  2,000 random poses caught nothing in the game afterwards. (4) A test that brings the game to the front takes the
+  person's keyboard; take pictures without activating the window.
+- **Not established:** nothing worn; how the hand sits on a real controller is one guessed angle.
+
 ### 2026-12-16 · Ashes 2063 (GZDoomVR) · before any tab: can the engine move a bone at all?
 
 - **Built (the game's side only, nothing in the app):** the engine could load models with bones (IQM) and play stored
