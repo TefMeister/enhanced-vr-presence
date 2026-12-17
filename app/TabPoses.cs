@@ -15,6 +15,9 @@
 //
 // The layout is wide, never tall (the family rule): five rows, one per finger, and the finger's three joints across, each
 // with X Y Z sliders and a tick box (Q / E on the desktop, the right stick on the VR face).
+//
+// 2026-12-17 (RE8-150): the spot list is a column at the left (TabSpots.cs). The window could not grow wider (it already fills
+// the room beside the game: CW 1480 of 1504), so the sliders were made narrower (122 -> 100 px) to make room for it.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -34,7 +37,8 @@ partial class MainWindow {
     // outwards, rotate right"): the hands are mirror images, the right hand's X and Z go the other way round (same note).
     static double PoseSign(int hand, int axis) { return hand == 1 && axis != 1 ? -1.0 : 1.0; }
     const int POSE_JOINTS = 15, POSE_DEG = 180;
-    const int POSE_HEAD_H = 72, POSE_TITLES_H = 44, POSE_ROW_H = 48, POSE_CELL_W = 452, POSE_AXIS_W = 150, POSE_SLIDER_W = 122;
+    const int POSE_HEAD_H = 72, POSE_TITLES_H = 44, POSE_ROW_H = 48, POSE_CELL_W = 377, POSE_AXIS_W = 125, POSE_SLIDER_W = 100;
+    const int POSE_PANEL_X = 10 + SPOT_COL_W + 6, POSE_PANEL_W = 1440 - SPOT_COL_W - 6;   // right of the spot list (TabSpots.cs)
     const int POSE_WRITE_TICKS = 3;          // a change is written at most this often (a twentieth of a second)
     const int POSE_UNDO_GAP_TICKS = 20;      // a burst on one slider is one undo step (as the zone rows)
     readonly FancySlider[] poseSliders = new FancySlider[POSE_JOINTS * 3];
@@ -63,9 +67,11 @@ partial class MainWindow {
         poseUndo = IconOn(page, "↶", 270, 34, () => PoseUndoStep(true), "UNDO: the last slider touched, one step back (a drag, a run of Q / E is one step). It never reaches back past that slider.");
         poseRedo = IconOn(page, "↷", 310, 34, () => PoseUndoStep(false), "REDO: the step UNDO took back, put back.");
         BuildPadButtons(page, 370, 34);
+        BuildFollowButton(page, 1070, 34);
 
-        posePanel = new SkinPanel { Location = new Point(10, POSE_HEAD_H), Size = new Size(1440, POSE_TITLES_H + 5 * POSE_ROW_H + 30), Tint = Term.BoxTint };
+        posePanel = new SkinPanel { Location = new Point(POSE_PANEL_X, POSE_HEAD_H), Size = new Size(POSE_PANEL_W, POSE_TITLES_H + 5 * POSE_ROW_H + 30), Tint = Term.BoxTint };
         page.Controls.Add(posePanel);
+        BuildSpotColumn(page, POSE_HEAD_H, posePanel.Height);
         for (int k = 0; k < 3; k++) {
             int x0 = 80 + k * POSE_CELL_W;
             var jt = Label(POSE_JOINT_WORDS[k], x0, 4, 3 * POSE_AXIS_W - 10, 18, Term.Ink, posePanel);
@@ -96,7 +102,7 @@ partial class MainWindow {
                 }
             }
         }
-        poseInfo = Label("", 8, POSE_TITLES_H + 5 * POSE_ROW_H + 4, 1420, 20, Term.Dim, posePanel);
+        poseInfo = Label("", 8, POSE_TITLES_H + 5 * POSE_ROW_H + 4, POSE_PANEL_W - 20, 20, Term.Dim, posePanel);
         poseInfo.Font = Term.F(9.5f);
         Say(poseInfo, "Why the sliders are off, when they are.");
         SetPageHeight(TAB_POSES, POSE_HEAD_H + posePanel.Height + 8);
@@ -117,7 +123,11 @@ partial class MainWindow {
     // the file the sliders write: by the hand picked and where the mod says it is; always THIS gun (Tefa 2026-12-13: "every gun
     // button needs to be removed, they are all so different that every gun just needs to be fine tuned individually")
     string PoseTargetNow() {
-        if (!state.Alive || state.Gun == 0 || state.GunName == "") return "";
+        if (!state.Alive) return "";
+        // 2026-12-17 (RE8-150): a spot SHOWN from the list is the one tuned, wherever the hand is; with no gun out, each hand's
+        // "empty hand" ("no gun @ empty hand")
+        if (link.ShowHand == HandLetter && link.ShowSpot != "") return SpotList.PoseName(state.GunName, SpotGunOut, poseHand, link.ShowSpot);
+        if (!SpotGunOut) return SpotList.PoseName("", false, poseHand, poseHand == 0 ? state.LSpot : state.RSpot);
         string spot = poseHand == 0 ? state.LSpot : state.RSpot;
         if (poseHand == 0 && spot == "") return "";                          // the left hand is at no spot of the gun
         if (spot == "") return state.GunName;                                // the right hand on the grip: the gun's own pose
@@ -141,7 +151,7 @@ partial class MainWindow {
         if (v != null) { from = "its own file"; return v; }
         string inUse = poseHand == 0 ? state.LPose : state.RPose;
         // (a key of a move with no file yet starts from the fingers as drawn there, the blend: never from another key's file)
-        if (!(poseHand == 0 && PoseKeyed) && inUse != "" && inUse != target) { v = PoseRead(inUse); if (v != null) { from = "'" + inUse + "' (the pose the hand takes now)"; return v; } }
+        if (!(poseHand == 0 && PoseKeyed && !Showing) && inUse != "" && inUse != target) { v = PoseRead(inUse); if (v != null) { from = "'" + inUse + "' (the pose the hand takes now)"; return v; } }
         var live = poseHand == 0 ? state.LJoints : state.RJoints;
         if (live != null) { from = "the fingers as the game draws them"; return (double[])live.Clone(); }
         return null;
@@ -283,9 +293,11 @@ partial class MainWindow {
     void RefreshPoses() {
         if (handSpots == null) return;
         string hs = !state.Alive ? "" : "LEFT HAND AT: " + (state.LSpot == "" ? "NO SPOT" : state.LSpot.ToUpperInvariant()) +
-                    "          RIGHT HAND AT: " + (state.RSpot == "" ? "THE GRIP" : state.RSpot.ToUpperInvariant());
+                    "          RIGHT HAND AT: " + (state.RSpot == "" ? "THE GRIP" : state.RSpot.ToUpperInvariant()) +
+                    (Showing ? "          SHOWING ON THE " + (link.ShowHand == "l" ? "LEFT" : "RIGHT") + " HAND: " + SpotList.Short(link.ShowSpot).ToUpperInvariant() : "");
         if (handSpots.Text != hs) handSpots.Text = hs;
         if (poseLeft == null) return;
+        RefreshSpots();
         PoseFlush(false);
         string target = PoseTargetNow();
         string key = target + "|" + poseHand;
@@ -299,7 +311,7 @@ partial class MainWindow {
             poseHadFile = from == "its own file";
             // 2026-12-13 (Tefa: the file line, "takes ...", "started from ..." are "of no use to me"): only why the sliders are off
             poseInfo.Text = target == "" && poseHand == 0 && PoseKeyed ? "The slider is between two keys: the fingers blend from one key's pose to the next here. KEY HERE (under the slider) makes this frame a key to pose."
-                          : target == "" ? (poseHand == 0 ? "The left hand is at no spot of the gun: open a Grip zones row (or take a magazine)." : "No gun in hand.")
+                          : target == "" ? (poseHand == 0 ? "The left hand is at no spot of the gun: click a spot on the left, open a Grip zones row, or take a magazine." : "No gun in hand.")
                           : poseValues == null ? "The fingers could not be read yet (in play, with the mod running)." : "";
             PoseShowValues();
         }

@@ -3,11 +3,13 @@
 //
 //   <game>\reframework\data\visceral_re8\     (Village; for The Darkness, 2026-12-06: <game>\reframework\data\grip_zones\,
 //                                              the folder its port already shares with the Grip Zones window: vr_evp_link.cpp)
-//     evp.json          WRITTEN HERE, whole, twice a second and at every change: puppet, fly, lg, move, step, cmd, cmd_seq.
+//     evp.json          WRITTEN HERE, whole, twice a second and at every change: puppet, fly, lg, move, step, cmd, cmd_seq,
+//                       and (2026-12-17, RE8-150) "show_spot": {"hand": "l" | "r", "spot": "<name>"} only while a spot is SHOWN.
 //                       The mod lets go of everything 2 s after the last rewrite, so a closed or crashed window never
 //                       leaves a puppet hand or a flying camera behind.
 //     evp_state.json    READ HERE: written by the mod four times a second: the gun, the magazine, the hands, the camera.
 //     tracks.json       WRITTEN HERE: the moves' key frames, per gun number (Tracks.cs); a move already there is never replaced.
+//     magtune.json      WRITTEN HERE: the magazine in the hand and the spare, per gun number (MagTune.cs), whole, by a swap.
 //   %LOCALAPPDATA%\OpenXR-Simulator\
 //     head_pose_command.json   WRITTEN HERE: where the simulator's head is (the fly camera); the simulator takes the file away
 //     runtime_status.json      READ HERE once: where the head is before the first flight
@@ -40,6 +42,9 @@ class GameState {
     public string Zone = "";           // the zone the held hand is on (b209), "" = none
     // 2026-12-09 (Visceral RE8 b216): where each hand is and the pose file it took (handpose.h), and FIRE (fireclip.h)
     public string LSpot = "", RSpot = "", LPose = "", RPose = "";
+    // 2026-12-17 (RE8-150): where each hand REALLY is while the app shows another spot on it ("lspot_at" / "rspot_at"; null =
+    // the mod does not say, and then LSpot / RSpot are the shown spot while showing)
+    public string LSpotAt, RSpotAt;
     // 2026-12-11 (the Hand poses tab): the gun's plain name (pose files are named by it); each hand's 15 finger joints as
     // drawn, x y z in degrees each (HandPoses.JOINTS order); null when the game could not read them
     public string GunName = "";
@@ -57,6 +62,13 @@ class GameState {
     public int FireClip;
     public double FireFrames, FireFrame;
     public string FireBody = "";
+    // 2026-12-17 (RE8-151 / RE8-152, the mod's magtune.h): the magazine-in-hand and spare shifts the game USED last: for which
+    // gun (its number, "" = none used yet), whether it has magtune.json, how much of the hold counts (0 at the seat .. 1 out),
+    // the two places in metres (the turns are not in the state file). MagTune false = a mod without the entry.
+    public bool MagTune, MagTuneFile;
+    public string MagTuneGun = "";
+    public double MagTuneFade;
+    public double[] MagTuneHold, MagTuneSpare;
     public System.Collections.Generic.List<ZoneSeen> Zones = new System.Collections.Generic.List<ZoneSeen>();
 }
 
@@ -89,6 +101,16 @@ partial class Link {
     public int FireSeq;
     public double FireFrame;
     public double FireSlow;              // 2026-12-11: PLAY SLOW in percent; 0 = the next shot is held, not slowed
+    // 2026-12-17 (RE8-150, the mod's puppet.h show_spot): the Hand poses tab SHOWS a spot: that hand ("l" / "r") takes that
+    // spot's pose wherever it is, while this window keeps saying so. "" = none (the hand follows where it is: FOLLOW THE HAND).
+    public string ShowHand = "", ShowSpot = "";
+    // 2026-12-17 (RE8-153, HAND APPROACH): the side the app's hand comes into the zone from, in the gun's own axes (puppet.cpp
+    // "near_dir"); written only while the move is an approach ("near-<row>"); null = the mod's own: from the gun's left
+    public double[] NearDir;
+    public void Show(string hand, string spot) {
+        lock (sayLock) { if (string.IsNullOrEmpty(hand) || string.IsNullOrEmpty(spot)) { ShowHand = ""; ShowSpot = ""; } else { ShowHand = hand; ShowSpot = spot; } }
+        Say();
+    }
 
     public void Use(string folder) {
         GameFolder = folder;
@@ -165,6 +187,8 @@ partial class Link {
                 {"puppet", Puppet}, {"fly", Fly}, {"lg", Lg}, {"move", Move}, {"zone", Zone}, {"step", (double)Step}, {"cmd", Cmd}, {"cmd_seq", (double)CmdSeq},
                 {"fire", Fire}, {"fire_seq", (double)FireSeq}, {"fire_frame", FireFrame}, {"fire_slow", FireSlow},
             };
+            if (ApproachMath.IsApproach(Move) && NearDir != null && NearDir.Length >= 3) d["near_dir"] = new List<object> { NearDir[0], NearDir[1], NearDir[2] };
+            if (ShowHand != "" && ShowSpot != "") d["show_spot"] = new Dictionary<string, object> { {"hand", ShowHand}, {"spot", ShowSpot} };
             byte[] bytes = new System.Text.UTF8Encoding(false).GetBytes(Json.Write(d));
             bool ok = false;
             for (int i = 0; i < 5 && !ok; i++) {
@@ -225,6 +249,7 @@ partial class Link {
             s.Zone = Json.Str(get("zone")) ?? "";
             s.LSpot = Json.Str(get("lspot")) ?? ""; s.RSpot = Json.Str(get("rspot")) ?? "";
             s.LPose = Json.Str(get("lpose")) ?? ""; s.RPose = Json.Str(get("rpose")) ?? "";
+            s.LSpotAt = get("lspot_at") as string; s.RSpotAt = get("rspot_at") as string;
             s.GunName = Json.Str(get("gunname")) ?? "";
             var tl = Json.Arr(get("tabs"));
             if (tl != null) { s.Tabs = new List<string>(); foreach (var t in tl) if (t is string) s.Tabs.Add((string)t); }
@@ -237,6 +262,16 @@ partial class Link {
                 s.FireFrames = fire.TryGetValue("frames", out fv) ? Json.Num(fv, 0) : 0;
                 s.FireFrame = fire.TryGetValue("frame", out fv) ? Json.Num(fv, 0) : 0;
                 s.FireBody = fire.TryGetValue("body", out fv) ? (Json.Str(fv) ?? "") : "";
+            }
+            var mt = Json.Obj(get("magtune"));
+            if (mt != null) {
+                object mv;
+                s.MagTune = true;
+                s.MagTuneGun = mt.TryGetValue("gun", out mv) ? (Json.Str(mv) ?? "") : "";
+                s.MagTuneFile = mt.TryGetValue("file", out mv) && Json.Bool(mv);
+                s.MagTuneFade = mt.TryGetValue("fade", out mv) ? Json.Num(mv, 0) : 0;
+                s.MagTuneHold = mt.TryGetValue("hold", out mv) ? Many(mv, 3) : null;
+                s.MagTuneSpare = mt.TryGetValue("spare", out mv) ? Many(mv, 3) : null;
             }
             var part = Json.Obj(get("part"));
             if (part != null) {

@@ -134,8 +134,10 @@ partial class MainWindow {
         int by = 6 + 4 * TUNE_ROW_H + 2;
         zoneHandOn = Small("HAND ON", 160, by, 110, ZoneHandOn, zoneTuner, "HAND ON: the left hand goes onto this zone's part and stays there. The row stays open.\nOn a part that moves (the slide, a pump, a bolt): the big slider at the top then plays the part's pull frame by frame, the hand riding it; KEY HERE makes a frame a key, where the hand's place on the part (the buttons under the slider) and its fingers (the Hand poses tab) are tuned.");
         zoneHandFree = Small("HAND FREE", 274, by, 110, ZoneHandFree, zoneTuner, "HAND FREE: the left hand is the controller's again (or the robot's: move it with LEFT HAND at the top). The row and its sphere stay.");
-        zoneLetGo = Small("CLOSE", 388, by, 90, () => PickZone(""), zoneTuner, "CLOSE: the row closes, the hand is freed and the sphere goes out. The numbers stay as tuned.");
-        zoneInfo = Label("", 492, by + 5, 800, 20, Term.Dim, zoneTuner);
+        // 2026-12-17 (RE8-153, Approach.cs): the hand coming INTO the zone, frame by frame from its edge to its middle
+        zoneApproach = Small("HAND APPROACH", 388, by, 140, ZoneApproach, zoneTuner, "HAND APPROACH: the left hand is held on the line from this zone's EDGE to its MIDDLE, not holding, and the big slider walks it in (\"AT THE EDGE\" ... \"IN THE MIDDLE\").\nThe six sliders of the hand band move the hand at the frame on the slider; the fingers are posed per key on the Hand poses tab. The first frame (the edge) stays at zero, so a real hand crossing the edge never jumps.\nThe hand comes in from where it was when you pressed this (LEFT HAND at the top places it), or from the gun's left if it was inside already.");
+        zoneLetGo = Small("CLOSE", 532, by, 90, () => PickZone(""), zoneTuner, "CLOSE: the row closes, the hand is freed and the sphere goes out. The numbers stay as tuned.");
+        zoneInfo = Label("", 636, by + 5, 656, 20, Term.Dim, zoneTuner);
         zoneInfo.Font = Term.F(9.5f);
         Say(zoneInfo, "What the hand is doing on the open zone, and whose numbers the tuners change.");
         LayoutZones();
@@ -181,7 +183,8 @@ partial class MainWindow {
             // RE8-139, 2026-12-13 (Tefa: "a button that puts the hand on the zone and one button that frees the hand, without closing the
             // Grip zone drop down ... right now the left hand jumps on to the grip zone without me being able to move it"):
             // opening a row lights its sphere only; HAND ON / HAND FREE below. A hand already put on stays on, on the new row.
-            if (link.Zone != "") { link.Zone = row; EndPartMove(); StartPartMove(PartMoveOfRow(row)); link.Say(); }
+            if (link.Zone != "" && ApproachOn && ApproachRow(row)) ApproachStart(row);   // RE8-153: an approach moves to the new row
+            else if (link.Zone != "") { link.Zone = row; EndPartMove(); StartPartMove(PartMoveOfRow(row)); link.Say(); }
             Select("zone", row);
         }
         if (link.DataDir != null) { Zones.WriteOpen(link.DataDir, row); zoneOpenWritten = ticks; sphereOwner = "zone"; }

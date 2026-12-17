@@ -11,6 +11,12 @@
 // (the kick panel's rule, RE8-161). WHAT the sliders move is decided in ONE place, Target(), and said in the band's
 // line; the design's later steps (a hold with no move, the magazine in the hand, the spare, the hand across a zone)
 // each add one case there and nothing else.
+//
+// Step C (2026-12-17, RE8-151 / RE8-152): the design's cases 5 (THE SPARE MAGAZINE) and 6 (THE MAGAZINE IN THE HAND),
+// written to magtune.json (MagTune.cs), the gun in hand's OWN entry only (Tefa: per gun, no "copy to every gun"). They need
+// no puppet hand: the game's own magazine state says when one is in the hand. Three pin buttons at the line's right end
+// pick a case the order would not: AUTO (the order), MAGAZINE IN HAND, SPARE (both work with nothing in the hand too, so
+// the numbers can be set before the next reload).
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -28,7 +34,7 @@ partial class MainWindow {
         "TILT, 1 degree a step (Shift: 5): about the gun's left-right line (the fingers dip toward the barrel, or lift).",
         "TURN, 1 degree a step (Shift: 5): about the gun's up-down line.", "ROLL, 1 degree a step (Shift: 5): about the barrel's line." };
 
-    enum HandTarget { None, PartKey, MagKey, HoldKey }
+    enum HandTarget { None, PartKey, Approach, MagKey, HoldKey, MagHold, Spare }
     readonly FancySlider[] handSliders = new FancySlider[6];
     readonly SkinCheckBox[] handTicks = new SkinCheckBox[6];
     readonly SkinLabel[] handValues = new SkinLabel[6];
@@ -39,11 +45,34 @@ partial class MainWindow {
     bool handSyncing;
     string handHistKey = "", handShown;
 
+    // step C: the pin (0 AUTO, 1 MAGAZINE IN HAND, 2 SPARE), and magtune.json's numbers as last read (a quarter second old at most)
+    static readonly string[] HAND_PIN_NAMES = { "AUTO", "MAGAZINE IN HAND", "SPARE" };
+    static readonly int[] HAND_PIN_W = { 56, 140, 64 };
+    static readonly string[] HAND_PIN_HELP = {
+        "AUTO: the sliders move what the band's order picks (a move on the timeline first, then a hold, then a spare in the hand, then the magazine in the hand).",
+        "MAGAZINE IN HAND, pinned: the sliders move the magazine in the left hand for the gun in hand (its own numbers in magtune.json), whatever else is going on. Works with nothing in the hand too.",
+        "SPARE, pinned: the sliders move the spare magazine (the second one, held while the first is still in the gun) for the gun in hand. Works with nothing in the hand too." };
+    const int HAND_PIN_GAP = 4, MAG_LOOK_TICKS = 15;
+    readonly SkinButton[] handPins = new SkinButton[3];
+    int handPin;
+    double[] magSeen;
+    string magSeenFrom = "none", magSeenKey = "";
+    int magSeenAt = -1000;
+
     void BuildHandBand(SkinPanel page) {
-        handLine = Label("", 10, HAND_Y + 2, CW - 40, 20, Term.Ink, page);
+        int pinsW = HAND_PIN_GAP * 2;
+        foreach (int w in HAND_PIN_W) pinsW += w;
+        handLine = Label("", 10, HAND_Y + 2, CW - 40 - pinsW - 8, 20, Term.Ink, page);
         handLine.Font = Term.Bold(9.5f);
         handLine.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
         Say(handLine, "WHAT THE SIX SLIDERS BELOW MOVE RIGHT NOW, and its six numbers as the file has them. They always move one thing only; this line names it.");
+        for (int i = 0, x = CW - 30 - pinsW; i < 3; x += HAND_PIN_W[i] + HAND_PIN_GAP, i++) {
+            int n = i;
+            handPins[i] = Button(HAND_PIN_NAMES[i], x, HAND_Y, HAND_PIN_W[i], 22, () => { handPin = n; handShown = null; Refresh2(); }, page);
+            handPins[i].Font = Term.F(8.5f);
+            handPins[i].Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            Say(handPins[i], HAND_PIN_HELP[i]);
+        }
         for (int i = 0; i < 6; i++) {
             int n = i, x0 = 8 + (i % 3) * HAND_CELL_W, y = HAND_Y + HAND_LINE_H + (i / 3) * HAND_ROW_H;
             handUndoList[i] = new List<double>(); handRedoList[i] = new List<double>(); handChangedAt[i] = -1000;
@@ -57,7 +86,8 @@ partial class MainWindow {
             s.ValueChanged += (o, e) => { if (!handSyncing) HandSet(n, handSliders[n].Value); };
             page.Controls.Add(s);
             handSliders[i] = s;
-            Say(s, HAND_HELP[i] + "\nIt moves the ONE thing the line above names. On a move, on a frame that is no key: moving it makes that frame a key first, at what is drawn there, so nothing jumps.");
+            Say(s, HAND_HELP[i] + "\nIt moves the ONE thing the line above names. On a move, on a frame that is no key: moving it makes that frame a key first, at what is drawn there, so nothing jumps." +
+                   "\nThe magazine in the hand and the spare go by the MAGAZINE's own lines instead: up = along the magazine toward the gun, front = toward the muzzle.");
             handValues[i] = Label("", x0 + 122 + HAND_SLIDER_W + 4, y + 12, 58, 20, Term.Ink, page);
             handValues[i].Font = Term.F(9.5f);
             int bx = x0 + 122 + HAND_SLIDER_W + 62;
@@ -72,15 +102,31 @@ partial class MainWindow {
         return b;
     }
 
-    // ---- the ONE place that decides what the sliders move (the design's fixed order; step A has two of its cases) ----
+    // ---- the ONE place that decides what the sliders move (the design's fixed order, unless a pin says otherwise) ----
+    // the game's magazine state (reload.h state_code): +10 a spare in the hand, +20 the old one in the palm; 2 in the hand, 6
+    // on its way in pushed by the hand
+    bool SpareInHand { get { return state.Mag >= 10 && state.Mag < 20; } }
+    bool MagInHand { get { int st = state.Mag % 10; return state.Mag < 20 && (st == 2 || st == 6); } }
+    bool MagTuneOk { get { return link.Kind == GameKind.Village && state.Gun > 0; } }
     HandTarget HandTargetNow {
         get {
-            if (!state.Alive || !link.Puppet) return HandTarget.None;
-            if (link.Move != "") return PartMoveOn ? HandTarget.PartKey : HandTarget.MagKey;
-            return link.Zone != "" && link.TrackMove == HOLD_PREFIX + link.Zone && link.TrackGun == state.Gun.ToString() ? HandTarget.HoldKey : HandTarget.None;
+            if (!state.Alive) return HandTarget.None;
+            if (MagTuneOk && handPin == 1) return HandTarget.MagHold;
+            if (MagTuneOk && handPin == 2) return HandTarget.Spare;
+            if (link.Puppet) {
+                // (case 2, RE8-153: the hand across a zone; checked first, an approach is a track move as a part's is)
+                if (link.Move != "") return ApproachOn ? HandTarget.Approach : PartMoveOn ? HandTarget.PartKey : HandTarget.MagKey;
+                if (link.Zone != "" && link.TrackMove == HOLD_PREFIX + link.Zone && link.TrackGun == state.Gun.ToString()) return HandTarget.HoldKey;
+            }
+            if (MagTuneOk && SpareInHand) return HandTarget.Spare;
+            if (MagTuneOk && MagInHand) return HandTarget.MagHold;
+            return HandTarget.None;
         }
     }
-    static bool HandHas(HandTarget t, int which) { return t == HandTarget.PartKey || t == HandTarget.HoldKey || (t == HandTarget.MagKey && which < 3); }
+    static bool IsMagTune(HandTarget t) { return t == HandTarget.MagHold || t == HandTarget.Spare; }
+    static bool HandHas(HandTarget t, int which) { return t == HandTarget.PartKey || t == HandTarget.Approach || t == HandTarget.HoldKey || IsMagTune(t) || (t == HandTarget.MagKey && which < 3); }
+    // an approach on its frame 0 (the zone's edge): locked at zero, nothing to move there
+    bool HandLocked(HandTarget t) { return t == HandTarget.Approach && link.Frame0Locked(HandFrame); }
     // step B (the same day): THE HAND'S HOLD on a part with no move (the magazine zone, a plain front grip): the move
     // "hold-<row>" in tracks.json, its frame 0 (the mod's partmove.cpp adds it to the docked hand). Started by HAND ON.
     const string HOLD_PREFIX = "hold-";
@@ -95,27 +141,55 @@ partial class MainWindow {
         ReadKeys();
     }
     int HandFrame { get { return HandTargetNow == HandTarget.HoldKey ? 0 : link.Step; } }
-    // the app's "right" is the gun's own x going down (RIGHT_IS): the file's number and the slider's differ in sign there
+    // the app's "right" is the gun's own x going down (RIGHT_IS): the file's number and the slider's differ in sign there.
+    // The magazine's own x is taken the same way [hypothesis 2026-12-17: the seated magazine's axes are the gun's].
     static double HandSign(int which) { return which == 0 ? RIGHT_IS : 1; }
-    // the frame's six numbers in the sliders' units (mm, degrees), from the keys as last read from the file
+    static string MagWhat(HandTarget t) { return t == HandTarget.Spare ? Link.MAG_SPARE : Link.MAG_HOLD; }
+    // magtune.json's six numbers for the gun in hand (m, deg), read again at most four times a second (and at once after a write)
+    double[] MagFile(HandTarget t) {
+        string gun = state.Gun.ToString(), what = MagWhat(t), key = gun + "|" + what;
+        if (key != magSeenKey || ticks - magSeenAt >= MAG_LOOK_TICKS) {
+            magSeen = link.MagTuneValues(gun, what, out magSeenFrom);
+            magSeenKey = key; magSeenAt = ticks;
+        }
+        return magSeen;
+    }
+    // the frame's six numbers in the sliders' units (mm, degrees), from the keys (or magtune.json) as last read from the file
     double[] HandNow() {
-        if (keysNow == null || HandTargetNow == HandTarget.None) return null;
+        var t = HandTargetNow;
+        if (t == HandTarget.None) return null;
+        if (IsMagTune(t)) {
+            var m = MagFile(t);
+            return m == null ? null : new[] { m[0] * 1000 * RIGHT_IS, m[1] * 1000, m[2] * 1000, m[3], m[4], m[5] };
+        }
+        if (keysNow == null) return null;
         double[] p = Link.At(keysNow, HandFrame), r = Link.RotAt(keysNow, HandFrame);
         return new[] { p[0] * 1000 * RIGHT_IS, p[1] * 1000, p[2] * 1000, r[0], r[1], r[2] };
     }
-    string HandFrameKey { get { return link.TrackGun + "|" + link.TrackMove + "|" + HandFrame; } }
+    string HandFrameKey {
+        get {
+            var t = HandTargetNow;
+            return IsMagTune(t) ? "magtune|" + state.Gun + "|" + MagWhat(t) : link.TrackGun + "|" + link.TrackMove + "|" + HandFrame;
+        }
+    }
 
     // one slider set to a value (mm or degrees): by a drag, Q / E, RESET, UNDO
     void HandSet(int which, double value, bool history = true) {
         var t = HandTargetNow;
         var now = HandNow();
-        if (now == null || !HandHas(t, which)) return;
+        if (now == null || !HandHas(t, which) || HandLocked(t)) return;
         value = Math.Max(-(which < 3 ? HAND_MM : HAND_DEG), Math.Min(which < 3 ? HAND_MM : HAND_DEG, Math.Round(value)));
         if (Math.Abs(value - Math.Round(now[which])) < 0.5) return;
         if (history) HandRemember(which, now[which]);
         double file = which < 3 ? value / 1000.0 * HandSign(which) : value;
-        if (link.SetKeyValue(HandFrame, which, file) == null) { Notice("the key could not be written into tracks.json"); return; }
-        ReadKeys();
+        if (IsMagTune(t)) {
+            var back = link.SetMagTune(state.Gun.ToString(), MagWhat(t), which, file);
+            if (back == null) { Notice("magtune.json could not be written"); return; }
+            magSeen = back; magSeenFrom = "own"; magSeenKey = state.Gun + "|" + MagWhat(t); magSeenAt = ticks;   // the file, read back
+        } else {
+            if (link.SetKeyValue(HandFrame, which, file) == null) { Notice("the key could not be written into tracks.json"); return; }
+            ReadKeys();
+        }
         Changed();
         handShown = null;
         Refresh2();
@@ -158,26 +232,52 @@ partial class MainWindow {
         return any;
     }
 
+    // step C: the band's line for the magazine in the hand / the spare: whose numbers, the six of them as the FILE has them,
+    // and what the game says it used (its state file: the place only, in mm, for the gun it last placed a magazine for)
+    string MagLine(HandTarget t, double[] now) {
+        bool spare = t == HandTarget.Spare;
+        string name = Setup.GunName(state.Gun).ToUpperInvariant();
+        string whose = magSeenFrom == "own" ? name + "'S OWN" : magSeenFrom == "default" ? name + ": \"DEFAULT\" (the first change makes its own)" : name + ": NOTHING YET";
+        string line = "THE SLIDERS MOVE: " + (spare ? "THE SPARE MAGAZINE" : "THE MAGAZINE IN THE HAND") + ", " + whose +
+                      "   ·   " + now[0].ToString("0") + " / " + now[1].ToString("0") + " / " + now[2].ToString("0") + " mm   " +
+                      now[3].ToString("0") + " / " + now[4].ToString("0") + " / " + now[5].ToString("0") + "°   from " + (spare ? "3 cm beside the held one" : "its measured hold");
+        if (handPin != 0 && !(spare ? SpareInHand : MagInHand)) line += "   ·   pinned: none in the hand now";
+        if (!state.MagTune) return line + "   ·   the mod in the game has no magazine tuning (b240 or later needed)";
+        var used = spare ? state.MagTuneSpare : state.MagTuneHold;
+        if (!state.MagTuneFile) return line + "   ·   game: no magtune.json read yet";
+        if (state.MagTuneGun != state.Gun.ToString() || used == null) return line + "   ·   game: not placed for this gun yet";
+        return line + "   ·   game uses " + (used[0] * 1000 * RIGHT_IS).ToString("0") + " / " + (used[1] * 1000).ToString("0") + " / " + (used[2] * 1000).ToString("0") + " mm" +
+               (spare ? "" : ", " + (state.MagTuneFade * 100).ToString("0") + " % of it");
+    }
+
     void RefreshHand() {
         if (handLine == null) return;
         HandHistFor();
         var t = HandTargetNow;
         var now = HandNow();
+        for (int i = 0; i < 3; i++) Lit(handPins[i], handPin == i);
         string frame = link.Step == 0 ? "THE FIRST FRAME" : link.Step == Link.STEPS ? "THE LAST FRAME" : "FRAME " + link.Step + (OnKey ? " (a key)" : " (no key yet: a slider makes it one)");
         string line;
         if (now == null || t == HandTarget.None)
-            line = "THE SIX SLIDERS: nothing to move yet. Open a Grip zones row and press HAND ON (the hand's place on that part), or press Magazine insert (the magazine's way in).";
+            line = handPin != 0 ? "THE SIX SLIDERS: nothing to move yet: " + HAND_PIN_NAMES[handPin] + " is pinned, but no Village gun is in hand. Take a gun out, or press AUTO."
+                 : "THE SIX SLIDERS: nothing to move yet. Open a Grip zones row and press HAND ON (the hand's place on that part), or press Magazine insert (the magazine's way in), or AMMO (a magazine or a spare in the hand).";
+        else if (IsMagTune(t))
+            line = MagLine(t, now);
         else {
             string nums = "left/right " + now[0].ToString("0") + "   down/up " + now[1].ToString("0") + "   back/front " + now[2].ToString("0") + " mm";
             if (t == HandTarget.HoldKey)
                 line = "THE SLIDERS MOVE: THE HAND'S HOLD ON " + Zones.Label(link.Zone).ToUpperInvariant() + "   ·   " + nums + " from its kept hold   ·   tilt " + now[3].ToString("0") + "   turn " + now[4].ToString("0") + "   roll " + now[5].ToString("0") + "°";
+            else if (t == HandTarget.Approach)
+                line = HandLocked(t)
+                    ? "THE SLIDERS MOVE: THE HAND COMING INTO " + Zones.Label(link.Zone).ToUpperInvariant() + ", AT THE EDGE (FRAME 0): LOCKED AT ZERO, so a hand crossing the edge never jumps. Step in (the big slider) to tune."
+                    : "THE SLIDERS MOVE: THE HAND COMING INTO " + Zones.Label(link.Zone).ToUpperInvariant() + ", " + frame + "   ·   " + nums + " from where the controller has it   ·   tilt " + now[3].ToString("0") + "   turn " + now[4].ToString("0") + "   roll " + now[5].ToString("0") + "°   ·   " + keysNow.Count + " keys";
             else if (t == HandTarget.PartKey)
                 line = "THE SLIDERS MOVE: THE HAND ON THE PART, " + frame + "   ·   " + nums + " from its hold   ·   tilt " + now[3].ToString("0") + "   turn " + now[4].ToString("0") + "   roll " + now[5].ToString("0") + "°   ·   " + keysNow.Count + " keys";
             else
                 line = "THE SLIDERS MOVE: THE MAGAZINE ON ITS WAY IN, " + frame + "   ·   " + nums + " from its seat   ·   " + keysNow.Count + " keys" +
                        (finishNow > 0 ? "   ·   finished by the game from frame " + finishNow : "");
         }
-        string shown = line + "|" + t;
+        string shown = line + "|" + t + "|" + handPin;
         for (int i = 0; i < 6; i++) shown += "|" + handUndoList[i].Count + "/" + handRedoList[i].Count;
         if (shown == handShown) return;
         handShown = shown;
@@ -185,7 +285,7 @@ partial class MainWindow {
         handLine.ForeColor = t == HandTarget.None ? Term.Dim : Term.Ink;
         handSyncing = true;
         for (int i = 0; i < 6; i++) {
-            bool on = now != null && HandHas(t, i);
+            bool on = now != null && HandHas(t, i) && !HandLocked(t);
             handSliders[i].Enabled = handTicks[i].Enabled = handReset[i].Enabled = on;
             handUndo[i].Enabled = on && handUndoList[i].Count > 0;
             handRedo[i].Enabled = on && handRedoList[i].Count > 0;

@@ -18,13 +18,14 @@ using System.Drawing;
 using System.Windows.Forms;
 
 partial class MainWindow {
-    const int CW = 1480, CH = 360;                       // the client area as designed (Tefa's screen: 3440 wide, the game 1936)
+    const int CW = 1480, CH = 392;                       // the client area as designed (Tefa's screen: 3440 wide, the game 1936)
     // 2026-12-06 (Tefa: "i want the EVP controls to always be visible and the others - grip zones and Hand poser and so on, to
     // extend out downwards ... as low as the screen allowes"): the status, the fly strip, the tab row and the timeline stay on
     // top; the open tab's page hangs below them, as tall as it needs, and the window's height follows it (FitHeight), never
     // past the bottom of the screen. Smaller than its content, the window scrolls like any other ("or introduce sliders at
     // the bottom and right hand side, like normal windows do").
-    const int FLY_Y = 28, TABS_Y = 62, ROW_H = 28, TIMELINE_Y = 94, TIMELINE_H = MOVES_Y + 32 + HAND_H + 6, PAGE_Y = TIMELINE_Y + TIMELINE_H + 6;
+    // 2026-12-17 (RE8-166): the camera row of its own under the top row (CamRow.cs); the tabs and everything under them 32 lower
+    const int FLY_Y = 28, CAM_Y = 62, TABS_Y = 94, ROW_H = 28, TIMELINE_Y = 126, TIMELINE_H = MOVES_Y + 32 + HAND_H + 6, PAGE_Y = TIMELINE_Y + TIMELINE_H + 6;
     const int PAGE_SHORT = 44, PAGE_MOVES = 102;
     // 2026-12-11 (RE8-113, Tefa: "can you now build the other tabs into the app"): the tabs of the one-app plan, in its
     // order; each tab's number has a name, so a tab added in the middle moves nothing by hand
@@ -108,11 +109,8 @@ partial class MainWindow {
         handsUpButton.Font = Term.F(9f); handsUpButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         Say(handsUpButton, "HANDS UP: the robot's hands back in the gun hold (the gun low and close in front of you, the left hand by your side), every button let go; started again if GAME MENUS stopped them. The camera stays where it is.");
         ammoButton = Small("AMMO", 504, FLY_Y, 60, AmmoTrip, root, "AMMO: the robot's left hand goes to the ammo pouch, takes a magazine or shells (LG HELD goes on), and comes back in front of you. LG HELD off (Hand poses tab) lets go of it.");
-        lookGun = Small("Look: gun", 574, FLY_Y, 76, () => LookAt(true), root, "The camera jumps to 20 cm from the gun and looks at it. The round buttons then circle it.");
-        lookHand = Small("Look: hand", 654, FLY_Y, 84, () => LookAt(false), root, "The camera jumps to 20 cm from the left hand and looks at it. The round buttons then circle it.");
-        orbitLeft = Small("◀", 742, FLY_Y, 30, () => cam.Orbit(-30), root, "Circle the thing last looked at, a twelfth of the way round, to the left. The distance stays.");
-        orbitRight = Small("▶", 776, FLY_Y, 30, () => cam.Orbit(30), root, "Circle the thing last looked at, a twelfth of the way round, to the right. The distance stays.");
-        homeButton = Small("To head", 810, FLY_Y, 66, () => cam.GoHome(), root, "Fly the camera back to where Ethan's head is. FLY AROUND stays on.");
+        // 2026-12-17 (RE8-166): Look: gun / Look: hand / the two round buttons / To head moved to the camera row (CamRow.cs)
+        BuildCamRow(root, CAM_Y);
         helpButton = Small("HELP && INFO", CW - 10 - 150 - 6 - 116, FLY_Y, 116, ToggleHelp, root, "HELP & INFO: while on, whatever is under the pointer says what it does, here, left of the pointer. Click again for off.\n\nTHE KEYS (with this window or the game in front):\nF = FLY on / off.\n1 2 3 ... 0 = open that zone of the gun in hand (each gun has its own).\n   To set one: open a zone (Grip zones tab), press Ctrl + the number. Its row then shows [number].\nQ = minus, E = plus on every slider whose box is ticked (held: over and over, no pause).\n   To use: tick the box left of a slider (the frame slider, a zone's sliders); tick several to move them together.\nFLY on: W A S D, Z lower, X higher; mouse: right button turn, left button ahead / back and left / right, middle button slide left / right and up / down, wheel nearer / further.\nFLY off: click into the game to play: W A S D walk, the mouse turns; Esc (or Alt+Tab) gives the mouse back.\n\nSAVES: SAVE SETUP keeps the gun in hand only; each gun also saves itself a moment after every change.");
         helpButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         // 2026-12-06, Tefa: "a save button next to HELP & INFO, so i can actually save this setup as a file that the app recognizes"
