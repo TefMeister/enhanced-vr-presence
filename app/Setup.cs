@@ -15,6 +15,7 @@
 //   tracks.json   its entry ("3046": its moves, keys, finish marks)
 //   zones.json    its entry (its own grip zone numbers; "default", for all guns, is not a gun's)
 //   gripdata.txt  its lines ("hold ri3046_Inventory ...": the hand's holds on its parts)
+//   magtune.json  its entry (2026-12-17, RE8-151 / RE8-152: the magazine in the hand and the spare; "default" is not a gun's)
 //
 //   { "app": "Enhanced VR Presence", "kind": "gun", "version": 2, "gun": 3046, "gun_name": "LEMI", "saved": "...",
 //     "tracks": { ... } or null, "zones": { ... } or null, "grip": [ "hold ri3046_Inventory grip ...", ... ] }
@@ -77,6 +78,7 @@ static class Setup {
         object v;
         var tracks = ReadJson(Path.Combine(dataDir, "tracks.json"));
         var zones = ReadJson(Path.Combine(dataDir, "zones.json"));
+        var magtune = ReadJson(Path.Combine(dataDir, "magtune.json"));
         string grip = Path.Combine(dataDir, "gripdata.txt");
         var lines = File.Exists(grip) ? File.ReadAllLines(grip).Where(l => IsGunLine(l, gun)).Select(l => (object)l).ToList() : new List<object>();
         return new Dictionary<string, object> {
@@ -85,6 +87,7 @@ static class Setup {
             {"tracks", tracks != null && tracks.TryGetValue(key, out v) ? v : null},
             {"zones", zones != null && zones.TryGetValue(key, out v) ? v : null},
             {"grip", lines},
+            {"magtune", magtune != null && magtune.TryGetValue(key, out v) ? v : null},
         };
     }
 
@@ -99,6 +102,7 @@ static class Setup {
         object v;
         if (d.TryGetValue("tracks", out v) && v != null) parts.Add("moves");
         if (d.TryGetValue("zones", out v) && v != null) parts.Add("grip zones");
+        if (d.TryGetValue("magtune", out v) && v != null) parts.Add("the magazine in the hand");
         if (d.TryGetValue("grip", out v) && Json.Arr(v) != null && Json.Arr(v).Count > 0) parts.Add(Json.Arr(v).Count + " hand holds");
         return parts.Count == 0 ? "nothing tuned yet" : string.Join(", ", parts);
     }
@@ -122,7 +126,9 @@ static class Setup {
         WriteWhole(Path.Combine(GunFolder(gun, root), "before-load", DateTime.Now.ToString("yyyy-MM-dd HH-mm-ss") + EXT), Json.Write(Cut(dataDir, gun)));
         string key = gun.ToString();
         object v;
-        foreach (var file in new[] { "tracks", "zones" }) {
+        foreach (var file in new[] { "tracks", "zones", "magtune" }) {
+            // a save made before magtune.json (no "magtune" in it at all) leaves the gun's magazine tuning as it is
+            if (file == "magtune" && !d.ContainsKey(file)) continue;
             string p = Path.Combine(dataDir, file + ".json");
             var all = ReadJson(p) ?? new Dictionary<string, object>();
             if (d.TryGetValue(file, out v) && v != null) all[key] = v; else all.Remove(key);

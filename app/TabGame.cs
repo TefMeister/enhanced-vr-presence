@@ -37,12 +37,16 @@ class GameVar {
     public bool HasRange { get { double a, b; return Range(out a, out b); } }
     public double Lo { get { double a, b; Range(out a, out b); return a; } }
     public double Hi { get { double a, b; Range(out a, out b); return b; } }
+    // 2026-12-17 (RE8-164 stage 2): "[deg <lo>..<hi>]" a turn in degrees with its ends, beside the metres' tag
+    public bool IsDegrees { get { return Help.IndexOf("[deg ", StringComparison.Ordinal) >= 0; } }
     bool Range(out double lo, out double hi) {
         lo = hi = 0;
-        int at = Help.IndexOf("[m ", StringComparison.Ordinal), end = at < 0 ? -1 : Help.IndexOf(']', at), dots = at < 0 ? -1 : Help.IndexOf("..", at, StringComparison.Ordinal);
+        string tag = IsDegrees ? "[deg " : "[m ";
+        int at = Help.IndexOf(tag, StringComparison.Ordinal), end = at < 0 ? -1 : Help.IndexOf(']', at), dots = at < 0 ? -1 : Help.IndexOf("..", at, StringComparison.Ordinal);
         if (at < 0 || end < 0 || dots < 0 || dots > end) return false;
         var ci = CultureInfo.InvariantCulture;
-        return double.TryParse(Help.Substring(at + 3, dots - at - 3), NumberStyles.Float, ci, out lo) && double.TryParse(Help.Substring(dots + 2, end - dots - 2), NumberStyles.Float, ci, out hi) && hi > lo;
+        int from = at + tag.Length;
+        return double.TryParse(Help.Substring(from, dots - from), NumberStyles.Float, ci, out lo) && double.TryParse(Help.Substring(dots + 2, end - dots - 2), NumberStyles.Float, ci, out hi) && hi > lo;
     }
     // the sentence without its tags, and its start up to the first colon (a control's name)
     public string Plain { get {

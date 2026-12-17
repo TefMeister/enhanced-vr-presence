@@ -46,6 +46,7 @@ partial class MainWindow {
     // five times a second: another gun came into the hand, or the row lost its move: the hand is freed
     void PartMoveWatch() {
         if (!PartMoveOn || !state.Alive) return;
+        if (ApproachWatch()) return;   // 2026-12-17 (RE8-153): an approach goes by its zone, not by a moving part
         if (state.Gun.ToString() != link.TrackGun || PartMoveOfRow(link.Zone) == null) ZoneHandFree();
     }
 
@@ -53,12 +54,13 @@ partial class MainWindow {
     string bandShown;
     void RefreshBand(PartMoveSeen band) {
         if (moveButton == null || slider == null) return;
-        string title = band != null ? band.Title : "Magazine insert";
+        bool near = ApproachOn;   // 2026-12-17 (RE8-153): HAND APPROACH plays the hand into the zone
+        string title = near ? "Hand approach" : band != null ? band.Title : "Magazine insert";
         if (title == bandShown) return;
         bandShown = title;
         moveButton.Text = title;
-        slider.LeftText = band != null ? "AT REST" : "AT THE MOUTH";
-        slider.RightText = band != null ? "FULLY PULLED" : "SEATED";
+        slider.LeftText = near ? "AT THE EDGE" : band != null ? "AT REST" : "AT THE MOUTH";
+        slider.RightText = near ? "IN THE MIDDLE" : band != null ? "FULLY PULLED" : "SEATED";
         slider.Invalidate();
         Say(moveButton, band != null
             ? title.ToUpperInvariant() + ": the left hand goes onto this part (the same as HAND ON) and the slider plays its pull: the first frame = the part at rest, the last = fully pulled, the hand riding it.\nKEY HERE makes a frame a key: there the hand's place on the part (the buttons under the slider) and its fingers (the Hand poses tab) are tuned. Between keys it all blends. The keys sit on how far the part is pulled, so a real pull in the headset uses them too."
@@ -90,6 +92,7 @@ partial class MainWindow {
     string PoseMoveSpot {
         get {
             if (link.Move == MAG_MOVE) return "magazine in hand";
+            if (ApproachOn) return ReadyAtRow(link.Zone);   // 2026-12-17 (RE8-153): the fingers coming into the zone
             switch (link.Zone) { case "part": return "slide"; case "slide-left": return "slide from the left"; case "grip": return "front grip"; default: return ""; }
         }
     }

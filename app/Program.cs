@@ -11,6 +11,7 @@
 // file (or just "show yourself") to the running copy through Handoff and ends.
 using System;
 using System.IO;
+using System.Linq;
 using System.Windows.Forms;
 
 static class Program {
@@ -118,26 +119,110 @@ static class Program {
         check(link.TurnKey(0, 0, 5) == null, "the magazine's move has no hand turn");
         check(Json.Write(Json.Obj(Json.Obj(Json.Parse(File.ReadAllText(Path.Combine(data, "tracks.json"))))["3046"])["mag-insert"]) == magBefore, "the magazine's move is untouched by all of that");
 
+        // 2026-12-17 (RE8-151 / RE8-152, the hand band's step C): magtune.json, per gun, whole, read back
+        string mtPath = Path.Combine(data, "magtune.json");
+        File.Delete(mtPath);
+        string mtFrom;
+        var mt0 = link.MagTuneValues("3046", Link.MAG_HOLD, out mtFrom);
+        check(mt0 != null && mtFrom == "none" && mt0[1] == 0, "magtune: no file = nothing in use, all six 0");
+        var mt1 = link.SetMagTune("3046", Link.MAG_HOLD, 1, 0.03);
+        check(mt1 != null && Math.Abs(mt1[1] - 0.03) < 1e-9 && mt1[0] == 0 && mt1[5] == 0, "magtune: the LEMI's magazine in hand 30 mm up, read back from the file");
+        var mtFile = Json.Obj(Json.Obj(Json.Obj(Json.Parse(File.ReadAllText(mtPath)))["3046"])["hold"]);
+        check(Json.Arr(mtFile["pos"]).Count == 3 && Json.Arr(mtFile["rot"]).Count == 3 && Json.Num(Json.Arr(mtFile["pos"])[1], 0) == 0.03, "magtune: written as the mod reads it (\"3046\" -> \"hold\" -> \"pos\" / \"rot\")");
+        check(link.SetMagTune("3046", Link.MAG_SPARE, 5, 12) != null && link.MagTuneValues("3046", Link.MAG_HOLD, out mtFrom)[1] == 0.03, "magtune: the spare rolled 12 degrees, the hold kept");
+        File.WriteAllText(mtPath, "{\"default\":{\"hold\":{\"pos\":[0.01,0,0],\"rot\":[0,0,0]}},\"3040\":{\"hold\":{\"pos\":[0,0,0.02]}}}");
+        var mtD = link.MagTuneValues("3046", Link.MAG_HOLD, out mtFrom);
+        check(mtFrom == "default" && mtD[0] == 0.01, "magtune: a gun with no entry of its own shows \"default\"'s");
+        var mt2 = link.SetMagTune("3046", Link.MAG_HOLD, 2, -0.005);
+        check(mt2 != null && mt2[0] == 0.01 && mt2[2] == -0.005, "magtune: its first change makes its own entry from \"default\"'s numbers (nothing jumps)");
+        string mtAll = File.ReadAllText(mtPath);
+        check(mtAll.Contains("\"3040\"") && mtAll.Contains("\"default\"") && Json.Num(Json.Arr(Json.Obj(Json.Obj(Json.Obj(Json.Parse(mtAll))["default"])["hold"])["pos"])[2], 9) == 0,
+              "magtune: the other guns and \"default\" are kept as they were (no copy to every gun)");
+        check(link.SetMagTune("default", Link.MAG_HOLD, 0, 0.02) == null, "magtune: \"default\" is never written by the app");
+        File.WriteAllText(mtPath, "{\"3046\":{\"hold\":");
+        check(link.SetMagTune("3046", Link.MAG_HOLD, 0, 0.02) == null && File.ReadAllText(mtPath) == "{\"3046\":{\"hold\":", "magtune: a file it cannot read is never written over");
+        File.Delete(mtPath);
+
+        // 2026-12-17 (RE8-150, the spot list): SHOW in evp.json, the spots of each hand, their pose files and their numbers
+        link.Show("l", "magazine in hand");
+        link.SayAndWait();
+        var showSaid = Json.Obj(Json.Parse(File.ReadAllText(Path.Combine(data, "evp.json"))));
+        var sh = showSaid != null && showSaid.ContainsKey("show_spot") ? Json.Obj(showSaid["show_spot"]) : null;
+        check(sh != null && Json.Str(sh["hand"]) == "l" && Json.Str(sh["spot"]) == "magazine in hand", "SHOW: evp.json says show_spot {hand l, spot \"magazine in hand\"}");
+        link.Show("", "");
+        link.SayAndWait();
+        check(!Json.Obj(Json.Parse(File.ReadAllText(Path.Combine(data, "evp.json")))).ContainsKey("show_spot"), "FOLLOW THE HAND: show_spot is gone from evp.json");
+        var spotsL = SpotList.For(0, true, new[] { "part", "mag", "mag-hc", "grip", "well" });
+        check(spotsL.Contains("slide") && spotsL.Contains("ready at slide") && spotsL.Contains("magazine") && spotsL.Contains("magazine in hand") && spotsL.Contains("spare in hand")
+              && spotsL.Contains("ready at front grip") && spotsL.Contains("ready at pouch") && spotsL.Contains("free"), "spots: the left hand's list has the docks, the ready spots, the magazine's, the pouch and free");
+        check(spotsL.Count == spotsL.Distinct().Count() && !spotsL.Exists(x => x.Contains("well")) && spotsL.Count <= 14, "spots: no spot twice (mag and mag-hc are one magazine), no well, and it fits the column (" + spotsL.Count + ")");
+        check(!SpotList.For(0, true, new[] { "part" }).Contains("magazine in hand"), "spots: a gun with no magazine zone has no magazine spots");
+        var spotsR = SpotList.For(1, true, null);
+        check(spotsR.Count == 2 && spotsR[0] == SpotList.GRIP && spotsR[1] == "trigger pulled", "spots: the right hand's list is the grip and the trigger pulled");
+        check(SpotList.For(0, false, null).SequenceEqual(new[] { "empty hand" }) && SpotList.For(1, false, null).SequenceEqual(new[] { "empty hand" }), "spots: with no gun out each hand has its one empty-hand spot");
+        check(SpotList.PoseName("LEMI", true, 0, "magazine in hand") == "LEMI @ magazine in hand" && SpotList.PoseName("LEMI", true, 1, SpotList.GRIP) == "LEMI"
+              && SpotList.PoseName("", false, 0, "empty hand") == "no gun @ empty hand" && SpotList.PoseName("", false, 0, "free") == "", "spots: each spot's pose file is the one the mod looks for first");
+        string hp = Path.Combine(folder, "reframework", "data", "hand_poser");
+        if (Directory.Exists(hp)) Directory.Delete(hp, true);
+        Directory.CreateDirectory(Path.Combine(hp, "guns"));
+        File.WriteAllText(Path.Combine(hp, "guns", "M1911 @ magazine.json"), "{\"joints\":{}}");
+        check(SpotNumbers.Code("LEMI", "l", "ready at pouch", hp) == "A" && SpotNumbers.Code("LEMI", "l", "free", hp) == "", "numbers: the pouch is A on every gun, free has no number");
+        check(SpotNumbers.Code("LEMI", "l", "ready at slide", hp) == "L1" && SpotNumbers.Code("LEMI", "l", "slide", hp) == "L2" && SpotNumbers.Code("LEMI", "l", "ready at slide", hp) == "L1",
+              "numbers: a gun's spots are numbered as met, and keep their number");
+        check(SpotNumbers.Code("LEMI", "r", "trigger pulled", hp) == "R1" && SpotNumbers.Code("LEMI", "r", SpotList.NumberName(1, SpotList.GRIP), hp) == "", "numbers: the right hand's own list; the grip has none");
+        check(SpotNumbers.Code("M1911", "l", "slide", hp) == "L2" && SpotNumbers.Code("M1911", "l", "magazine", hp) == "L1", "numbers: a gun met for the first time numbers its posed spots first (spot_numbers.json, as Hand Poser)");
+        Directory.Delete(hp, true);
+
+        // 2026-12-17 (RE8-153, HAND APPROACH): the side the hand comes from, the locked edge key, near_dir in evp.json
+        var nd = ApproachMath.Dir(new[] { 0.3, 0, 0 }, new[] { 0.0, 0, 0 }, 0.1, new[] { 0.0, 0, 0, 0, 0, 0, 1 });
+        check(nd != null && nd[0] == 1 && nd[1] == 0 && nd[2] == 0, "approach: a hand 30 cm along the unturned gun's +x comes in from +x");
+        double h45 = Math.Sqrt(0.5);
+        nd = ApproachMath.Dir(new[] { 0.0, 0, 0.3 }, new[] { 0.0, 0, 0 }, 0.1, new[] { 0.0, 0, 0, 0, h45, 0, h45 });
+        check(nd != null && Math.Abs(nd[0] + 1) < 1e-3 && Math.Abs(nd[2]) < 1e-3, "approach: the gun turned a quarter about up: the side is taken in the gun's own axes");
+        nd = ApproachMath.Dir(new[] { 0.02, 0, 0 }, new[] { 0.0, 0, 0 }, 0.1, new[] { 0.0, 0, 0, 0, 0, 0, 1 });
+        check(nd != null && nd.SequenceEqual(ApproachMath.GUN_LEFT), "approach: a hand already inside the zone comes from the gun's left");
+        check(ApproachMath.Dir(null, new[] { 0.0, 0, 0 }, 0.1, new[] { 0.0, 0, 0, 0, 0, 0, 1 }) == null, "approach: no hand read: no side said (the mod's own default)");
+        link.TrackGun = "3046"; link.TrackMove = "near-part";
+        check(link.EnsureMove("3046", "near-part") && link.Keys() != null && link.Keys().Count == 2 && link.KeyValues(0).All(v => v == 0), "approach: near-part made, 60 steps, the edge key at zero");
+        check(link.SetKeyValue(0, 1, 0.01) == null && link.NudgeKey(0, 1, 0.01) == null && link.TurnKey(0, 2, 5) == null && link.Frame0Locked(0), "approach: the key at the edge (frame 0) cannot be moved or turned");
+        var nk = link.SetKeyValue(30, 1, 0.012);
+        check(nk != null && Math.Abs(nk[1] - 0.012) < 1e-9 && link.KeyValues(0).All(v => v == 0) && !link.Frame0Locked(30), "approach: half way in (frame 30) the hand moved 12 mm up; the edge stays at zero");
+        link.UseMagTrack();
+        check(!link.Frame0Locked(0), "approach: only an approach's edge is locked (the magazine's first frame is not)");
+        link.Move = "near-part"; link.Zone = "part"; link.NearDir = new[] { 1.0, 0, 0 };
+        link.SayAndWait();
+        var ndSaid = Json.Obj(Json.Parse(File.ReadAllText(Path.Combine(data, "evp.json"))));
+        var ndArr = ndSaid.ContainsKey("near_dir") ? Json.Arr(ndSaid["near_dir"]) : null;
+        check(ndArr != null && ndArr.Count == 3 && Json.Num(ndArr[0], 0) == 1 && Json.Str(ndSaid["move"]) == "near-part" && Json.Str(ndSaid["zone"]) == "part", "approach: evp.json says zone, move near-part and near_dir");
+        link.Move = ""; link.Zone = "";
+        link.SayAndWait();
+        check(!Json.Obj(Json.Parse(File.ReadAllText(Path.Combine(data, "evp.json")))).ContainsKey("near_dir"), "approach: no near_dir when the move is no approach");
+        link.NearDir = null;
+
         // SAVES PER GUN (Setup.cs), all inside the stand-in folder: a save holds one gun, a load changes only that gun
         string sroot = Path.Combine(folder, "setups");
         Func<string, string> rd = f => File.ReadAllText(Path.Combine(data, f));
         link.AddKey(30);
         File.WriteAllText(Path.Combine(data, "zones.json"), "{\"default\":{\"mag\":{\"r\":0.12}},\"3046\":{\"mag\":{\"x\":0.066,\"y\":-0.088,\"z\":-0.01}},\"3021\":{\"grip\":{\"r\":0.1}}}");
         File.WriteAllText(Path.Combine(data, "gripdata.txt"), "# holds\nhold ri3046_Inventory slide 1 2 3 0 0 0 1\nhold ri3021_Inventory grip 4 5 6 0 0 0 1\n");
+        File.WriteAllText(Path.Combine(data, "magtune.json"), "{\"3046\":{\"hold\":{\"pos\":[0,0.031,0],\"rot\":[0,0,0]}},\"3021\":{\"spare\":{\"pos\":[0.0123,0,0],\"rot\":[0,0,0]}}}");
         string lemiFile = Path.Combine(Setup.GunFolder(3046, sroot), "two back" + Setup.EXT);
         string holds = Setup.Save(data, 3046, lemiFile);
         check(holds.Contains("moves") && holds.Contains("grip zones") && holds.Contains("1 hand holds"), "SAVE SETUP keeps the LEMI's moves, zones and its one hand hold (" + holds + ")");
         string saved = File.ReadAllText(lemiFile);
         check(saved.Contains("ri3046") && !saved.Contains("ri3021") && !saved.Contains("\"3040\"") && !saved.Contains("\"default\""), "the LEMI's save holds no other gun and not the all-guns numbers");
+        check(holds.Contains("the magazine in the hand") && saved.Contains("0.031") && !saved.Contains("0.0123"), "the LEMI's save holds its magazine tuning and not the shotgun's");
         // later: both guns changed
         link.RemoveKey(30);
         File.WriteAllText(Path.Combine(data, "zones.json"), "{\"default\":{\"mag\":{\"r\":0.15}},\"3046\":{\"mag\":{\"x\":0.5}},\"3021\":{\"grip\":{\"r\":0.2}}}");
         File.WriteAllText(Path.Combine(data, "gripdata.txt"), "# holds\nhold ri3046_Inventory slide 9 9 9 0 0 0 1\nhold ri3021_Inventory grip 7 7 7 0 0 0 1\n");
+        File.WriteAllText(Path.Combine(data, "magtune.json"), "{\"3046\":{\"hold\":{\"pos\":[0,0.099,0],\"rot\":[0,0,0]}},\"3021\":{\"spare\":{\"pos\":[0.007,0,0],\"rot\":[0,0,0]}}}");
         check(Setup.Load(data, lemiFile, sroot) == 3046, "LOAD SETUP says the save is the LEMI's");
         check(link.Keys().Exists(k => k.At == 30), "the LEMI's key at 30 is back");
         check(rd("zones.json").Contains("0.066") && rd("zones.json").Contains("0.2") && rd("zones.json").Contains("0.15"), "the LEMI's zones are back; the shotgun's and the all-guns numbers stay as they are now");
         check(rd("gripdata.txt").Contains("ri3046_Inventory slide 1 2 3") && rd("gripdata.txt").Contains("ri3021_Inventory grip 7 7 7") && rd("gripdata.txt").Contains("# holds"), "the LEMI's hold is back; the shotgun's stays as it is now");
         check(rd("tracks.json").Contains("\"3040\""), "another gun's moves in tracks.json are left alone");
+        check(rd("magtune.json").Contains("0.031") && !rd("magtune.json").Contains("0.099") && rd("magtune.json").Contains("0.007"), "the LEMI's magazine tuning is back; the shotgun's stays as it is now");
         var before = Directory.GetFiles(Path.Combine(Setup.GunFolder(3046, sroot), "before-load"));
         check(before.Length == 1 && File.ReadAllText(before[0]).Contains("ri3046_Inventory slide 9 9 9"), "what the LEMI had is kept in the LEMI's before-load folder");
         Setup.Autosave(data, 3021, sroot);
@@ -148,7 +233,7 @@ static class Program {
         File.WriteAllText(Path.Combine(sroot, "old" + Setup.EXT), "{\"app\":\"Enhanced VR Presence\",\"kind\":\"setup\",\"version\":1,\"files\":{\"wall.txt\":\"hand 6.0\n\"}}");
         check(Setup.Load(data, Path.Combine(sroot, "old" + Setup.EXT), sroot) == 0 && rd("wall.txt") == "hand 6.0\n", "a first-version save (everything in one) still loads, whole");
         Directory.Delete(sroot, true);
-        foreach (string f in new[] { "zones.json", "gripdata.txt", "wall.txt" }) File.Delete(Path.Combine(data, f));
+        foreach (string f in new[] { "zones.json", "gripdata.txt", "wall.txt", "magtune.json" }) File.Delete(Path.Combine(data, f));
         link.RemoveKey(30);
 
         // the number keys, per gun (Hotkeys.cs)

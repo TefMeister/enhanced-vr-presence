@@ -180,7 +180,10 @@ partial class Link {
 
     // the key the slider stands on, moved by metres along one of the gun's own axes (0 x, 1 y, 2 z); the mod reads
     // tracks.json again within a third of a second. Returns the key's three numbers (null = not a key, or no file).
+    // 2026-12-17 (RE8-153): an approach's key at frame 0 (the zone's edge) is LOCKED at zero: a hand crossing the edge never jumps
+    public bool Frame0Locked(int step) { return step == 0 && ApproachMath.IsApproach(TrackMove); }
     public double[] NudgeKey(int step, int axis, double metres) {
+        if (Frame0Locked(step)) return null;
         var keys = Keys();
         var key = keys == null ? null : keys.FirstOrDefault(k => k.At == step);
         if (key == null) return null;
@@ -196,6 +199,7 @@ partial class Link {
     // there, so only the number asked for changes. Returns the frame's six numbers as the FILE has them afterwards
     // (null = not written).
     public double[] SetKeyValue(int step, int which, double value) {
+        if (Frame0Locked(step)) return null;
         var keys = Keys();
         if (keys == null || which < 0 || which > 5 || step < 0 || step > STEPS || (which >= 3 && MagTrack)) return null;
         var key = keys.FirstOrDefault(k => k.At == step);
@@ -218,6 +222,7 @@ partial class Link {
     // 2026-12-14 (RE8-140): the key the slider stands on, TURNED by degrees about one of the gun's own axes (0 x: tilt,
     // 1 y: turn, 2 z: roll). A part's move only. Returns the key's three turns (null = not a key, or no file).
     public double[] TurnKey(int step, int axis, double degrees) {
+        if (Frame0Locked(step)) return null;
         var keys = Keys();
         var key = keys == null ? null : keys.FirstOrDefault(k => k.At == step);
         if (key == null || MagTrack) return null;

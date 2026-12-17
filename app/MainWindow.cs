@@ -534,7 +534,7 @@ partial class MainWindow : Form {
         lookGun.Enabled = flying && state.GunW != null;
         lookHand.Enabled = flying && state.LHandW != null;
         orbitLeft.Enabled = orbitRight.Enabled = homeButton.Enabled = flying;
-        Lit(handBox, handMode == 1); Lit(rightHandBox, handMode == 2); Lit(zoneHandOn, link.Zone != "");
+        Lit(handBox, handMode == 1); Lit(rightHandBox, handMode == 2); Lit(zoneHandOn, link.Zone != "" && !ApproachOn); Lit(zoneApproach, ApproachOn);
         RobotPadRefresh();
         handBox.Enabled = rightHandBox.Enabled = state.Alive && RobotStick.There;
         input.Flying = (flying && !gameMenus) || handMode > 0;   // F-440: in GAME MENUS the mouse over the game is the game's
