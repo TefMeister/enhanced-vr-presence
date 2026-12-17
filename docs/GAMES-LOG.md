@@ -190,3 +190,22 @@ game must supply); what carried over unchanged from another game; what did NOT c
   vote, weighed by depth, so opposite ones cancel.
 - **What the person wants from the app:** every size, limit and distance as a slider to dial at the monitor. Ship
   first guesses as guesses; do not spend rounds polishing numbers the person will tune.
+
+### Village, 2026-12-17 (late): finger shapes on sliders, the holster draw, the hand-tuning band's last cases
+
+- **Collision shapes thinner than the skin cannot be seen as solid balls.** Village's balls have no see-through (measured
+  2026-12-14), so the finger shapes are drawn over everything (`set_IgnoreDepth`). **Carries over:** any game whose
+  marker balls are solid needs the "over everything" switch for shapes that sit inside the body.
+- **A part that asks for its markers after the frame's flush** (it measures the joints as drawn) gets them shown but
+  never placed unless the pool accepts last frame's asks. **Carries over:** the pool's place step takes "this frame or
+  the one before".
+- **A game's quick slot is a small object, not a number** (Village: `app.QuickSlotName.Value` in a static field).
+  Reading the type list off the exe (tdb-read.py) settled it in minutes after four builds of guessing numbers.
+  **Carries over:** read the method's real signature before passing it anything.
+- **The app grew by patches drafted beside the live session** (magazine in hand / spare, the spot list with SHOW,
+  HAND APPROACH, the camera row), each built and self-tested in scratch, then applied and proven against the game:
+  128 self-checks, then n=1 proofs on the simulator (SHOW took "LEMI @ magazine"; a key at frame 30 moved the hand
+  34 mm; the magazine moved 34 mm along itself). **Carries over:** every case in the band proves itself by reading the
+  game's own state file back, not by echoing what was sent.
+- **Two overlapping grip zones** switch the fingers half way into one of them (the nearest zone wins). A rule for
+  which zone owns the hand during HAND APPROACH is still to be decided with the person.
