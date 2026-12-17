@@ -247,6 +247,14 @@ static class Program {
         dlink.Use(dark);
         check(dlink.Kind == GameKind.Darkness && dlink.DataDir.EndsWith(Path.Combine("data", "grip_zones")), "The Darkness: its data folder is the Grip Zones one");
         check(Zones.FileKey("part") == "part" && Setup.GunName(124) == "The Darkness gun 124", "The Darkness: the slide's zone stays \"part\", its guns are its own");
+        // 2026-12-17: Condemned 2, a stand-in folder with its program (C2-003)
+        string c2 = Path.Combine(folder, "condemned-2");
+        Directory.CreateDirectory(c2);
+        File.WriteAllText(Path.Combine(c2, "condemned2recomp.exe"), "stand-in");
+        var clink = new Link();
+        clink.Use(c2);
+        check(clink.Kind == GameKind.Condemned2 && clink.DataDir == Path.Combine(c2, "evp") && clink.GameName == "Condemned 2", "Condemned 2: known by its program, its data folder is evp beside it");
+        clink.Use(dark);
         Directory.CreateDirectory(dlink.DataDir);
         dlink.EnsureTracks();
         check(!File.Exists(Path.Combine(dlink.DataDir, "tracks.json")), "The Darkness: no moves are written for it");

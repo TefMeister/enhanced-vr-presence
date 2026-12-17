@@ -28,6 +28,26 @@ game must supply); what carried over unchanged from another game; what did NOT c
 
 ## The log
 
+### 2026-12-17 · Condemned 2 (our own port, same SDK as The Darkness) · the link and the fly camera
+
+- **What the game needed:** the same two files as The Darkness, in a folder of its own (`evp` beside
+  `condemned2recomp.exe`); a head that can be split in two (the kept head for the hand IK, the real one for the
+  picture). Condemned 2's hand IK lays each controller against the head along the GAME camera's turn (before the head
+  turn), so freezing only the head's place for the hands was enough: the picture moves by the real head minus the kept
+  one, laid along the game camera's rows, AFTER the hands took their camera.
+- **What it has now:** the app finds the game by its program (`GameKind.Condemned2`), the state file names the tabs
+  it answers (`freeze`, `game`), FLY works (pretend head 0.5 m aside and 40 degrees turned: the hand targets unchanged
+  to 0.1 unit). The Game tab needs nothing new: the MCP Game Bridge is in the game.
+- **Carried over unchanged:** the file names and shapes, the 2 s staleness rule, the room places (cam_w = hmd_room =
+  the kept head, the controllers as the hands), the robot-free test (VR Bench pins the controllers in the room so they
+  do not ride along with the flown head).
+- **Did not carry over:** The Darkness's zones, poses, holsters (Condemned 2 has no gun model of ours yet); its
+  `reframework\data\grip_zones` folder name (meaningless here).
+- **Traps:** the app's status line and helpers asked "Village or The Darkness?" in a few places: a third game needs its
+  own branch there (gun naming, the status line). A game whose two-handed guns have their own off-hand IK key
+  (`IK ON LeftArm Weapon IK_Attach`) wants that arm back from the mod while the gun is out: the Grip zones work for
+  such a game should start from the game's own socket, not a zone of ours.
+
 ### 2026-12-17 · Ashes 2063 (GZDoomVR) · a whole body on bones, driven every drawn frame
 
 - **What the game needed:** the bone table had to carry a PLACE and a SIZE as well as a turn (a small engine

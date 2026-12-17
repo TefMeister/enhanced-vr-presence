@@ -45,6 +45,7 @@ static class Setup {
     };
     public static string GunName(int gun) {
         if (Link.Current == GameKind.Darkness) return "The Darkness gun " + gun;   // its model numbers, not Village's
+        if (Link.Current == GameKind.Condemned2) return "Condemned 2 weapon " + gun;
         string n; return Names.TryGetValue(gun, out n) ? n : "gun " + gun;
     }
     // a gun's own folder (its name, with the number for guns that share one)
