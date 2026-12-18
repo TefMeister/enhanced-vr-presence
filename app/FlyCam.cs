@@ -21,6 +21,7 @@ class FlyCam {
     double wx, wy = 1.7, wz, wyaw, wpitch;          // where it is wanted
     double[] home;                                  // where it was when flying started
     public bool Flying { get; private set; }
+    public double HomeYaw { get { return home != null ? home[3] : Yaw; } }   // the turn when flying began (the body's, for the hands)
     // the room in the world: world = origin + turn(mapYaw) * room
     double mapYaw, ox, oy, oz;
     public bool Mapped { get; private set; }

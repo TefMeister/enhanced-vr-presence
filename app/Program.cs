@@ -426,6 +426,16 @@ static class Program {
             check(HandZones.CountOn(hz, "L") == HandZones.PER_HAND && HandZones.Add(hz, "L", 0) == -1, "a hand holds " + HandZones.PER_HAND + " at most (the mod's room)");
             File.Delete(Path.Combine(data, "handzones.json"));
         }
+        // 2026-12-18: the hand moved from the camera's view: the camera turned a quarter left of the body
+        {
+            var same = MainWindow.CameraDragToBody(0.1, 0.2, 0);
+            var aheadQ = MainWindow.CameraDragToBody(0, 1, 90);
+            var rightQ = MainWindow.CameraDragToBody(1, 0, 90);
+            check(Math.Abs(same[0] - 0.1) < 1e-9 && Math.Abs(same[1] + 0.2) < 1e-9
+                  && Math.Abs(aheadQ[0] + 1) < 1e-9 && Math.Abs(aheadQ[1]) < 1e-9
+                  && Math.Abs(rightQ[0]) < 1e-9 && Math.Abs(rightQ[1] + 1) < 1e-9,
+                  "the hand: the camera's ahead and right, whatever way the body faces");
+        }
         // 2026-12-18 (RE8-182): the mouse's drag, from the camera's view into a thing's own axes
         {
             double[] right = { 1, 0, 0 }, ahead = { 0, 0, -1 };

@@ -378,9 +378,20 @@ partial class MainWindow : Form {
     }
     string HandKey { get { return handMode == 2 ? "right" : "left"; } }
     // pixels: right, up, ahead (screen down = toward you for the left button, as FLY's ahead / back)
+    // 2026-12-18 (Tefa: "it moves the hand from the perspective of body, not the camera. i really need it to be from the
+    // perspective of where the camera is looking, not where the body is facing"): the hand's numbers are against the body
+    // (the head as it was when flying began, puppet.py), so the drag is turned by how far the flying camera has turned since.
     void HandMove(int right, int up, int toward) {
         double k = HAND_M_PER_PIXEL * HandScale();
-        RobotStick.HandBy(HandKey, right * k, up * k, toward * k, 0, 0);
+        double turn = cam.Flying ? cam.Yaw - cam.HomeYaw : 0;
+        var v = CameraDragToBody(right * k, -toward * k, turn);
+        RobotStick.HandBy(HandKey, v[0], up * k, v[1], 0, 0);
+    }
+    // metres along the camera's right and ahead (level), the camera turned `turnDeg` from the body (+ = left), into the
+    // body's own right and BACK (puppet.py's x and z)
+    public static double[] CameraDragToBody(double right, double ahead, double turnDeg) {
+        double a = turnDeg * Math.PI / 180.0, c = Math.Cos(a), s = Math.Sin(a);
+        return new[] { right * c - ahead * s, -right * s - ahead * c };
     }
     void HandWheel(int notches) { RobotStick.HandBy(HandKey, 0, 0, -notches * HAND_M_PER_NOTCH * HandScale(), 0, 0); }
     void HandTurn(int dx, int dy) { double k = HAND_DEG_PER_PIXEL * HandScale(); RobotStick.HandBy(HandKey, 0, 0, 0, -dx * k, -dy * k); }
