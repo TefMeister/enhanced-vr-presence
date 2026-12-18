@@ -228,3 +228,14 @@ game must supply); what carried over unchanged from another game; what did NOT c
   game's placed result back, without touching the real mouse.
 - **Group colours in one small text file** (`colours.txt`, a line a group, `#` notes allowed), Windows' own colour
   picker in the app. **Carries over:** the same file shape for any game's spheres.
+
+### Village, 2026-12-18 afternoon: the app's own face
+- **The robot's hand moves from the camera's view**, not the body's: the hand's numbers are against the body (the head as
+  it was when flying began), so a drag is turned by how far the flying camera has turned since. **Carries over:** any
+  game where the robot's hands are set against the head while a free camera flies.
+- **When nothing else is picked, the six sliders move the weapon in the hand** (the Weapon tab's numbers), so a knife or
+  any weapon with no slide or magazine still has something to tune. **Carries over:** wherever the aim file keys weapons
+  by their own number.
+- **One font built into the app** (Chakra Petch, SIL Open Font License, registered for the process only), every button's
+  words with capitals and drawn by the app on one line, centred; button groups apart with a gap and a thin line.
+  **Carries over:** the whole app, every game.
