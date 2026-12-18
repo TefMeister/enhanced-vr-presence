@@ -45,7 +45,7 @@ partial class MainWindow {
 
     void BuildBodyTab(SkinPanel page) {
         page.Controls.Clear();
-        bodyBoth = new SkinCheckBox { Text = "BOTH SIDES", Location = new Point(10, 8), Size = new Size(150, 24), ForeColor = Term.Ink, BackColor = Color.Transparent, Font = Term.Bold(10f), Checked = true };
+        bodyBoth = new SkinCheckBox { Text = Term.Title("BOTH SIDES"), Location = new Point(10, 8), Size = new Size(150, 24), ForeColor = Term.Ink, BackColor = Color.Transparent, Font = Term.Bold(10f), Checked = true };
         bodyBoth.CheckedChanged += (s, e) => { bodyShown = null; BodyButtons(); RefreshBody(); };
         page.Controls.Add(bodyBoth);
         Say(bodyBoth, "Ticked: each change goes to the left AND the right part together (the sliders show the left side's numbers).\nUnticked: only the side picked beside it.");

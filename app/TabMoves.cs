@@ -11,7 +11,7 @@ using System.Windows.Forms;
 partial class MainWindow {
     const int MOVES_Y = 94, MOVES_H = 62;
     void BuildMovesTab(SkinPanel page) {
-        puppetBox = new SkinCheckBox { Text = "HOLD", Location = new Point(10, MOVES_Y + 2), Size = new Size(90, 24), ForeColor = Term.Ink, BackColor = Color.Transparent, Font = Term.Bold(10f) };
+        puppetBox = new SkinCheckBox { Text = Term.Title("HOLD"), Location = new Point(10, MOVES_Y + 2), Size = new Size(90, 24), ForeColor = Term.Ink, BackColor = Color.Transparent, Font = Term.Bold(10f) };
         puppetBox.CheckedChanged += (s, e) => SetPuppet(puppetBox.Checked);
         page.Controls.Add(puppetBox);
         Say(puppetBox, "HOLD: the left hand is placed by the move instead of by the controller, so it stays exactly still while you look and tune.\nOff, or this window closed: the hand is the controller's again within 2 seconds.");

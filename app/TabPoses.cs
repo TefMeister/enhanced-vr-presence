@@ -331,7 +331,7 @@ partial class MainWindow {
     readonly bool[] padHeld = new bool[4];
     readonly Dictionary<string, int> padReleaseAt = new Dictionary<string, int>();
     readonly List<Control> padRow = new List<Control>();   // hidden in the VR face with the fly strip (your own controller there)
-    void BuildPadButtons(Control page, int x, int y) {
+    int BuildPadButtons(Control page, int x, int y) {   // returns where the row ends
         for (int i = 0; i < PAD_HELD.Length; i++) {
             int n = i;
             padHeldButtons[i] = Small(PAD_HELD[i].ToUpperInvariant() + " HELD", x, y, 92, () => PadHold(n), page,
@@ -339,12 +339,13 @@ partial class MainWindow {
             padRow.Add(padHeldButtons[i]);
             x += 96;
         }
-        x += 12;
+        x += GROUP_GAP - 4; padRow.Add(Divider(page, x - GROUP_GAP / 2 - 1, y));   // RE8-189: HELD apart from PRESS
         foreach (var key in PAD_PRESS) {
             string k = key;
             padRow.Add(Small(k.ToUpperInvariant() + " PRESS", x, y, 92, () => PadPress(k), page, k.ToUpperInvariant() + " PRESS: the robot presses its " + PadName(k) + " once (a quarter of a second)."));
             x += 96;
         }
+        return x - 4;
     }
     static string PadName(string k) {
         switch (k) { case "lg": return "left grip"; case "rg": return "right grip"; case "lt": return "left trigger"; case "rt": return "right trigger"; case "b": return "B button"; default: return k; }

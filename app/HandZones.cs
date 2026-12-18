@@ -112,14 +112,14 @@ partial class MainWindow {
     void BuildHandZonesPanel(SkinPanel page) {
         hzPanel = new SkinPanel { Location = new Point(10, 80), Size = new Size(2 * WALL_COL_W, 236), Tint = Term.BoxTint };
         page.Controls.Add(hzPanel);
-        Label("ZONE SPHERES ON THE HANDS", 8, 12, 250, 22, Term.Ink, hzPanel).Font = Term.Bold(10f);
+        Label("ZONE SPHERES ON THE HANDS", 8, 12, 272, 22, Term.Ink, hzPanel).Font = Term.Bold(9f);   // (RE8-190: Michroma is wider)
         Small("ADD ON LEFT HAND", 262, 8, 150, () => HzAdd("L"), hzPanel, "ADD ON LEFT HAND: a new zone sphere on the left hand, on the bone named under it (the index finger's middle bone to start), picked at once. Up to " + HandZones.PER_HAND + " a hand.\nThe right hand's fingers bump into it as into the hand's own shapes; the left hand's own fingers never do, so they may overlap inside the hand.");
         Small("ADD ON RIGHT HAND", 416, 8, 160, () => HzAdd("R"), hzPanel, "ADD ON RIGHT HAND: a new zone sphere on the right hand (the left hand's fingers bump into it).");
         Small("◀", 584, 8, 36, () => HzPick(-1), hzPanel, "The one before: it is picked (WHITE in the game).");
         Small("▶", 624, 8, 36, () => HzPick(+1), hzPanel, "The next one: it is picked (WHITE in the game).");
         Small("REMOVE", 664, 8, 90, HzRemove, hzPanel, "REMOVE: the picked zone sphere goes.");
         Small("NONE PICKED", 758, 8, 120, () => { hzSel = -1; HzWriteSel(); Refresh2(); }, hzPanel, "NONE PICKED: no zone sphere is picked, so the mouse on the game's picture flies the camera again.");
-        hzShow = new SkinCheckBox { Text = "SHOW THEM", Location = new Point(890, 10), Size = new Size(140, 24), ForeColor = Term.Ink, BackColor = Color.Transparent, Font = Term.Bold(10f), Checked = true };
+        hzShow = new SkinCheckBox { Text = Term.Title("SHOW THEM"), Location = new Point(890, 10), Size = new Size(140, 24), ForeColor = Term.Ink, BackColor = Color.Transparent, Font = Term.Bold(10f), Checked = true };
         hzShow.CheckedChanged += (s, e) => { if (!hzSyncing) HzEdit(all => all["show"] = hzShow.Checked); };
         hzPanel.Controls.Add(hzShow);
         Say(hzShow, "SHOW THEM: the added zone spheres show in the game (drawn over the hands). Off: they still work, unseen. SHOW THE SHAPES above shows them too.");

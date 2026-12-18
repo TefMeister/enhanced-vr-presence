@@ -21,13 +21,13 @@ partial class MainWindow {
     const string CAM_GO = "GO", CAM_EYES = "To Ethan's eyes", CAM_LOOK = "LOOK AT", CAM_FROM = "FROM";
     static readonly string[] CAM_ORBIT = { "◀", "▶", "▲", "▼" };
     const double CAM_ORBIT_DEG = 30, CAM_OVER_DEG = 20;
-    const int CAM_GAP = 4, CAM_GROUP_GAP = 10, CAM_MARGIN = 12, CAM_ORBIT_W = 30;   // (measured to fit 1460 px: the self-test checks it)
+    const int CAM_GAP = 4, CAM_GROUP_GAP = GROUP_GAP, CAM_MARGIN = 12, CAM_ORBIT_W = 30;   // (measured to fit 1460 px: the self-test checks it)
     readonly List<Control> camRow = new List<Control>();
     readonly SkinButton[] camTargetButtons = new SkinButton[5], camSideButtons = new SkinButton[5], camDistButtons = new SkinButton[3], camOrbitButtons = new SkinButton[4];
     SkinButton camGoButton, camEyesButton;
     int camTarget, camSide, camDist = 1;
 
-    static int CamTextW(string text) { return TextRenderer.MeasureText(text, Term.F(9.5f)).Width + CAM_MARGIN; }
+    static int CamTextW(string text) { return TextRenderer.MeasureText(Term.Title(text), Term.F(9.5f)).Width + CAM_MARGIN; }   // (RE8-188: the words as the button shows them)
     static int CamLabelW(string text) { return TextRenderer.MeasureText(text, Term.Bold(9.5f)).Width + 6; }
     // the row's whole width with these words (the self-test checks it fits the window)
     public static int CamRowWidth() {
@@ -37,8 +37,8 @@ partial class MainWindow {
         foreach (var t in CAM_SIDES) w += CamTextW(t) + CAM_GAP;
         w += CAM_GROUP_GAP - CAM_GAP;
         foreach (int cm in CAM_CM) w += CamTextW(cm + " cm") + CAM_GAP;
-        w += CAM_GROUP_GAP - CAM_GAP + CamTextW(CAM_GO) + CAM_GROUP_GAP + 4 * (CAM_ORBIT_W + CAM_GAP) + CAM_GROUP_GAP - CAM_GAP + CamTextW(CAM_EYES);
-        return w;
+        w += CAM_GROUP_GAP - CAM_GAP + CamTextW(CAM_GO);
+        return w;   // (2026-12-18: the round arrows and To Ethan's Eyes are on the controller row now)
     }
     public const int CAM_ROOM = CW - 20;
 
@@ -54,7 +54,7 @@ partial class MainWindow {
         }
     }
 
-    void BuildCamRow(Control parent, int y) {
+    void BuildCamRow(Control parent, int y, int x2, int y2) {   // x2, y2: where the round arrows and To Ethan's Eyes go
         int x = 10;
         Func<string, SkinLabel> label = text => {
             var l = Label(text, x, y + 5, CamLabelW(text), 20, Term.Ink, parent);
@@ -75,22 +75,23 @@ partial class MainWindow {
             camTargetButtons[i] = button(CAM_TARGETS[i], CamTextW(CAM_TARGETS[i]), () => CamPick(n, -1, -1),
                 "LOOK AT " + CAM_TARGET_WORDS[i].ToUpperInvariant() + (i == 4 ? " (the zone open on the Grip zones tab)" : "") + ". Then GO. Grey = the game does not say where it is now.");
         }
-        x += CAM_GROUP_GAP - CAM_GAP;
+        x += CAM_GROUP_GAP - CAM_GAP; camRow.Add(Divider(parent, x - CAM_GROUP_GAP / 2 - 1, y));   // RE8-189: the groups apart
         label(CAM_FROM);
         for (int i = 0; i < 5; i++) {
             int n = i;
             camSideButtons[i] = button(CAM_SIDES[i], CamTextW(CAM_SIDES[i]), () => CamPick(-1, n, -1),
                 "FROM " + CAM_SIDES[i].ToUpperInvariant() + ": seen from where you stood when flying began" + (i == FlyCam.SIDE_FACING ? " (the camera beyond it, looking back at you)" : i == FlyCam.SIDE_BEHIND ? " (the camera between you and it, looking the way you look)" : i == FlyCam.SIDE_ABOVE ? " (looking down; up in the picture is ahead)" : "") + ". Then GO.");
         }
-        x += CAM_GROUP_GAP - CAM_GAP;
+        x += CAM_GROUP_GAP - CAM_GAP; camRow.Add(Divider(parent, x - CAM_GROUP_GAP / 2 - 1, y));   // RE8-189: the groups apart
         for (int i = 0; i < 3; i++) {
             int n = i;
             string t = CAM_CM[i] + " cm";
             camDistButtons[i] = button(t, CamTextW(t), () => CamPick(-1, -1, n), "HOW NEAR: " + t + " from it. Then GO.");
         }
-        x += CAM_GROUP_GAP - CAM_GAP;
+        x += CAM_GROUP_GAP - CAM_GAP; camRow.Add(Divider(parent, x - CAM_GROUP_GAP / 2 - 1, y));   // RE8-189: the groups apart
         camGoButton = button(CAM_GO, CamTextW(CAM_GO), CamGo, "GO: the camera flies to the picked place and looks at the picked thing (FLY AROUND goes on if it was off). The status line says where, before you press it.");
-        x += CAM_GROUP_GAP - CAM_GAP;
+        // RE8-190 (2026-12-18): the rest on the controller row's end (Michroma's words leave no room here)
+        y = y2; x = x2 + CAM_GROUP_GAP; camRow.Add(Divider(parent, x - CAM_GROUP_GAP / 2 - 1, y));
         string[] orbitHelp = { "Round it to the LEFT, a twelfth of the way, the distance kept.", "Round it to the RIGHT, a twelfth of the way, the distance kept.",
                                "OVER it, " + CAM_OVER_DEG + " degrees up (to straight above at most), the distance kept.", "UNDER it, " + CAM_OVER_DEG + " degrees down, the distance kept." };
         for (int i = 0; i < 4; i++) {
@@ -98,7 +99,7 @@ partial class MainWindow {
             camOrbitButtons[i] = button(CAM_ORBIT[i], CAM_ORBIT_W, () => CamOrbit(n), orbitHelp[i] + " On the thing last looked at (GO).");
             camOrbitButtons[i].Font = new Font("Segoe UI Symbol", 10f, FontStyle.Bold);
         }
-        x += CAM_GROUP_GAP - CAM_GAP;
+        x += CAM_GROUP_GAP - CAM_GAP; camRow.Add(Divider(parent, x - CAM_GROUP_GAP / 2 - 1, y));   // RE8-189: the groups apart
         camEyesButton = button(CAM_EYES, CamTextW(CAM_EYES), () => cam.GoHome(), "TO ETHAN'S EYES: the camera flies back into Ethan's head. FLY AROUND stays on (MOVE AROUND or F turns it off).");
     }
 

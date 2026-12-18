@@ -43,10 +43,10 @@ partial class MainWindow {
         freezeRight = Small("FREEZE RIGHT", 152, 6, 140, () => FreezeStart(FZ_RIGHT), freezePanel, "FREEZE RIGHT: the same for the right controller (the gun hand).");
         freezeBoth = Small("FREEZE BOTH", 296, 6, 140, () => FreezeStart(FZ_BOTH), freezePanel, "FREEZE BOTH: both controllers, after the countdown.");
         freezeLetGo = Small("LET GO", 440, 6, 100, FreezeLetGo, freezePanel, "LET GO: both hands follow the controllers again.");
-        freezeButtons = new SkinCheckBox { Text = "BUTTONS TOO", Location = new Point(560, 8), Size = new Size(150, 24), ForeColor = Term.Ink, BackColor = Color.Transparent, Font = Term.Bold(10f) };
+        freezeButtons = new SkinCheckBox { Text = Term.Title("BUTTONS TOO"), Location = new Point(560, 8), Size = new Size(150, 24), ForeColor = Term.Ink, BackColor = Color.Transparent, Font = Term.Bold(10f) };
         freezePanel.Controls.Add(freezeButtons);
         Say(freezeButtons, "BUTTONS TOO: a frozen hand's grip, trigger and buttons are held as they were at the freeze, so letting go of the real grip does not drop what the hand holds.");
-        freezeStick = new SkinCheckBox { Text = "RIGHT STICK CLICK FREEZES", Location = new Point(716, 8), Size = new Size(270, 24), ForeColor = Term.Ink, BackColor = Color.Transparent, Font = Term.Bold(10f) };
+        freezeStick = new SkinCheckBox { Text = Term.Title("RIGHT STICK CLICK FREEZES"), Location = new Point(716, 8), Size = new Size(270, 24), ForeColor = Term.Ink, BackColor = Color.Transparent, Font = Term.Bold(10f) };
         freezePanel.Controls.Add(freezeStick);
         Say(freezeStick, "RIGHT STICK CLICK FREEZES: in the headset, clicking the right stick in freezes both hands, and again lets them go (Hand Freeze's own toggle, while this window is open).");
         freezeState = Label("", 8, 50, 1280, 22, Term.Ink, freezePanel);

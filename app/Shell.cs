@@ -101,24 +101,25 @@ partial class MainWindow {
         // MOVE AROUND clicked while lit flies it again. F1 .. F5 press the five buttons (HotKey, MainWindow.cs).
         flyBox.Visible = false;
         string handHelp = " ; the camera stays where it is, and keeps flying. To try how near a zone the hand must come.\n\nOn the game's picture: LEFT button held + move = the hand left / right and ahead / back (level); RIGHT button held + move = left / right and up / down; Alt + MIDDLE button held + move = turn the hand. The MIDDLE button alone still turns the camera, the wheel zooms, W A S D Z X fly. Shift faster, Ctrl finer.\nClick again to give the LEFT and RIGHT buttons back to the camera.";
-        handBox = Small("F1 LEFT HAND", 10, FLY_Y, 110, () => SetHandMode(handMode == 1 ? 0 : 1), root, "LEFT HAND (F1): the mouse moves the robot's LEFT hand" + handHelp);
-        rightHandBox = Small("F2 RIGHT HAND", 124, FLY_Y, 118, () => SetHandMode(handMode == 2 ? 0 : 2), root, "RIGHT HAND (F2): the mouse moves the robot's RIGHT hand, and the gun in it" + handHelp);
+        handBox = Small("F1 LEFT HAND", 10, FLY_Y, TopW("F1 LEFT HAND", 110), () => SetHandMode(handMode == 1 ? 0 : 1), root, "LEFT HAND (F1): the mouse moves the robot's LEFT hand" + handHelp);
+        rightHandBox = Small("F2 RIGHT HAND", handBox.Right + 4, FLY_Y, TopW("F2 RIGHT HAND", 118), () => SetHandMode(handMode == 2 ? 0 : 2), root, "RIGHT HAND (F2): the mouse moves the robot's RIGHT hand, and the gun in it" + handHelp);
         // 2026-12-13 (Tefa: "a 4th button that says MOVE AROUND, and that is the only one that puts the camera back on Ethan's
         // shoulders"; "a button on the top row that puts ammo in ethan's hand" [RE8-143])
         // 2026-12-18 (Tefa: "F3 twice needs to be on the button as MOVE/FLY"; then "F3 has to be fly first, then press again to move")
-        moveAroundBox = Small("F3 FLY/MOVE", 246, FLY_Y, 126, MoveAround, root, "FLY/MOVE (F3). First press = FLY: the camera leaves Ethan's head and the mouse flies it (MIDDLE button turns, the wheel zooms, LEFT / RIGHT buttons move it, W A S D Z X fly); a lit hand or GAME MENUS lets go.\nPressed again = MOVE: the camera goes back into Ethan's head and the mouse is the game's again: click into the game, then W A S D walk and the mouse turns him. Esc (or Alt+Tab) gives the mouse back.");
+        moveAroundBox = Small("F3 FLY/MOVE", rightHandBox.Right + 4, FLY_Y, TopW("F3 FLY/MOVE", 126), MoveAround, root, "FLY/MOVE (F3). First press = FLY: the camera leaves Ethan's head and the mouse flies it (MIDDLE button turns, the wheel zooms, LEFT / RIGHT buttons move it, W A S D Z X fly); a lit hand or GAME MENUS lets go.\nPressed again = MOVE: the camera goes back into Ethan's head and the mouse is the game's again: click into the game, then W A S D walk and the mouse turns him. Esc (or Alt+Tab) gives the mouse back.");
         // 2026-12-14 (Tefa: "a 5th tab along the top called GAME MENUS, that's when the robot lets go of every hold and i can just
         // freely navigate menus") [RE8-145]: the robot's hands stop (the game listens to the keyboard again), every button let go
-        gameMenusBox = Small("F4 GAME MENUS", 376, FLY_Y, 118, GameMenus, root, "GAME MENUS (F4): the robot lets go of everything and its hands stop, the camera stays where it is (MOVE AROUND brings it back to Ethan) and the keys and mouse are the game's own: drive the game's menus freely. Any of the other buttons (or AMMO, HAND ON, a HELD / PRESS button) brings the robot's hands back.");
+        gameMenusBox = Small("F4 GAME MENUS", moveAroundBox.Right + 4, FLY_Y, TopW("F4 GAME MENUS", 118), GameMenus, root, "GAME MENUS (F4): the robot lets go of everything and its hands stop, the camera stays where it is (MOVE AROUND brings it back to Ethan) and the keys and mouse are the game's own: drive the game's menus freely. Any of the other buttons (or AMMO, HAND ON, a HELD / PRESS button) brings the robot's hands back.");
         handsUpButton = Button("HANDS UP", CW - 10 - 100, 2, 100, FLY_Y - 4, HandsUp, root);
         handsUpButton.Font = Term.F(9f); handsUpButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         Say(handsUpButton, "HANDS UP: the robot's hands back in the gun hold (the gun low and close in front of you, the left hand by your side), every button let go; started again if GAME MENUS stopped them. The camera stays where it is.");
-        ammoButton = Small("F5 AMMO", 498, FLY_Y, 74, AmmoTrip, root, "AMMO (F5): the robot's left hand goes to the ammo pouch, takes a magazine or shells (LG HELD goes on), and comes back in front of you. LG HELD off (Hand poses tab) lets go of it.");
+        ammoButton = Small("F5 AMMO", gameMenusBox.Right + 4, FLY_Y, TopW("F5 AMMO", 74), AmmoTrip, root, "AMMO (F5): the robot's left hand goes to the ammo pouch, takes a magazine or shells (LG HELD goes on), and comes back in front of you. LG HELD off (Hand poses tab) lets go of it.");
         // 2026-12-17 (RE8-166): Look: gun / Look: hand / the two round buttons / To head moved to the camera row (CamRow.cs)
         // 2026-12-18 (Tefa, of LG HELD ... RT PRESS: "this has to be part of the top part of the app that is always on"): the
         // robot's controller buttons, a row of their own under the top row (they were on the Hand poses tab)
-        BuildPadButtons(root, 10, PAD_Y);
-        BuildCamRow(root, CAM_Y);
+        int padEnd = BuildPadButtons(root, 10, PAD_Y);
+        // RE8-190: Michroma is wider: the camera row's round arrows and To Ethan's Eyes sit at the end of the controller row
+        BuildCamRow(root, CAM_Y, padEnd, PAD_Y);
         helpButton = Small("HELP && INFO", CW - 10 - 150 - 6 - 116, FLY_Y, 116, ToggleHelp, root, "HELP & INFO: while on, whatever is under the pointer says what it does, here, left of the pointer. Click again for off.\n\nTHE KEYS (with this window or the game in front):\nF = FLY on / off.\n1 2 3 ... 0 = open that zone of the gun in hand (each gun has its own).\n   To set one: open a zone (Grip zones tab), press Ctrl + the number. Its row then shows [number].\nQ = minus, E = plus on every slider whose box is ticked (held: over and over, no pause).\n   To use: tick the box left of a slider (the frame slider, a zone's sliders); tick several to move them together.\nFLY on: W A S D, Z lower, X higher; mouse: right button turn, left button ahead / back and left / right, middle button slide left / right and up / down, wheel nearer / further.\nFLY off: click into the game to play: W A S D walk, the mouse turns; Esc (or Alt+Tab) gives the mouse back.\n\nSAVES: SAVE SETUP keeps the gun in hand only; each gun also saves itself a moment after every change.");
         helpButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         // 2026-12-06, Tefa: "a save button next to HELP & INFO, so i can actually save this setup as a file that the app recognizes"
@@ -203,6 +204,16 @@ partial class MainWindow {
         Font = Term.F(10f);
     }
 
+    // 2026-12-18 (RE8-189, Tefa: "each group of buttons clearly apart: a box round it or bigger gaps"): a wider gap between
+    // groups, a thin upright line in the middle of it (the theme's edge colour)
+    const int GROUP_GAP = 26;
+    Panel Divider(Control parent, int x, int y) {
+        var d = new Panel { Location = new Point(x, y + 4), Size = new Size(2, ROW_H - 8), BackColor = Term.Edge };
+        parent.Controls.Add(d);
+        return d;
+    }
+    // a button as wide as its words need (the font's own width), never narrower than it was
+    static int TopW(string text, int least) { return Math.Max(least, TextRenderer.MeasureText(Term.Title(text), Term.F(9.5f)).Width + 16); }
     SkinButton Small(string text, int x, int y, int w, Action click, Control parent, string help) {
         var b = Button(text, x, y, w, ROW_H, click, parent);
         b.Font = Term.F(9.5f);

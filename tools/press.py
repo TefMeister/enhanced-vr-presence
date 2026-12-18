@@ -10,7 +10,7 @@ u = ctypes.windll.user32
 WM_LBUTTONDOWN, WM_LBUTTONUP, MK_LBUTTON = 0x201, 0x202, 1
 
 def find(text):
-    top = u.FindWindowW(None, "Enhanced VR Presence")
+    top = u.FindWindowW(None, "Enhanced Virtual Presence")
     if not top: raise SystemExit("the window is not open")
     hits = []
     @ctypes.WINFUNCTYPE(ctypes.c_bool, wintypes.HWND, wintypes.LPARAM)

@@ -68,6 +68,8 @@ through the gun. 4. Holsters and timings. 5. Record and replay, live controllers
 - The OpenXR Simulator (elliotttate; the fork by webhead2oo9 with the command files), whose head this window flies.
 - `kit\Json.cs` and `kit\Skin.cs` are copies from Hand Poser's kit (the family's look and JSON reader); the one copy
   lives in hand-poser-vr.
+- The Michroma font (Copyright 2011 The Michroma Project Authors, https://github.com/googlefonts/Michroma-font), used under
+  the SIL Open Font License 1.1; its licence ships beside the app as `Michroma-OFL.txt` (source copy in `app/fonts/`).
 
 If you should be credited here and are not, open an issue.
 

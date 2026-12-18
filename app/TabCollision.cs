@@ -68,7 +68,7 @@ partial class MainWindow {
         foreach (var v in vars.FindAll(q => q.IsSwitch)) {
             string name = v.Name;
             if (x + WALL_SWITCH_W > wallPanel.Width) { x = 8; y += 30; }
-            var box = new SkinCheckBox { Text = v.Title.ToUpperInvariant(), Location = new Point(x, y), Size = new Size(WALL_SWITCH_W - 10, 24), ForeColor = Term.Ink, BackColor = Color.Transparent, Font = Term.Bold(10f) };
+            var box = new SkinCheckBox { Text = Term.Title(v.Title), Location = new Point(x, y), Size = new Size(WALL_SWITCH_W - 10, 24), ForeColor = Term.Ink, BackColor = Color.Transparent, Font = Term.Bold(10f) };
             box.CheckedChanged += (s, e) => { if (!wallSyncing) WallSet(name, box.Checked ? "1" : "0"); };
             wallPanel.Controls.Add(box);
             Say(box, v.Plain);
@@ -89,7 +89,7 @@ partial class MainWindow {
             bool deg = v.IsDegrees, fine = !deg && v.Hi - v.Lo <= WALL_FINE_M;
             string stepWords = deg ? "1 degree (Shift: 5)." : fine ? "1 mm (Shift: 5 mm)." : "0.5 cm (Shift: 2.5 cm).";
             int lx = x0 + 34, mx = lx + labelW + 2, sx = mx + 40, px = sx + sliderW + 4, vx = px + 42;
-            Label(v.Title, lx, y0 + 9, labelW, 22, Term.Ink, wallPanel).Font = Term.Bold(cols == 3 ? 9f : 10f);
+            Label(v.Title, lx, y0 + 9, labelW, 22, Term.Ink, wallPanel).Font = Term.Bold(cols == 3 ? 8f : 10f);   // (RE8-190: Michroma is wider)
             Small("−", mx, y0 + 4, 36, () => WallStep(row, -1), wallPanel, stepWords);
             double unitsPer = WallPer(deg);
             var s = new FancySlider { Location = new Point(sx, y0), Size = new Size(sliderW, 44), Minimum = (int)Math.Round(v.Lo * unitsPer), Maximum = (int)Math.Round(v.Hi * unitsPer), SmallChange = deg || fine ? 1 : 5, LargeChange = deg || fine ? 5 : 25, Signed = v.Lo < 0 };
