@@ -179,7 +179,7 @@ class Input : IDisposable {
             int msg = wParam.ToInt32();
             bool down = msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN, up = msg == WM_KEYUP || msg == WM_SYSKEYUP;
             uint vk = k.Vk;
-            bool hot = vk == 0x46 || (vk >= 0x30 && vk <= 0x39), qe = vk == 0x51 || vk == 0x45;
+            bool hot = vk == 0x46 || (vk >= 0x30 && vk <= 0x39) || (vk >= 0x70 && vk <= 0x74), qe = vk == 0x51 || vk == 0x45;
             bool wasd = vk == 0x57 || vk == 0x41 || vk == 0x53 || vk == 0x44;
             if (up) lock (gate) held.Remove(vk);
             bool game = GameInFront(), ours = !game && OursInFront();

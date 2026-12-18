@@ -59,7 +59,7 @@ partial class MainWindow : Form {
 
     public MainWindow(string gameArg, bool quiet, string setupArg = null) {
         this.quiet = quiet;
-        Text = "Enhanced VR Presence";
+        Text = "Enhanced Virtual Presence";
         ClientSize = new Size(CW, CH);
         StartPosition = FormStartPosition.Manual;
         var area = Screen.PrimaryScreen.WorkingArea;
@@ -183,7 +183,7 @@ partial class MainWindow : Form {
         int gun = state.Gun;
         string folder = Setup.GunFolder(gun);
         System.IO.Directory.CreateDirectory(folder);
-        using (var d = new SaveFileDialog { InitialDirectory = folder, Filter = "Enhanced VR Presence setup (*.evpsetup)|*.evpsetup", Title = "Save the " + Setup.GunName(gun) + "'s tuning",
+        using (var d = new SaveFileDialog { InitialDirectory = folder, Filter = "Enhanced Virtual Presence setup (*.evpsetup)|*.evpsetup", Title = "Save the " + Setup.GunName(gun) + "'s tuning",
                                              FileName = Setup.GunName(gun) + " " + DateTime.Now.ToString("yyyy-MM-dd HH-mm"), DefaultExt = "evpsetup", AddExtension = true, OverwritePrompt = true }) {
             if (d.ShowDialog(this) != DialogResult.OK) return;
             try { string holds = Setup.Save(link.DataDir, gun, d.FileName); Notice("SAVED, " + Setup.GunName(gun) + " only: " + System.IO.Path.GetFileNameWithoutExtension(d.FileName) + " (" + holds + ")"); }
@@ -195,7 +195,7 @@ partial class MainWindow : Form {
         if (path == null) {
             string folder = state.Gun > 0 ? Setup.GunFolder(state.Gun) : Setup.Root;
             System.IO.Directory.CreateDirectory(folder);
-            using (var d = new OpenFileDialog { InitialDirectory = folder, Filter = "Enhanced VR Presence setup (*.evpsetup)|*.evpsetup", Title = "Load a gun's tuning (only that gun changes)" }) {
+            using (var d = new OpenFileDialog { InitialDirectory = folder, Filter = "Enhanced Virtual Presence setup (*.evpsetup)|*.evpsetup", Title = "Load a gun's tuning (only that gun changes)" }) {
                 if (d.ShowDialog(this) != DialogResult.OK) return;
                 path = d.FileName;
             }
@@ -328,7 +328,13 @@ partial class MainWindow : Form {
         Refresh2();
     }
     void FlyAround() { RobotBack(); handMode = 0; mouseTarget = ""; if (!(cam.Flying && !leaving)) SetFly(true); else Refresh2(); }
-    void MoveAround() { RobotBack(); handMode = 0; if (cam.Flying && !leaving) SetFly(false); else Refresh2(); }
+    // 2026-12-18: with FLY AROUND gone, MOVE AROUND clicked while lit is the way back to the flying camera
+    void MoveAround() {
+        bool litNow = !cam.Flying && handMode == 0 && !gameMenus;
+        RobotBack(); handMode = 0;
+        if (litNow && !leaving) { mouseTarget = ""; SetFly(true); return; }
+        if (cam.Flying && !leaving) SetFly(false); else Refresh2();
+    }
 
     // ---- RE8-145 GAME MENUS (2026-12-14): the robot's hands stopped, the keys and mouse the game's own ----
     bool gameMenus;
@@ -587,6 +593,12 @@ partial class MainWindow : Form {
     // ---- hotkeys (Hotkeys.cs): F = FLY on / off; 1..0 = the gun's own zones, Ctrl + a number puts it on the open zone ----
     void HotKey(int vk, bool ctrl) {
         if (vk == 0x46) { if (flyBox.Enabled) SetFly(!(cam.Flying && !leaving)); return; }
+        // 2026-12-18 (Tefa: "assign F1, F2 and so on to these buttons"): F1 .. F5 = LEFT HAND, RIGHT HAND, MOVE AROUND, GAME MENUS, AMMO
+        if (vk >= 0x70 && vk <= 0x74) {
+            var b = new[] { handBox, rightHandBox, moveAroundBox, gameMenusBox, ammoButton }[vk - 0x70];
+            if (b != null && b.Enabled && b.Visible) b.PerformClick();
+            return;
+        }
         int n = Hotkeys.NumberOfKey(vk);
         if (n == 0) return;
         if (!state.Alive || state.Gun <= 0) { Notice("the number keys: a gun in hand first (they are each gun's own)"); return; }
@@ -610,6 +622,7 @@ partial class MainWindow : Form {
         Keys key = keyData & Keys.KeyCode;
         bool ctrlOnly = (keyData & Keys.Modifiers) == Keys.Control, none = (keyData & Keys.Modifiers) == Keys.None;
         if (key == Keys.F && none) { HotKey(0x46, false); return true; }
+        if (key >= Keys.F1 && key <= Keys.F5 && none) { HotKey((int)key, false); return true; }
         if (key >= Keys.D0 && key <= Keys.D9 && (none || ctrlOnly)) { HotKey((int)key, ctrlOnly); return true; }
         // W A S D Z X fly the camera, Q / E step the ticked sliders: none of them may click the button that has the focus
         if (keyData == Keys.Q || keyData == Keys.E) return true;

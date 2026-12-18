@@ -96,19 +96,23 @@ partial class MainWindow {
         // 2026-12-13 (Tefa: "please make these actual buttons not just small tick marks for FLY AROUND, LEFT HAND and RIGHT
         // HAND"): three lit buttons, one at a time. LEFT / RIGHT HAND (RE8-137, RE8-142): the mouse moves the robot's hand.
         flyBox = Small("FLY AROUND", 10, FLY_Y, 92, FlyAround, root, "FLY AROUND (key F, from this window or the game): the camera leaves Ethan's head and flies on its own; Ethan and the hands stay where they are.\n\nOn the game's picture (the same everywhere in this app): MIDDLE button held + move = turn the camera; the wheel = nearer / further; LEFT button held + move = across and in depth (level); RIGHT button held + move = up / down and left / right. LEFT and RIGHT move the LIT thing: the hand (LEFT / RIGHT HAND), the open zone (Grip zones tab), the picked zone sphere (Collision tab); with FLY AROUND lit, the camera. Shift faster, Ctrl finer.\nKeys (this window in front): W A S D move, Z lower, X higher; Shift faster, Ctrl finest.\nLEFT HAND / RIGHT HAND leave the camera where it is; only MOVE AROUND (or F) brings it back to Ethan.\n\nMOVE AROUND = PLAYING: click into the game, then W A S D walk Ethan and the mouse turns him and looks up and down. Esc (or Alt+Tab) gives the mouse back.");
-        string handHelp = " ; the camera stays where it is, and keeps flying. To try how near a zone the hand must come.\n\nOn the game's picture: LEFT button held + move = the hand left / right and ahead / back (level); RIGHT button held + move = left / right and up / down; Alt + MIDDLE button held + move = turn the hand. The MIDDLE button alone still turns the camera, the wheel zooms, W A S D Z X fly. Shift faster, Ctrl finer.\nClick again (or FLY AROUND) to give the LEFT and RIGHT buttons back to the camera.";
-        handBox = Small("LEFT HAND", 106, FLY_Y, 86, () => SetHandMode(handMode == 1 ? 0 : 1), root, "LEFT HAND: the mouse moves the robot's LEFT hand" + handHelp);
-        rightHandBox = Small("RIGHT HAND", 196, FLY_Y, 92, () => SetHandMode(handMode == 2 ? 0 : 2), root, "RIGHT HAND: the mouse moves the robot's RIGHT hand, and the gun in it" + handHelp);
+        // 2026-12-18 (Tefa: "Working this way, FLY AROUND is not needed anymore. if possible then assign F1, F2 and so on to these
+        // buttons"): FLY AROUND is hidden (kept for the code that lights it); with nothing lit the mouse flies the camera, and
+        // MOVE AROUND clicked while lit flies it again. F1 .. F5 press the five buttons (HotKey, MainWindow.cs).
+        flyBox.Visible = false;
+        string handHelp = " ; the camera stays where it is, and keeps flying. To try how near a zone the hand must come.\n\nOn the game's picture: LEFT button held + move = the hand left / right and ahead / back (level); RIGHT button held + move = left / right and up / down; Alt + MIDDLE button held + move = turn the hand. The MIDDLE button alone still turns the camera, the wheel zooms, W A S D Z X fly. Shift faster, Ctrl finer.\nClick again to give the LEFT and RIGHT buttons back to the camera.";
+        handBox = Small("F1 LEFT HAND", 10, FLY_Y, 110, () => SetHandMode(handMode == 1 ? 0 : 1), root, "LEFT HAND (F1): the mouse moves the robot's LEFT hand" + handHelp);
+        rightHandBox = Small("F2 RIGHT HAND", 124, FLY_Y, 118, () => SetHandMode(handMode == 2 ? 0 : 2), root, "RIGHT HAND (F2): the mouse moves the robot's RIGHT hand, and the gun in it" + handHelp);
         // 2026-12-13 (Tefa: "a 4th button that says MOVE AROUND, and that is the only one that puts the camera back on Ethan's
         // shoulders"; "a button on the top row that puts ammo in ethan's hand" [RE8-143])
-        moveAroundBox = Small("MOVE AROUND", 292, FLY_Y, 104, MoveAround, root, "MOVE AROUND: the camera goes back into Ethan's head and the mouse is the game's again: click into the game, then W A S D walk and the mouse turns him. Esc (or Alt+Tab) gives the mouse back.");
+        moveAroundBox = Small("F3 MOVE AROUND", 246, FLY_Y, 126, MoveAround, root, "MOVE AROUND (F3): the camera goes back into Ethan's head and the mouse is the game's again: click into the game, then W A S D walk and the mouse turns him. Esc (or Alt+Tab) gives the mouse back.\nClicked again while lit: the camera leaves Ethan's head and the mouse flies it (MIDDLE button turns, the wheel zooms, LEFT / RIGHT buttons move it, W A S D Z X fly).");
         // 2026-12-14 (Tefa: "a 5th tab along the top called GAME MENUS, that's when the robot lets go of every hold and i can just
         // freely navigate menus") [RE8-145]: the robot's hands stop (the game listens to the keyboard again), every button let go
-        gameMenusBox = Small("GAME MENUS", 400, FLY_Y, 100, GameMenus, root, "GAME MENUS: the robot lets go of everything and its hands stop, the camera stays where it is (MOVE AROUND brings it back to Ethan) and the keys and mouse are the game's own: drive the game's menus freely. Any of the other four buttons (or AMMO, HAND ON, a HELD / PRESS button) brings the robot's hands back.");
+        gameMenusBox = Small("F4 GAME MENUS", 376, FLY_Y, 118, GameMenus, root, "GAME MENUS (F4): the robot lets go of everything and its hands stop, the camera stays where it is (MOVE AROUND brings it back to Ethan) and the keys and mouse are the game's own: drive the game's menus freely. Any of the other buttons (or AMMO, HAND ON, a HELD / PRESS button) brings the robot's hands back.");
         handsUpButton = Button("HANDS UP", CW - 10 - 100, 2, 100, FLY_Y - 4, HandsUp, root);
         handsUpButton.Font = Term.F(9f); handsUpButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         Say(handsUpButton, "HANDS UP: the robot's hands back in the gun hold (the gun low and close in front of you, the left hand by your side), every button let go; started again if GAME MENUS stopped them. The camera stays where it is.");
-        ammoButton = Small("AMMO", 504, FLY_Y, 60, AmmoTrip, root, "AMMO: the robot's left hand goes to the ammo pouch, takes a magazine or shells (LG HELD goes on), and comes back in front of you. LG HELD off (Hand poses tab) lets go of it.");
+        ammoButton = Small("F5 AMMO", 498, FLY_Y, 74, AmmoTrip, root, "AMMO (F5): the robot's left hand goes to the ammo pouch, takes a magazine or shells (LG HELD goes on), and comes back in front of you. LG HELD off (Hand poses tab) lets go of it.");
         // 2026-12-17 (RE8-166): Look: gun / Look: hand / the two round buttons / To head moved to the camera row (CamRow.cs)
         BuildCamRow(root, CAM_Y);
         helpButton = Small("HELP && INFO", CW - 10 - 150 - 6 - 116, FLY_Y, 116, ToggleHelp, root, "HELP & INFO: while on, whatever is under the pointer says what it does, here, left of the pointer. Click again for off.\n\nTHE KEYS (with this window or the game in front):\nF = FLY on / off.\n1 2 3 ... 0 = open that zone of the gun in hand (each gun has its own).\n   To set one: open a zone (Grip zones tab), press Ctrl + the number. Its row then shows [number].\nQ = minus, E = plus on every slider whose box is ticked (held: over and over, no pause).\n   To use: tick the box left of a slider (the frame slider, a zone's sliders); tick several to move them together.\nFLY on: W A S D, Z lower, X higher; mouse: right button turn, left button ahead / back and left / right, middle button slide left / right and up / down, wheel nearer / further.\nFLY off: click into the game to play: W A S D walk, the mouse turns; Esc (or Alt+Tab) gives the mouse back.\n\nSAVES: SAVE SETUP keeps the gun in hand only; each gun also saves itself a moment after every change.");
@@ -121,8 +125,10 @@ partial class MainWindow {
         // 2026-12-06 (Tefa: "different colour themes for the app ... and a button for it next to load setup")
         themeButton = Small("THEME", loadButton.Left - 6 - 70, FLY_Y, 70, NextTheme, root, "THEME: the window's colours (now: " + Term.Now.Name + "). Each click: the next theme (Terminal green, Fallout amber, Nord, Dracula, Gruvbox, Catppuccin, Village), kept for next time.\nAll are well-known dark palettes made to be easy on the eyes; pick by feel.");
         themeButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-        arrangeButton = Small("Game left, app right", CW - 10 - 150, FLY_Y, 150, Arrange, root, "The game's window to the left edge, this window right of it and as wide as the room there, the simulator's preview under it. Nothing is brought to the front.");
+        // 2026-12-18 (Tefa: "please rename this to Sort Layout - which then places the game window to the left and this to the right")
+        arrangeButton = Small("Sort Layout", CW - 10 - 150, FLY_Y, 150, Arrange, root, "SORT LAYOUT: the game's window to the left edge, this window right of it and as wide as the room there, the simulator's preview under it. Nothing is brought to the front.");
         arrangeButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        BuildLogo();
 
         // ---- 3. the tab's name and the gun, then the tab row ----
         tabTitle = Label("", 10, TABS_Y + 4, 250, 22, Term.Ink, root);
@@ -233,6 +239,29 @@ partial class MainWindow {
         int room = Math.Max(CH, area.Bottom - Top - chrome);
         int ch = Math.Min(need, room);
         if (ClientSize.Height != ch) ClientSize = new Size(ClientSize.Width, ch);
+    }
+
+    // 2026-12-18 (Tefa: "in this gap, please place that logo"): the EVP logo in the top row's gap between AMMO and THEME,
+    // centred in it, hidden when the window is too narrow for it. The picture is built into the exe (build.bat /resource).
+    PictureBox logo;
+    void BuildLogo() {
+        try {
+            var s = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("evp_logo.png");
+            if (s == null) return;
+            var img = Image.FromStream(s);
+            logo = new PictureBox { Image = img, Size = img.Size, SizeMode = PictureBoxSizeMode.Normal, BackColor = Color.Transparent };
+            root.Controls.Add(logo);
+            Say(logo, "Enhanced Virtual Presence.");
+            root.Resize += (o, e) => PlaceLogo();
+            PlaceLogo();
+        } catch (Exception) { logo = null; }
+    }
+    void PlaceLogo() {
+        if (logo == null || ammoButton == null || themeButton == null) return;
+        int from = ammoButton.Right, to = themeButton.Left, w = logo.Width;
+        bool fits = to - from >= w + 16;
+        if (logo.Visible != fits) logo.Visible = fits;
+        if (fits) logo.Location = new Point(from + (to - from - w) / 2, FLY_Y + ROW_H / 2 - logo.Height / 2);
     }
 
     void Title() {

@@ -169,7 +169,7 @@ static class Setup {
             using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(ROOT + KIND + @"\shell\open\command"))
                 if (k != null && (k.GetValue("") as string) == open) return;
             using (var k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(ROOT + EXT)) k.SetValue("", KIND);
-            using (var k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(ROOT + KIND)) k.SetValue("", "Enhanced VR Presence setup");
+            using (var k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(ROOT + KIND)) k.SetValue("", "Enhanced Virtual Presence setup");
             using (var k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(ROOT + KIND + @"\DefaultIcon")) k.SetValue("", "\"" + exe + "\",0");
             using (var k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(ROOT + KIND + @"\shell\open\command")) k.SetValue("", open);
         } catch (Exception) { }   // no harm: LOAD SETUP and dropping a file on the window still work

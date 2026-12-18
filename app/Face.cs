@@ -34,7 +34,7 @@ partial class MainWindow {
     // called once from Build(), after the tabs and the timeline exist
     void BuildFace(SkinPanel timeline) {
         timelinePanel = timeline;
-        flyStrip.AddRange(new Control[] { flyBox, handBox, rightHandBox });
+        flyStrip.AddRange(new Control[] { handBox, rightHandBox });   // 2026-12-18: FLY AROUND hidden for good
         flyStrip.AddRange(camRow);   // 2026-12-17 (RE8-166): the camera row (no fly camera in the headset)
         faceButton = Small("FACE: AUTO", 266 + TABS.Length * TAB_STEP + 10, TABS_Y, 170, NextFace, root,
             "FACE: how this window is worked.\nAUTO: the VR face while Window View is running, the desktop face otherwise.\nVR: the controller buttons (" + global::Nudge.HELP + "); the fly strip and the move timeline are hidden and a zone opened here only lights its sphere: your own hand stays yours.\nDESKTOP: the mouse and the keys, the fly camera and the app's own left hand, as before.\nEach click: the next one.");
@@ -96,6 +96,7 @@ partial class MainWindow {
         vrFace = vr;
         foreach (var c in flyStrip) c.Visible = !vr;
         if (padHelp != null) { padHelp.Visible = vr; padHelp.Width = Math.Max(300, themeButton.Left - 16 - padHelp.Left); }
+        if (logo != null) { if (vr) logo.Visible = false; else PlaceLogo(); }   // 2026-12-18: the pad help takes the logo's gap
         if (timelinePanel != null) timelinePanel.Visible = !vr;
         if (middle != null) middle.Top = PageY;
         if (vr) {
