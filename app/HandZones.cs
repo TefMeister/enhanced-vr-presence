@@ -112,7 +112,7 @@ partial class MainWindow {
     void BuildHandZonesPanel(SkinPanel page) {
         hzPanel = new SkinPanel { Location = new Point(10, 80), Size = new Size(2 * WALL_COL_W, 236), Tint = Term.BoxTint };
         page.Controls.Add(hzPanel);
-        Label("ZONE SPHERES ON THE HANDS", 8, 12, 272, 22, Term.Ink, hzPanel).Font = Term.Bold(9f);   // (RE8-190: Michroma is wider)
+        Label("ZONE SPHERES ON THE HANDS", 8, 12, 250, 22, Term.Ink, hzPanel).Font = Term.Bold(10f);
         Small("ADD ON LEFT HAND", 262, 8, 150, () => HzAdd("L"), hzPanel, "ADD ON LEFT HAND: a new zone sphere on the left hand, on the bone named under it (the index finger's middle bone to start), picked at once. Up to " + HandZones.PER_HAND + " a hand.\nThe right hand's fingers bump into it as into the hand's own shapes; the left hand's own fingers never do, so they may overlap inside the hand.");
         Small("ADD ON RIGHT HAND", 416, 8, 160, () => HzAdd("R"), hzPanel, "ADD ON RIGHT HAND: a new zone sphere on the right hand (the left hand's fingers bump into it).");
         Small("◀", 584, 8, 36, () => HzPick(-1), hzPanel, "The one before: it is picked (WHITE in the game).");

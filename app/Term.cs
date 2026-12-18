@@ -32,40 +32,49 @@ static class Term {
         Bad = t.Bad; ButtonBack = t.ButtonBack; Edge = t.Edge; Lit = t.Lit; Help = t.Help; HelpBack = t.HelpBack;
     }
     static Term() { Use(Theme.All[0]); }
-    // 2026-12-18 (RE8-190, Tefa: "please use it"): the app's font is Michroma (Google Fonts, SIL Open Font License 1.1: free
-    // to ship with its licence, app/fonts/Michroma-OFL.txt). Built into the exe (build.bat /resource) and registered for this
-    // process only, for GDI+ and for GDI (TextRenderer) both. It is wider than Consolas, so its sizes are scaled by SCALE to
-    // keep the words in the same room. It has one weight: Bold() gives the regular face. If it cannot load: Consolas, as before.
+    // app's font is Chakra Petch (Google Fonts, SIL Open Font License 1.1: free to ship with its licence,
+    // app/fonts/ChakraPetch-OFL.txt), Medium for the words and Bold for the bold ones. Built into the exe (build.bat /resource)
+    // and registered for this process only, for GDI+ and for GDI (TextRenderer) both. At the same size it is a little
+    // narrower than Consolas, so its sizes are used as they are. If it cannot load: Consolas, as before.
     public const string FALLBACK = "Consolas";
-    public const float SCALE = 0.72f;
-    static FontFamily family;
-    static bool own;
+    static FontFamily family, boldFamily;
+    static bool tried;
     static readonly PrivateFontCollection fonts = new PrivateFontCollection();
     [DllImport("gdi32.dll")] static extern IntPtr AddFontMemResourceEx(IntPtr pbFont, uint cbFont, IntPtr pdv, ref uint pcFonts);
-    static FontFamily Family { get {
-        if (family != null) return family;
+    static FontFamily Add(string resource) {
         try {
-            using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("Michroma-Regular.ttf")) {
-                if (s != null) {
-                    var bytes = new byte[s.Length];
-                    int got = 0; while (got < bytes.Length) { int n = s.Read(bytes, got, bytes.Length - got); if (n <= 0) break; got += n; }
-                    IntPtr p = Marshal.AllocCoTaskMem(bytes.Length);       // kept for the life of the process (the fonts use it)
-                    Marshal.Copy(bytes, 0, p, bytes.Length);
-                    uint count = 0;
-                    AddFontMemResourceEx(p, (uint)bytes.Length, IntPtr.Zero, ref count);
-                    fonts.AddMemoryFont(p, bytes.Length);
-                    if (fonts.Families.Length > 0) { family = fonts.Families[0]; own = true; }
-                }
+            using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream(resource)) {
+                if (s == null) return null;
+                var bytes = new byte[s.Length];
+                int got = 0; while (got < bytes.Length) { int n = s.Read(bytes, got, bytes.Length - got); if (n <= 0) break; got += n; }
+                IntPtr p = Marshal.AllocCoTaskMem(bytes.Length);       // kept for the life of the process (the fonts use it)
+                Marshal.Copy(bytes, 0, p, bytes.Length);
+                uint count = 0;
+                AddFontMemResourceEx(p, (uint)bytes.Length, IntPtr.Zero, ref count);
+                var before = new System.Collections.Generic.HashSet<string>();
+                foreach (var f in fonts.Families) before.Add(f.Name);
+                fonts.AddMemoryFont(p, bytes.Length);
+                foreach (var f in fonts.Families) if (!before.Contains(f.Name)) return f;
+                return null;
             }
-        } catch (Exception) { family = null; }
-        if (family == null) { family = new FontFamily(FALLBACK); own = false; }
-        return family;
-    } }
-    public static string FontName { get { return Family.Name; } }
-    public static Font F(float size) { var f = Family; return new Font(f, own ? size * SCALE : size); }
+        } catch (Exception) { return null; }
+    }
+    static void Load() {
+        if (tried) return;
+        tried = true;
+        family = Add("ChakraPetch-Medium.ttf");
+        var bold = Add("ChakraPetch-Bold.ttf");
+        // the Bold file is the family "Chakra Petch" with its bold face; the Medium file a family of its own
+        if (bold == null) foreach (var f in fonts.Families) if (f.Name == "Chakra Petch") bold = f;
+        boldFamily = bold != null && bold.IsStyleAvailable(FontStyle.Bold) ? bold : null;
+        if (family == null) family = new FontFamily(FALLBACK);
+    }
+    public static string FontName { get { Load(); return family.Name; } }
+    public static Font F(float size) { Load(); return new Font(family, size); }
     public static Font Bold(float size) {
-        var f = Family;
-        return f.IsStyleAvailable(FontStyle.Bold) ? new Font(f, own ? size * SCALE : size, FontStyle.Bold) : new Font(f, own ? size * SCALE : size);
+        Load();
+        if (boldFamily != null) return new Font(boldFamily, size, FontStyle.Bold);
+        return family.IsStyleAvailable(FontStyle.Bold) ? new Font(family, size, FontStyle.Bold) : new Font(family, size);
     }
 
     // 2026-12-18 (RE8-188, Tefa: "every button's words start with a capital (each word: Left Hand, Sort Layout)"): a button's

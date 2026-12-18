@@ -9,7 +9,7 @@ using System.Windows.Forms;
 class TermButton : SkinButton {
     // 2026-12-18 (RE8-188): every button's words with capitals (Term.Title), however they are set
     public override string Text { get { return hideText ? "" : base.Text; } set { string t = Term.Title(value); if (t != base.Text) base.Text = t; } }
-    // 2026-12-18 (RE8-190): Michroma's line is taller than Consolas's, and the stock button pushed it below the middle of the
+    // 2026-12-18 (RE8-190, kept with Chakra Petch): a font's line taller than Consolas's, and the stock button pushed it below the middle of the
     // short buttons (the spot list's 20 pixels) and cut it. The kit paints the box with no words; the words are drawn here, on
     // one line, centred in the whole button.
     bool hideText;
