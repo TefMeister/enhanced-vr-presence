@@ -34,7 +34,7 @@ partial class MainWindow {
         "TILT, 1 degree a step (Shift: 5): about the gun's left-right line (the fingers dip toward the barrel, or lift).",
         "TURN, 1 degree a step (Shift: 5): about the gun's up-down line.", "ROLL, 1 degree a step (Shift: 5): about the barrel's line." };
 
-    enum HandTarget { None, PartKey, Approach, MagKey, HoldKey, MagHold, Spare }
+    enum HandTarget { None, PartKey, Approach, MagKey, HoldKey, MagHold, Spare, Weapon }
     readonly FancySlider[] handSliders = new FancySlider[6];
     readonly SkinCheckBox[] handTicks = new SkinCheckBox[6];
     readonly SkinLabel[] handValues = new SkinLabel[6];
@@ -120,11 +120,16 @@ partial class MainWindow {
             }
             if (MagTuneOk && SpareInHand) return HandTarget.Spare;
             if (MagTuneOk && MagInHand) return HandTarget.MagHold;
+            // 2026-12-18 (RE8-192, F-482; Tefa: "i have hand poses tab open and cannot tune these ones, i have a knife equipped"):
+            // with nothing else to move, THE WEAPON IN THE HAND (the knife too: the game numbers it 3022), the Weapon tab's own
+            // numbers (zones.json "aim", visceral_re8_aim.lua): left/right, down/up, back/front = x, y, z; tilt, turn, roll =
+            // pitch, yaw, roll, turn and roll shown the way the Weapon tab shows them (right = +)
+            if (link.DataDir != null && state.Gun > 0) return HandTarget.Weapon;
             return HandTarget.None;
         }
     }
     static bool IsMagTune(HandTarget t) { return t == HandTarget.MagHold || t == HandTarget.Spare; }
-    static bool HandHas(HandTarget t, int which) { return t == HandTarget.PartKey || t == HandTarget.Approach || t == HandTarget.HoldKey || IsMagTune(t) || (t == HandTarget.MagKey && which < 3); }
+    static bool HandHas(HandTarget t, int which) { return t == HandTarget.Weapon || t == HandTarget.PartKey || t == HandTarget.Approach || t == HandTarget.HoldKey || IsMagTune(t) || (t == HandTarget.MagKey && which < 3); }
     // an approach on its frame 0 (the zone's edge): locked at zero, nothing to move there
     bool HandLocked(HandTarget t) { return t == HandTarget.Approach && link.Frame0Locked(HandFrame); }
     // step B (the same day): THE HAND'S HOLD on a part with no move (the magazine zone, a plain front grip): the move
@@ -158,6 +163,7 @@ partial class MainWindow {
     double[] HandNow() {
         var t = HandTargetNow;
         if (t == HandTarget.None) return null;
+        if (t == HandTarget.Weapon) return WeaponNow();
         if (IsMagTune(t)) {
             var m = MagFile(t);
             return m == null ? null : new[] { m[0] * 1000 * RIGHT_IS, m[1] * 1000, m[2] * 1000, m[3], m[4], m[5] };
@@ -169,6 +175,7 @@ partial class MainWindow {
     string HandFrameKey {
         get {
             var t = HandTargetNow;
+            if (t == HandTarget.Weapon) return "aim|" + state.Gun;
             return IsMagTune(t) ? "magtune|" + state.Gun + "|" + MagWhat(t) : link.TrackGun + "|" + link.TrackMove + "|" + HandFrame;
         }
     }
@@ -178,6 +185,16 @@ partial class MainWindow {
         var t = HandTargetNow;
         var now = HandNow();
         if (now == null || !HandHas(t, which) || HandLocked(t)) return;
+        if (t == HandTarget.Weapon) {
+            value = Math.Max(-HAND_WEAPON_LIMIT[which], Math.Min(HAND_WEAPON_LIMIT[which], Math.Round(value)));
+            if (Math.Abs(value - Math.Round(now[which])) < 0.5) return;
+            if (history) HandRemember(which, now[which]);
+            AimSetRaw(HAND_AIM_ROW[which], WeaponFile(which, value));
+            weaponSeenSig = null;
+            handShown = null;
+            Refresh2();
+            return;
+        }
         value = Math.Max(-(which < 3 ? HAND_MM : HAND_DEG), Math.Min(which < 3 ? HAND_MM : HAND_DEG, Math.Round(value)));
         if (Math.Abs(value - Math.Round(now[which])) < 0.5) return;
         if (history) HandRemember(which, now[which]);
@@ -232,6 +249,25 @@ partial class MainWindow {
         return any;
     }
 
+    // RE8-192: the weapon in the hand's six numbers in the sliders' units (mm, degrees), from zones.json as last read (read
+    // again only when the file changed); the slider -> the Weapon tab's row, and its limits there (10 cm, 45 degrees)
+    static readonly int[] HAND_AIM_ROW = { 5, 4, 3, 0, 1, 2 };            // x, y, z, pitch, yaw, roll (AIM_ROWS' order)
+    static readonly double[] HAND_WEAPON_LIMIT = { 100, 100, 100, 45, 45, 45 };
+    string weaponSeenSig; double[] weaponSeen;
+    double[] WeaponNow() {
+        if (link.DataDir == null || state.Gun <= 0) return null;
+        string path = System.IO.Path.Combine(link.DataDir, "zones.json");
+        string sig = AimGroup + "|" + (System.IO.File.Exists(path) ? System.IO.File.GetLastWriteTimeUtc(path).Ticks : 0);
+        if (sig != weaponSeenSig) {
+            var aim = AimOf(Zones.Load(link.DataDir), AimGroup);
+            weaponSeen = new[] { AimNum(aim, "x") * 10, AimNum(aim, "y") * 10, AimNum(aim, "z") * 10, AimNum(aim, "pitch"), -AimNum(aim, "yaw"), -AimNum(aim, "roll") };
+            weaponSeenSig = sig;
+        }
+        return weaponSeen;
+    }
+    // a slider's value (mm or degrees) as the Weapon tab's file keeps it (cm; yaw and roll + = LEFT)
+    public static double WeaponFile(int which, double value) { return which < 3 ? value / 10.0 : which == 3 ? value : -value; }
+
     // step C: the band's line for the magazine in the hand / the spare: whose numbers, the six of them as the FILE has them,
     // and what the game says it used (its state file: the place only, in mm, for the gun it last placed a magazine for)
     string MagLine(HandTarget t, double[] now) {
@@ -263,6 +299,9 @@ partial class MainWindow {
                  : "THE SIX SLIDERS: nothing to move yet. Open a Grip zones row and press HAND ON (the hand's place on that part), or press Magazine insert (the magazine's way in), or AMMO (a magazine or a spare in the hand).";
         else if (IsMagTune(t))
             line = MagLine(t, now);
+        else if (t == HandTarget.Weapon)
+            line = "THE SLIDERS MOVE: THE " + Setup.GunName(state.Gun).ToUpperInvariant() + " IN THE HAND (its own numbers, the same as the Weapon tab's)   ·   " +
+                   now[0].ToString("0") + " / " + now[1].ToString("0") + " / " + now[2].ToString("0") + " mm   tilt " + now[3].ToString("0") + "   turn " + now[4].ToString("0") + "   roll " + now[5].ToString("0") + "°";
         else {
             string nums = "left/right " + now[0].ToString("0") + "   down/up " + now[1].ToString("0") + "   back/front " + now[2].ToString("0") + " mm";
             if (t == HandTarget.HoldKey)

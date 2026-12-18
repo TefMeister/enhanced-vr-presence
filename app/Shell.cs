@@ -117,9 +117,8 @@ partial class MainWindow {
         // 2026-12-17 (RE8-166): Look: gun / Look: hand / the two round buttons / To head moved to the camera row (CamRow.cs)
         // 2026-12-18 (Tefa, of LG HELD ... RT PRESS: "this has to be part of the top part of the app that is always on"): the
         // robot's controller buttons, a row of their own under the top row (they were on the Hand poses tab)
-        int padEnd = BuildPadButtons(root, 10, PAD_Y);
-        // RE8-190: Michroma is wider: the camera row's round arrows and To Ethan's Eyes sit at the end of the controller row
-        BuildCamRow(root, CAM_Y, padEnd, PAD_Y);
+        BuildPadButtons(root, 10, PAD_Y);
+        BuildCamRow(root, CAM_Y);
         helpButton = Small("HELP && INFO", CW - 10 - 150 - 6 - 116, FLY_Y, 116, ToggleHelp, root, "HELP & INFO: while on, whatever is under the pointer says what it does, here, left of the pointer. Click again for off.\n\nTHE KEYS (with this window or the game in front):\nF = FLY on / off.\n1 2 3 ... 0 = open that zone of the gun in hand (each gun has its own).\n   To set one: open a zone (Grip zones tab), press Ctrl + the number. Its row then shows [number].\nQ = minus, E = plus on every slider whose box is ticked (held: over and over, no pause).\n   To use: tick the box left of a slider (the frame slider, a zone's sliders); tick several to move them together.\nFLY on: W A S D, Z lower, X higher; mouse: right button turn, left button ahead / back and left / right, middle button slide left / right and up / down, wheel nearer / further.\nFLY off: click into the game to play: W A S D walk, the mouse turns; Esc (or Alt+Tab) gives the mouse back.\n\nSAVES: SAVE SETUP keeps the gun in hand only; each gun also saves itself a moment after every change.");
         helpButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         // 2026-12-06, Tefa: "a save button next to HELP & INFO, so i can actually save this setup as a file that the app recognizes"

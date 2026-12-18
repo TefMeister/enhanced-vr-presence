@@ -54,7 +54,7 @@ partial class MainWindow {
         }
     }
 
-    void BuildCamRow(Control parent, int y, int x2, int y2) {   // x2, y2: where the round arrows and To Ethan's Eyes go
+    void BuildCamRow(Control parent, int y) {
         int x = 10;
         Func<string, SkinLabel> label = text => {
             var l = Label(text, x, y + 5, CamLabelW(text), 20, Term.Ink, parent);
@@ -90,17 +90,8 @@ partial class MainWindow {
         }
         x += CAM_GROUP_GAP - CAM_GAP; camRow.Add(Divider(parent, x - CAM_GROUP_GAP / 2 - 1, y));   // RE8-189: the groups apart
         camGoButton = button(CAM_GO, CamTextW(CAM_GO), CamGo, "GO: the camera flies to the picked place and looks at the picked thing (FLY AROUND goes on if it was off). The status line says where, before you press it.");
-        // RE8-190 (2026-12-18): the rest on the controller row's end (Michroma's words leave no room here)
-        y = y2; x = x2 + CAM_GROUP_GAP; camRow.Add(Divider(parent, x - CAM_GROUP_GAP / 2 - 1, y));
-        string[] orbitHelp = { "Round it to the LEFT, a twelfth of the way, the distance kept.", "Round it to the RIGHT, a twelfth of the way, the distance kept.",
-                               "OVER it, " + CAM_OVER_DEG + " degrees up (to straight above at most), the distance kept.", "UNDER it, " + CAM_OVER_DEG + " degrees down, the distance kept." };
-        for (int i = 0; i < 4; i++) {
-            int n = i;
-            camOrbitButtons[i] = button(CAM_ORBIT[i], CAM_ORBIT_W, () => CamOrbit(n), orbitHelp[i] + " On the thing last looked at (GO).");
-            camOrbitButtons[i].Font = new Font("Segoe UI Symbol", 10f, FontStyle.Bold);
-        }
-        x += CAM_GROUP_GAP - CAM_GAP; camRow.Add(Divider(parent, x - CAM_GROUP_GAP / 2 - 1, y));   // RE8-189: the groups apart
-        camEyesButton = button(CAM_EYES, CamTextW(CAM_EYES), () => cam.GoHome(), "TO ETHAN'S EYES: the camera flies back into Ethan's head. FLY AROUND stays on (MOVE AROUND or F turns it off).");
+        // 2026-12-18 (RE8-194, Tefa of the round arrows and To Ethan's Eyes: "we don't need those at all"): taken out;
+        // CamOrbit and the fly camera's GoHome stay (other parts use them)
     }
 
     // the place of a target in the world now, or null (the game does not say)
@@ -147,7 +138,5 @@ partial class MainWindow {
         }
         for (int i = 0; i < 3; i++) Lit(camDistButtons[i], camDist == i);
         camGoButton.Enabled = state.Alive && !leaving && CamTargetW(camTarget) != null && state.CamW != null;
-        foreach (var b in camOrbitButtons) b.Enabled = flying;
-        camEyesButton.Enabled = flying;
     }
 }

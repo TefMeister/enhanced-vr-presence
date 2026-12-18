@@ -426,6 +426,9 @@ static class Program {
             check(HandZones.CountOn(hz, "L") == HandZones.PER_HAND && HandZones.Add(hz, "L", 0) == -1, "a hand holds " + HandZones.PER_HAND + " at most (the mod's room)");
             File.Delete(Path.Combine(data, "handzones.json"));
         }
+        // 2026-12-18 (RE8-192): the six sliders on the weapon in the hand: mm to the Weapon tab's cm, turn and roll the other way
+        check(Math.Abs(MainWindow.WeaponFile(0, 25) - 2.5) < 1e-9 && Math.Abs(MainWindow.WeaponFile(3, 10) - 10) < 1e-9 && Math.Abs(MainWindow.WeaponFile(4, 10) + 10) < 1e-9
+              && Math.Abs(MainWindow.WeaponFile(5, -7) - 7) < 1e-9, "the knife (any weapon in hand): the band writes the Weapon tab's numbers");
         // 2026-12-18: the hand moved from the camera's view: the camera turned a quarter left of the body
         {
             var same = MainWindow.CameraDragToBody(0.1, 0.2, 0);
