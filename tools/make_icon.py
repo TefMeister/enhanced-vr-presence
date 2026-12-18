@@ -1,28 +1,33 @@
-"""make_icon.py -- Enhanced VR Presence's icon (2026-12-06, Tefa: "where is the app actually located? i don't see a shortcut on
-the desktop"): our own drawing in the app's terminal look, green on black: a hand on a slider, "EVP" under it.
-    python tools/make_icon.py      writes app/evp.ico (build.bat puts it into the program and beside it)
+"""make_icon.py -- Enhanced Virtual Presence's icon.
+2026-12-06 (Tefa: "where is the app actually located? i don't see a shortcut on the desktop"): first drawn here, green on black.
+2026-12-18 (Tefa: "EVP logo needs to be the icon for the app i think and not in the app window at all"): the icon is now
+Tefa's EVP logo (docs/evp-logo.png), trimmed and centred on a square see-through canvas, as wide as the square allows.
+    python tools/make_icon.py      writes app/evp.ico and app/evp.png (build.bat puts the icon into the program and beside it)
 """
 import os
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+LOGO = os.path.join(HERE, "docs", "evp-logo.png")
 S = 256
-BACK, INK, DIM, EDGE = (3, 9, 4, 255), (96, 255, 128, 255), (46, 160, 74, 255), (36, 130, 60, 255)
+MARGIN = 4          # px of the 256 square left clear round the logo
+
 
 def icon():
-    im = Image.new("RGBA", (S, S), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
-    d.rounded_rectangle([10, 10, S - 10, S - 10], 46, fill=BACK, outline=EDGE, width=8)
-    d.line([48, 104, S - 48, 104], fill=DIM, width=10)                        # the slider's track
-    for x in (78, 128, 178): d.polygon([(x - 9, 72), (x + 9, 72), (x, 86)], fill=INK)   # key marks
-    d.ellipse([112, 88, 144, 120], fill=INK)                                  # the thumb
-    try: f = ImageFont.truetype("consolab.ttf", 78)
-    except OSError: f = ImageFont.load_default()
-    w = d.textlength("EVP", font=f)
-    d.text(((S - w) / 2, 140), "EVP", font=f, fill=INK)
+    logo = Image.open(LOGO).convert("RGBA")
+    box = logo.getchannel("A").getbbox()
+    if box: logo = logo.crop(box)
+    room = S - 2 * MARGIN
+    k = min(room / logo.width, room / logo.height)
+    logo = logo.resize((max(1, round(logo.width * k)), max(1, round(logo.height * k))), Image.LANCZOS)
+    im = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    im.paste(logo, ((S - logo.width) // 2, (S - logo.height) // 2), logo)
     return im
+
 
 if __name__ == "__main__":
     out = os.path.join(HERE, "app", "evp.ico")
-    icon().save(out, sizes=[(256, 256), (128, 128), (64, 64), (48, 48), (32, 32), (16, 16)])
-    icon().save(os.path.join(HERE, "app", "evp.png"))
+    im = icon()
+    im.save(out, sizes=[(256, 256), (128, 128), (64, 64), (48, 48), (32, 32), (16, 16)])
+    im.save(os.path.join(HERE, "app", "evp.png"))
     print("written", out)

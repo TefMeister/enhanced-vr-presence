@@ -105,7 +105,8 @@ partial class MainWindow {
         rightHandBox = Small("F2 RIGHT HAND", 124, FLY_Y, 118, () => SetHandMode(handMode == 2 ? 0 : 2), root, "RIGHT HAND (F2): the mouse moves the robot's RIGHT hand, and the gun in it" + handHelp);
         // 2026-12-13 (Tefa: "a 4th button that says MOVE AROUND, and that is the only one that puts the camera back on Ethan's
         // shoulders"; "a button on the top row that puts ammo in ethan's hand" [RE8-143])
-        moveAroundBox = Small("F3 MOVE AROUND", 246, FLY_Y, 126, MoveAround, root, "MOVE AROUND (F3): the camera goes back into Ethan's head and the mouse is the game's again: click into the game, then W A S D walk and the mouse turns him. Esc (or Alt+Tab) gives the mouse back.\nClicked again while lit: the camera leaves Ethan's head and the mouse flies it (MIDDLE button turns, the wheel zooms, LEFT / RIGHT buttons move it, W A S D Z X fly).");
+        // 2026-12-18 (Tefa: "F3 twice needs to be on the button as MOVE/FLY")
+        moveAroundBox = Small("F3 MOVE/FLY", 246, FLY_Y, 126, MoveAround, root, "MOVE/FLY (F3), first click = MOVE: the camera goes back into Ethan's head and the mouse is the game's again: click into the game, then W A S D walk and the mouse turns him. Esc (or Alt+Tab) gives the mouse back.\nClicked again while lit = FLY: the camera leaves Ethan's head and the mouse flies it (MIDDLE button turns, the wheel zooms, LEFT / RIGHT buttons move it, W A S D Z X fly).");
         // 2026-12-14 (Tefa: "a 5th tab along the top called GAME MENUS, that's when the robot lets go of every hold and i can just
         // freely navigate menus") [RE8-145]: the robot's hands stop (the game listens to the keyboard again), every button let go
         gameMenusBox = Small("F4 GAME MENUS", 376, FLY_Y, 118, GameMenus, root, "GAME MENUS (F4): the robot lets go of everything and its hands stop, the camera stays where it is (MOVE AROUND brings it back to Ethan) and the keys and mouse are the game's own: drive the game's menus freely. Any of the other buttons (or AMMO, HAND ON, a HELD / PRESS button) brings the robot's hands back.");
@@ -128,7 +129,6 @@ partial class MainWindow {
         // 2026-12-18 (Tefa: "please rename this to Sort Layout - which then places the game window to the left and this to the right")
         arrangeButton = Small("Sort Layout", CW - 10 - 150, FLY_Y, 150, Arrange, root, "SORT LAYOUT: the game's window to the left edge, this window right of it and as wide as the room there, the simulator's preview under it. Nothing is brought to the front.");
         arrangeButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-        BuildLogo();
 
         // ---- 3. the tab's name and the gun, then the tab row ----
         tabTitle = Label("", 10, TABS_Y + 4, 250, 22, Term.Ink, root);
@@ -239,29 +239,6 @@ partial class MainWindow {
         int room = Math.Max(CH, area.Bottom - Top - chrome);
         int ch = Math.Min(need, room);
         if (ClientSize.Height != ch) ClientSize = new Size(ClientSize.Width, ch);
-    }
-
-    // 2026-12-18 (Tefa: "in this gap, please place that logo"): the EVP logo in the top row's gap between AMMO and THEME,
-    // centred in it, hidden when the window is too narrow for it. The picture is built into the exe (build.bat /resource).
-    PictureBox logo;
-    void BuildLogo() {
-        try {
-            var s = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("evp_logo.png");
-            if (s == null) return;
-            var img = Image.FromStream(s);
-            logo = new PictureBox { Image = img, Size = img.Size, SizeMode = PictureBoxSizeMode.Normal, BackColor = Color.Transparent };
-            root.Controls.Add(logo);
-            Say(logo, "Enhanced Virtual Presence.");
-            root.Resize += (o, e) => PlaceLogo();
-            PlaceLogo();
-        } catch (Exception) { logo = null; }
-    }
-    void PlaceLogo() {
-        if (logo == null || ammoButton == null || themeButton == null) return;
-        int from = ammoButton.Right, to = themeButton.Left, w = logo.Width;
-        bool fits = to - from >= w + 16;
-        if (logo.Visible != fits) logo.Visible = fits;
-        if (fits) logo.Location = new Point(from + (to - from - w) / 2, FLY_Y + ROW_H / 2 - logo.Height / 2);
     }
 
     void Title() {

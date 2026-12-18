@@ -96,7 +96,6 @@ partial class MainWindow {
         vrFace = vr;
         foreach (var c in flyStrip) c.Visible = !vr;
         if (padHelp != null) { padHelp.Visible = vr; padHelp.Width = Math.Max(300, themeButton.Left - 16 - padHelp.Left); }
-        if (logo != null) { if (vr) logo.Visible = false; else PlaceLogo(); }   // 2026-12-18: the pad help takes the logo's gap
         if (timelinePanel != null) timelinePanel.Visible = !vr;
         if (middle != null) middle.Top = PageY;
         if (vr) {
