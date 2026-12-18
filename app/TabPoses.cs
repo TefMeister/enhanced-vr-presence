@@ -66,7 +66,7 @@ partial class MainWindow {
         poseRight = Small("RIGHT HAND", 134, 34, 120, () => PoseHand(1), page, "Pose the RIGHT hand: on the grip, or with the trigger pulled.");
         poseUndo = IconOn(page, "↶", 270, 34, () => PoseUndoStep(true), "UNDO: the last slider touched, one step back (a drag, a run of Q / E is one step). It never reaches back past that slider.");
         poseRedo = IconOn(page, "↷", 310, 34, () => PoseUndoStep(false), "REDO: the step UNDO took back, put back.");
-        BuildPadButtons(page, 370, 34);
+        // (2026-12-18: the controller buttons moved to the always-on top part, Shell.cs PAD_Y)
         BuildFollowButton(page, 1070, 34);
 
         posePanel = new SkinPanel { Location = new Point(POSE_PANEL_X, POSE_HEAD_H), Size = new Size(POSE_PANEL_W, POSE_TITLES_H + 5 * POSE_ROW_H + 30), Tint = Term.BoxTint };
@@ -330,17 +330,19 @@ partial class MainWindow {
     readonly SkinButton[] padHeldButtons = new SkinButton[4];
     readonly bool[] padHeld = new bool[4];
     readonly Dictionary<string, int> padReleaseAt = new Dictionary<string, int>();
+    readonly List<Control> padRow = new List<Control>();   // hidden in the VR face with the fly strip (your own controller there)
     void BuildPadButtons(Control page, int x, int y) {
         for (int i = 0; i < PAD_HELD.Length; i++) {
             int n = i;
             padHeldButtons[i] = Small(PAD_HELD[i].ToUpperInvariant() + " HELD", x, y, 92, () => PadHold(n), page,
                 PAD_HELD[i].ToUpperInvariant() + " HELD: the robot holds its " + PadName(PAD_HELD[i]) + " down until you click again (lit while held).");
+            padRow.Add(padHeldButtons[i]);
             x += 96;
         }
         x += 12;
         foreach (var key in PAD_PRESS) {
             string k = key;
-            Small(k.ToUpperInvariant() + " PRESS", x, y, 92, () => PadPress(k), page, k.ToUpperInvariant() + " PRESS: the robot presses its " + PadName(k) + " once (a quarter of a second).");
+            padRow.Add(Small(k.ToUpperInvariant() + " PRESS", x, y, 92, () => PadPress(k), page, k.ToUpperInvariant() + " PRESS: the robot presses its " + PadName(k) + " once (a quarter of a second)."));
             x += 96;
         }
     }

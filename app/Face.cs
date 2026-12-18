@@ -35,6 +35,7 @@ partial class MainWindow {
     void BuildFace(SkinPanel timeline) {
         timelinePanel = timeline;
         flyStrip.AddRange(new Control[] { handBox, rightHandBox });   // 2026-12-18: FLY AROUND hidden for good
+        flyStrip.AddRange(padRow);   // 2026-12-18: the controller buttons
         flyStrip.AddRange(camRow);   // 2026-12-17 (RE8-166): the camera row (no fly camera in the headset)
         faceButton = Small("FACE: AUTO", 266 + TABS.Length * TAB_STEP + 10, TABS_Y, 170, NextFace, root,
             "FACE: how this window is worked.\nAUTO: the VR face while Window View is running, the desktop face otherwise.\nVR: the controller buttons (" + global::Nudge.HELP + "); the fly strip and the move timeline are hidden and a zone opened here only lights its sphere: your own hand stays yours.\nDESKTOP: the mouse and the keys, the fly camera and the app's own left hand, as before.\nEach click: the next one.");

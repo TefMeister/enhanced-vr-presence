@@ -328,12 +328,14 @@ partial class MainWindow : Form {
         Refresh2();
     }
     void FlyAround() { RobotBack(); handMode = 0; mouseTarget = ""; if (!(cam.Flying && !leaving)) SetFly(true); else Refresh2(); }
-    // 2026-12-18: with FLY AROUND gone, MOVE AROUND clicked while lit is the way back to the flying camera
+    // 2026-12-18 (Tefa: "F3 has to be fly first, then press again to move"): from anything else (a hand lit, GAME MENUS, MOVE)
+    // the first press flies the camera with nothing lit; pressed while flying with nothing lit, the camera goes home to MOVE
+    bool PlainFly { get { return cam.Flying && !leaving && handMode == 0 && !gameMenus; } }
     void MoveAround() {
-        bool litNow = !cam.Flying && handMode == 0 && !gameMenus;
-        RobotBack(); handMode = 0;
-        if (litNow && !leaving) { mouseTarget = ""; SetFly(true); return; }
-        if (cam.Flying && !leaving) SetFly(false); else Refresh2();
+        bool flyingNow = PlainFly;
+        RobotBack(); handMode = 0; mouseTarget = "";
+        if (flyingNow) { SetFly(false); return; }
+        if (!(cam.Flying && !leaving)) SetFly(true); else Refresh2();
     }
 
     // ---- RE8-145 GAME MENUS (2026-12-14): the robot's hands stopped, the keys and mouse the game's own ----
@@ -541,7 +543,7 @@ partial class MainWindow : Form {
         if (frameLabel.Text != f) frameLabel.Text = f;
         bool flying = cam.Flying && !leaving;
         Lit(flyBox, flying && TargetNow == "");
-        Lit(moveAroundBox, !cam.Flying && handMode == 0 && !gameMenus);
+        Lit(moveAroundBox, handMode == 0 && !gameMenus);   // lit in FLY and in MOVE
         Lit(gameMenusBox, gameMenus);
         gameMenusBox.Enabled = RobotStick.There;
         Lit(ammoButton, ammoStep >= 0);
