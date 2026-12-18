@@ -54,7 +54,7 @@ class FlyCam {
         Mapped = true;
     }
     // the turn about the up axis of a quaternion (x y z w), radians
-    static double YawOf(double x, double y, double z, double w) { return Math.Atan2(2.0 * (w * y + x * z), 1.0 - 2.0 * (y * y + x * x)); }
+    public static double YawOf(double x, double y, double z, double w) { return Math.Atan2(2.0 * (w * y + x * z), 1.0 - 2.0 * (y * y + x * x)); }
 
     public double[] ToRoom(double[] world) {
         double c = Math.Cos(mapYaw), s = Math.Sin(mapYaw), x = world[0] - ox, z = world[2] - oz;

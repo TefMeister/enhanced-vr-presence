@@ -86,10 +86,34 @@ static class Zones {
         return !double.IsNaN(r) ? r * 1000 : liveR > 0 ? liveR * 1000 : BuiltInCm(row) * 10;
     }
 
-    // a step on one of the window's directions (0 right, 1 up, 2 forward, 3 size), in millimetres, written for this group
+    // 2026-12-18 (RE8-180, Tefa: "can the same stretched spheres logic apply to grip zones and other activation zones?"): a
+    // zone's LENGTH ("len", metres; 0 = a ball) along one of the gun's own axes ("axis": "z" along the barrel, the default,
+    // "y" up-down, "x" left-right). The mod (leftgrip.cpp) then takes hold anywhere within the size of that line.
+    public const double LEN_MAX_MM = 300;
+    public static double LenMm(Dictionary<string, object> all, string group, string row) {
+        double v = Effective(all, group, FileKey(row), "len");
+        return double.IsNaN(v) ? 0 : v * 1000;
+    }
+    public static string Axis(Dictionary<string, object> all, string group, string row) {
+        foreach (var g in group == "default" ? new[] { "default" } : new[] { group, "default" }) {
+            var gr = Child(all, g, false);
+            var z = gr == null ? null : Child(gr, FileKey(row), false);
+            object v;
+            if (z != null && z.TryGetValue("axis", out v) && v is string && ((string)v == "x" || (string)v == "y" || (string)v == "z")) return (string)v;
+        }
+        return "z";
+    }
+    public static void SetAxis(Dictionary<string, object> all, string group, string row, string axis) { Child(Child(all, group, true), FileKey(row), true)["axis"] = axis; }
+    public static string AxisWords(string axis) { return axis == "y" ? "UP / DOWN" : axis == "x" ? "LEFT / RIGHT" : "ALONG THE BARREL"; }
+
+    // a step on one of the window's directions (0 right, 1 up, 2 forward, 3 size, 4 length), in millimetres, written for this group
     public static void Step(Dictionary<string, object> all, string group, string row, int which, double mm, double liveR) {
         string k = FileKey(row);
         var e = Child(Child(all, group, true), k, true);
+        if (which == 4) {
+            e["len"] = Math.Round(Math.Max(0, Math.Min(LEN_MAX_MM, LenMm(all, group, row) + mm)) / 1000.0, 4);
+            return;
+        }
         if (which == 3) {
             double r = SizeMm(all, group, row, liveR) + mm;
             e["r"] = Math.Round(Math.Max(10, Math.Min(400, r)) / 1000.0, 4);
@@ -108,6 +132,7 @@ static class Zones {
         var e = g == null ? null : Child(g, k, false);
         if (e == null) return;
         if (which == 3) { e.Remove("r"); return; }
+        if (which == 4) { e.Remove("len"); return; }
         var p = PlaceMm(all, group, row);
         p[which] = PlaceMm(all, "default", row)[which];
         e["x"] = Math.Round(-p[0] / 1000.0, 4); e["y"] = Math.Round(p[1] / 1000.0, 4); e["z"] = Math.Round(p[2] / 1000.0, 4);

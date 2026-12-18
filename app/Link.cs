@@ -39,6 +39,11 @@ class GameState {
     public int Steps, Mag, Dock;
     public double[] GunW, LHandW, CamW, HmdRoom;   // 7 numbers each (x y z, then the turn x y z w), or null
     public double[] RHandW, MagW;
+    // 2026-12-18 (RE8-179 / RE8-182, the mod's fingerwall.cpp "handzones"): the zone spheres added on the hands: how many, the
+    // picked one, whether the game placed it, its middle in the world and its bone's turn (x y z w) for the mouse's drag
+    public int HzN, HzSel = -1;
+    public bool HzSelOk;
+    public double[] HzSelAt, HzSelQ;
     public string Zone = "";           // the zone the held hand is on (b209), "" = none
     // 2026-12-09 (Visceral RE8 b216): where each hand is and the pose file it took (handpose.h), and FIRE (fireclip.h)
     public string LSpot = "", RSpot = "", LPose = "", RPose = "";
@@ -272,6 +277,15 @@ partial class Link {
                 s.MagTuneFade = mt.TryGetValue("fade", out mv) ? Json.Num(mv, 0) : 0;
                 s.MagTuneHold = mt.TryGetValue("hold", out mv) ? Many(mv, 3) : null;
                 s.MagTuneSpare = mt.TryGetValue("spare", out mv) ? Many(mv, 3) : null;
+            }
+            var hz = Json.Obj(get("handzones"));
+            if (hz != null) {
+                object hv;
+                s.HzN = hz.TryGetValue("n", out hv) ? (int)Json.Num(hv, 0) : 0;
+                s.HzSel = hz.TryGetValue("sel", out hv) ? (int)Json.Num(hv, -1) : -1;
+                s.HzSelOk = hz.TryGetValue("sel_ok", out hv) && Json.Bool(hv);
+                s.HzSelAt = hz.TryGetValue("sel_at", out hv) ? Many(hv, 3) : null;
+                s.HzSelQ = hz.TryGetValue("sel_q", out hv) ? Many(hv, 4) : null;
             }
             var part = Json.Obj(get("part"));
             if (part != null) {

@@ -79,10 +79,12 @@ partial class MainWindow : Form {
         timer.Start();
         link.StartBeat();
         input.Post = a => { try { if (IsHandleCreated && !IsDisposed) BeginInvoke(a); } catch (InvalidOperationException) { } };
-        input.Look = (dx, dy) => { if (handMode > 0) HandTurn(dx, dy); else if (cam.Flying && !leaving) cam.Look(dx, dy); };
-        input.Pan = (dx, dy) => { if (handMode > 0) HandMove(dx, 0, dy); else if (cam.Flying && !leaving) cam.Ahead(dx, dy, Down(Keys.ShiftKey), Down(Keys.ControlKey)); };
-        input.Slide = (dx, dy) => { if (handMode > 0) HandMove(dx, -dy, 0); else if (cam.Flying && !leaving) cam.Slide(dx, dy, Down(Keys.ShiftKey), Down(Keys.ControlKey)); };
-        input.Wheel = n => { if (handMode > 0) HandWheel(n); else if (cam.Flying && !leaving) Zoom(n); };
+        // RE8-182 (2026-12-18): one layout everywhere: MIDDLE turns, the wheel zooms, LEFT / RIGHT move the lit button's thing
+        // or the camera (MouseTarget.cs)
+        input.Look = MouseLook;
+        input.Pan = MouseLeft;
+        input.Slide = MouseRight;
+        input.Wheel = MouseWheelZoom;
         input.Touched = TakeFront;
         input.HotKey = HotKey;
         input.Release = () => { TakeFront(); Notice("the mouse is yours again: click into the game to play on"); };
@@ -135,7 +137,7 @@ partial class MainWindow : Form {
         bool any = false;
         if (frameTick != null && frameTick.Checked && link.Puppet && link.Move != "") { SetStep(link.Step + sign); any = true; }
         if (zonePicked != "" && tabNow == TAB_ZONES)
-            for (int a = 0; a < 4; a++) if (zoneTicks[a] != null && zoneTicks[a].Checked) { ZoneStep(a, sign); any = true; }
+            for (int a = 0; a < zoneTicks.Length; a++) if (zoneTicks[a] != null && zoneTicks[a].Checked) { ZoneStep(a, sign); any = true; }
         if (fireTick != null && fireTick.Checked && tabNow == TAB_TIMINGS && state.FireState == "held") { FireStep(sign); any = true; }
         if (tabNow == TAB_HOLSTERS && pouchOpen) for (int i = 0; i < pouchTicks.Length; i++) if (pouchTicks[i] != null && pouchTicks[i].Checked) { PouchStep(i, sign); any = true; }
         if (tabNow == TAB_TIMINGS) for (int i = 0; i < kickTicks.Length; i++) if (kickTicks[i] != null && kickTicks[i].Checked) { KickStepBy(i, sign * (i == 2 ? 1.0 : 0.1) * (Down(Keys.ShiftKey) ? 5 : 1)); any = true; }
@@ -322,9 +324,10 @@ partial class MainWindow : Form {
         RobotBack();
         if (mode == handMode) return;
         handMode = mode;
+        if (mode > 0 && !(cam.Flying && !leaving)) SetFly(true);   // RE8-182: flying stays on with the hand on the mouse
         Refresh2();
     }
-    void FlyAround() { RobotBack(); handMode = 0; if (!(cam.Flying && !leaving)) SetFly(true); else Refresh2(); }
+    void FlyAround() { RobotBack(); handMode = 0; mouseTarget = ""; if (!(cam.Flying && !leaving)) SetFly(true); else Refresh2(); }
     void MoveAround() { RobotBack(); handMode = 0; if (cam.Flying && !leaving) SetFly(false); else Refresh2(); }
 
     // ---- RE8-145 GAME MENUS (2026-12-14): the robot's hands stopped, the keys and mouse the game's own ----
@@ -377,7 +380,7 @@ partial class MainWindow : Form {
     void HandTurn(int dx, int dy) { double k = HAND_DEG_PER_PIXEL * HandScale(); RobotStick.HandBy(HandKey, 0, 0, 0, -dx * k, -dy * k); }
 
     void SetFly(bool on) {
-        if (on && handMode > 0) { handMode = 0; }
+        // (RE8-182, 2026-12-18: flying no longer takes the mouse off the hand: both at once)
         if (on) {
             TakeFront();
             cam.Start(Link.HeadNow());
@@ -427,6 +430,7 @@ partial class MainWindow : Form {
         ticks++;
         RobotPadTick();
         AmmoTick();
+        TargetTick();                                    // RE8-182: a drag on a zone or zone sphere, written
         if (cam.Flying) {
             if (!leaving && !gameMenus && GetForegroundWindow() == Handle && !slider.Focused) {
                 int f = (Down(Keys.W) ? 1 : 0) - (Down(Keys.S) ? 1 : 0), r = (Down(Keys.D) ? 1 : 0) - (Down(Keys.A) ? 1 : 0), u = (Down(Keys.X) ? 1 : 0) - (Down(Keys.Z) ? 1 : 0);   // 2026-12-06 (Tefa): Z lower, X higher; Q / E step the ticked sliders
@@ -519,7 +523,7 @@ partial class MainWindow : Form {
         string f = "frame " + link.Step + " / " + Link.STEPS + (OnKey ? "  · KEY" : "");
         if (frameLabel.Text != f) frameLabel.Text = f;
         bool flying = cam.Flying && !leaving;
-        Lit(flyBox, flying && handMode == 0);
+        Lit(flyBox, flying && TargetNow == "");
         Lit(moveAroundBox, !cam.Flying && handMode == 0 && !gameMenus);
         Lit(gameMenusBox, gameMenus);
         gameMenusBox.Enabled = RobotStick.There;

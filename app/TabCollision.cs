@@ -50,7 +50,8 @@ partial class MainWindow {
         Say(wallInfo, "Whether the running game offers its collision shapes through the MCP Game Bridge.");
         wallPanel = new SkinPanel { Location = new Point(10, 32), Size = new Size(2 * WALL_COL_W, 40), Tint = Term.BoxTint };
         page.Controls.Add(wallPanel);
-        SetPageHeight(TAB_COLLISION, wallPanel.Bottom + 8);
+        BuildHandZonesPanel(page);   // 2026-12-18 (RE8-179 / RE8-181): the zone spheres added on the hands, the group colours
+        SetPageHeight(TAB_COLLISION, hzPanel.Bottom + 8);
     }
 
     // the rows, built again when the game's list of collide.* values changes
@@ -104,7 +105,6 @@ partial class MainWindow {
         wallTicks = ticks.ToArray();
         wallPanel.Height = top + Math.Max(1, per) * WALL_ROW_H + 4;
         wallPanel.Visible = vars.Count > 0;
-        SetPageHeight(TAB_COLLISION, (vars.Count > 0 ? wallPanel.Bottom : wallInfo.Bottom) + 8);
         wallChangedAt = -1000;
     }
 
@@ -141,6 +141,8 @@ partial class MainWindow {
                     : n == 0 ? link.GameName + "'s part offers no collision shapes through its bridge yet (collide.* values; " + bridge.Note + ")."
                     : link.GameName + ": " + n + " collision settings from the game's own bridge. The game takes each change within half a second.";
         if (wallInfo.Text != info) wallInfo.Text = info;
+        RefreshHandZones((wallPanel.Visible ? wallPanel.Bottom : wallInfo.Bottom) + 8);
+        SetPageHeight(TAB_COLLISION, hzPanel.Bottom + 8);
         bool dragging = false;
         foreach (var s in wallSliders) if (s.Capture) dragging = true;
         if (dragging || ticks - wallChangedAt <= WALL_QUIET_TICKS) return;

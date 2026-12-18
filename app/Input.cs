@@ -7,10 +7,13 @@
 // them. On the window's thread, whatever the window was busy with (drawing the help box) made the pointer lag. Here nothing
 // else runs. What the hooks find is handed to the window (Post, its BeginInvoke) or kept for it to read (Held, TakeTurn).
 //
-// FLY on, the pointer over a picture of the game (its own window or the simulator's preview):
-//   right button held + move = turn the camera;  LEFT button held + move = ahead / back, level;  MIDDLE button held + move =
-//   the picture slides: right / left and up / down;  the wheel = nearer / further.  Those buttons and the wheel are kept
-//   from the game.
+// FLY on, the pointer over a picture of the game (its own window or the simulator's preview), since 2026-12-18 (RE8-182,
+// Tefa: "middle mouse button held is turning the camera, mouse wheel is zoom camera - then LMB moves the zone around
+// horizontally and depth ... right mouse button moves the zone up down left right without changing depth"):
+//   MIDDLE button held + move = turn the camera (Look);  LEFT button held + move = across and in depth, level (Pan);  RIGHT
+//   button held + move = up / down and left / right (Slide);  the wheel = nearer / further.  LEFT and RIGHT move the lit
+//   button's thing, or the camera when none (MouseTarget.cs). Those buttons and the wheel are kept from the game.
+//   (Before: the right button turned, the middle slid.)
 // FLY off, the game in front ("playing"): W A S D = the robot's left stick; mouse moves = the simulator's head turns (the
 //   pointer stays put); both kept from the game and the simulator.
 // Always, with this app (its window or its help box) or the game in front: F (FLY on / off), 1..0 (the gun's zones; Ctrl +
@@ -28,7 +31,7 @@ class Input : IDisposable {
     // what the window sets
     public volatile bool Flying, Playing;
     public Action<Action> Post;                           // runs an action on the window's thread (BeginInvoke)
-    public Action<int, int> Look, Pan, Slide;             // pixels moved with the right / left / middle button held (FLY)
+    public Action<int, int> Look, Pan, Slide;             // pixels moved with the middle / left / right button held (FLY, RE8-182)
     public Action<int> Wheel;                             // notches: positive = away from the user = nearer (FLY)
     public Action Touched;                                // a button or the wheel used on the game's picture: the window takes the front
     public Action<int, bool> HotKey;                      // F or a number key (the key, Ctrl held)
@@ -142,7 +145,7 @@ class Input : IDisposable {
     public bool PollLook(out int dx, out int dy) {
         dx = dy = 0;
         POINT p;
-        if (looking || (GetAsyncKeyState(0x02) & 0x8000) == 0 || !GetCursorPos(out p)) { pollOn = false; return false; }
+        if (looking || (GetAsyncKeyState(0x04) & 0x8000) == 0 || !GetCursorPos(out p)) { pollOn = false; return false; }   // RE8-182: the MIDDLE button turns
         if (!pollOn) {
             if (!OverGame(p)) return false;
             pollOn = true; pollLast = p; return false;
@@ -221,14 +224,14 @@ class Input : IDisposable {
                 }
             } else if (Flying && (msg == WM_RBUTTONDOWN || msg == WM_LBUTTONDOWN || msg == WM_MBUTTONDOWN)) {
                 if (OverGame(m.Pt)) {
-                    if (msg == WM_RBUTTONDOWN) looking = true; else if (msg == WM_MBUTTONDOWN) sliding = true; else { panning = true; leftHeld = true; }
+                    if (msg == WM_MBUTTONDOWN) looking = true; else if (msg == WM_RBUTTONDOWN) sliding = true; else { panning = true; leftHeld = true; }   // RE8-182
                     last = m.Pt;
                     Send(Touched);
                     return (IntPtr)1;
                 }
-            } else if (msg == WM_RBUTTONUP && looking) { looking = false; return (IntPtr)1; }
+            } else if (msg == WM_MBUTTONUP && looking) { looking = false; return (IntPtr)1; }
             else if (msg == WM_LBUTTONUP && leftHeld) { leftHeld = false; panning = false; return (IntPtr)1; }
-            else if (msg == WM_MBUTTONUP && sliding) { sliding = false; return (IntPtr)1; }
+            else if (msg == WM_RBUTTONUP && sliding) { sliding = false; return (IntPtr)1; }
             else if (msg == WM_MOUSEWHEEL && Flying && (looking || panning || sliding || OverGame(m.Pt))) {
                 int notches = (short)(m.MouseData >> 16) / 120;
                 if (notches != 0) { var w = Wheel; Send(() => { if (w != null) w(notches); }); }

@@ -391,6 +391,51 @@ static class Program {
         var gs = new GameVar { Name = "collide.on", Type = "i32", Writable = true, Value = "1", Help = "the hands bump: 1 = on [switch]" };
         check(gs.IsSwitch && !gs.HasRange && !gs.Kept && gs.Title == "hands bump", "a bridge value's tags: a switch the app keeps");
         Console.WriteLine(ok ? "SELFTEST OK" : "SELFTEST FAILED");
+        // 2026-12-18 (RE8-180): a stretched zone: its length and the way it lies
+        {
+            var za = new System.Collections.Generic.Dictionary<string, object>();
+            Zones.Step(za, "3046", "part", 4, 40, 0);
+            check(Math.Abs(Zones.LenMm(za, "3046", "part") - 40) < 1e-6 && Zones.Axis(za, "3046", "part") == "z", "a zone's LENGTH is written in metres; it lies along the barrel unless told");
+            Zones.Step(za, "3046", "part", 4, -500, 0);
+            check(Zones.LenMm(za, "3046", "part") == 0, "the length never goes below 0 (a ball)");
+            Zones.Step(za, "3046", "part", 4, 25, 0); Zones.SetAxis(za, "3046", "part", "y");
+            check(Zones.Axis(za, "3046", "part") == "y" && Json.Write(za).Contains("\"len\":0.025"), "ALONG: up / down; the file says len 0.025");
+            Zones.ForgetOne(za, "3046", "part", 4);
+            check(Zones.LenMm(za, "3046", "part") == 0, "the length's reset: back to a ball");
+        }
+        // 2026-12-18 (RE8-181): the group colours
+        {
+            var cols = Colours.Load(data);
+            check(cols[Colours.MAG][2] == 1.0 && cols[Colours.FINGER][0] == 1.0, "no colours.txt: the mod's own colours");
+            cols[Colours.MAG] = new[] { 0.5, 0.25, 0.0 };
+            check(Colours.Save(data, cols) && Colours.Load(data)[Colours.MAG][1] == 0.25 && Colours.Load(data)[Colours.WELL][1] == 0.8, "colours.txt written and read back, the other groups kept");
+            check(Colours.GroupOfRow("slide-left") == Colours.MOVING && Colours.GroupOfRow("mag-hc") == Colours.MAG && Colours.GroupOfRow("well") == Colours.WELL, "a zone row's group");
+            File.Delete(Path.Combine(data, "colours.txt"));
+        }
+        // 2026-12-18 (RE8-179): zone spheres added on the hands
+        {
+            var hz = new System.Collections.Generic.Dictionary<string, object>();
+            check(HandZones.Add(hz, "L", 1) == 0 && HandZones.Add(hz, "R", 15) == 1 && HandZones.CountOn(hz, "L") == 1, "two added: one a hand");
+            HandZones.MoveBy(hz, 0, 0.01, -0.002, 0);
+            var z0 = HandZones.At(hz, 0);
+            check(Math.Abs(HandZones.Num(z0, "x", 0) - 0.01) < 1e-9 && Math.Abs(HandZones.Num(z0, "y", 0) + 0.002) < 1e-9, "moved in its bone's axes");
+            check(HandZones.Save(data, hz) && HandZones.List(HandZones.Load(data)).Count == 2, "handzones.json written and read back");
+            HandZones.Remove(hz, 1);
+            check(HandZones.List(hz).Count == 1 && Json.Num(hz["sel"], -9) == 0, "REMOVE: the one before is picked");
+            for (int i = 0; i < HandZones.PER_HAND + 5; i++) HandZones.Add(hz, "L", 0);
+            check(HandZones.CountOn(hz, "L") == HandZones.PER_HAND && HandZones.Add(hz, "L", 0) == -1, "a hand holds " + HandZones.PER_HAND + " at most (the mod's room)");
+            File.Delete(Path.Combine(data, "handzones.json"));
+        }
+        // 2026-12-18 (RE8-182): the mouse's drag, from the camera's view into a thing's own axes
+        {
+            double[] right = { 1, 0, 0 }, ahead = { 0, 0, -1 };
+            var across = MainWindow.DragToWorld(0, -100, false, right, ahead, 0.001);
+            var up = MainWindow.DragToWorld(0, -100, true, right, ahead, 0.001);
+            check(Math.Abs(across[2] + 0.1) < 1e-9 && across[1] == 0 && Math.Abs(up[1] - 0.1) < 1e-9 && up[2] == 0, "LEFT: the mouse up = ahead, level; RIGHT: the mouse up = up, never in depth");
+            double h = Math.Sqrt(0.5);
+            var l = MainWindow.ToLocal(new[] { 0, h, 0, h }, new double[] { 0, 0, -1 });   // turned a quarter about up: its +x points to world -z
+            check(Math.Abs(l[0] - 1) < 1e-9 && Math.Abs(l[1]) < 1e-9 && Math.Abs(l[2]) < 1e-9, "a world move into a turned thing's own axes");
+        }
         return ok;
     }
 }

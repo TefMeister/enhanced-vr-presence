@@ -209,3 +209,22 @@ game must supply); what carried over unchanged from another game; what did NOT c
   game's own state file back, not by echoing what was sent.
 - **Two overlapping grip zones** switch the fingers half way into one of them (the nearest zone wins). A rule for
   which zone owns the hand during HAND APPROACH is still to be decided with the person.
+
+### Village, 2026-12-18 (past 02:00): zone spheres as many as needed, stretched zones, colours, one mouse layout
+
+- **The person named them**: "zone spheres", "zones" for short (never "balls"). **Carries over:** every game's tabs use
+  that word.
+- **Added shapes are shapes of the ARM** (a list after the built-in 17): the other hand's fingers measure them, the own
+  hand's never do, so they may overlap inside a hand freely. **Carries over:** any game with finger collision takes the
+  same list (`handzones.json`, a bone, an offset in that bone's own axes, a size, a length).
+- **Slots that grow** instead of a fixed count: nothing is made until asked; 200 extra cost nothing measurable on the
+  simulator (14.1 ms against 15.1 with 4). They appear about three a second.
+- **A stretched zone is a line plus a size**: inside = within the size of the line; "nearest centre" measures to the
+  line. **Carries over:** one rule for zones, collision shapes and their drawing.
+- **One mouse layout for the whole app** (the person's spec): middle turns, wheel zooms, W A S D Z X fly, left =
+  across and in depth, right = up / down / left / right, on whatever button is lit; FLY AROUND = the camera. Picking a
+  thing switches flying on. **Carries over:** the drag is turned into the thing's own axes with the game's own turns
+  (camera, gun, bone) read from the state file; proven live to 0.1 mm by writing what a drag would and reading the
+  game's placed result back, without touching the real mouse.
+- **Group colours in one small text file** (`colours.txt`, a line a group, `#` notes allowed), Windows' own colour
+  picker in the app. **Carries over:** the same file shape for any game's spheres.

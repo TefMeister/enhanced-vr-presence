@@ -46,7 +46,7 @@ partial class MainWindow {
         pad.Navigate = true;
         pad.UndoContext = () => tabNow + "|" + ZoneGroup + "|" + zonePicked;
         pad.Section(zoneTuner, "zones");
-        for (int a = 0; a < 4; a++) zoneTicks[a].Tag = "zone:" + a;
+        for (int a = 0; a < zoneTicks.Length; a++) zoneTicks[a].Tag = "zone:" + a;
         if (fireTick != null) { fireTick.Tag = "fire"; pad.Section(firePanel, "fire"); }
         if (posePanel != null) pad.Section(posePanel, "poses");
         if (aimPanel != null) pad.Section(aimPanel, "weapon");
@@ -110,7 +110,7 @@ partial class MainWindow {
     // highlighted part, else on the slider the left stick selected
     void PadTick() {
         var ticked = new HashSet<string>();
-        for (int a = 0; a < 4; a++) if (zoneTicks[a] != null && zoneTicks[a].Checked && zoneTicks[a].Visible) ticked.Add("zone:" + a);
+        for (int a = 0; a < zoneTicks.Length; a++) if (zoneTicks[a] != null && zoneTicks[a].Checked && zoneTicks[a].Visible) ticked.Add("zone:" + a);
         if (fireTick != null && fireTick.Checked) ticked.Add("fire");
         if (tabNow == TAB_HOLSTERS && pouchOpen) for (int i = 0; i < pouchTicks.Length; i++) if (pouchTicks[i] != null && pouchTicks[i].Checked) ticked.Add("pouch:" + i);
         if (tabNow == TAB_TIMINGS) for (int i = 0; i < kickTicks.Length; i++) if (kickTicks[i] != null && kickTicks[i].Checked) ticked.Add("kick:" + i);

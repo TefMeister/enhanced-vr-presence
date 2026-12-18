@@ -19,13 +19,15 @@ partial class MainWindow {
     const int PLACE_MM = 200, SIZE_MIN_MM = 10, SIZE_MAX_MM = 300;
     readonly SkinButton[] zoneHeads = new SkinButton[ZONE_ROWS.Length];
     SkinPanel zoneTuner;
-    readonly FancySlider[] zoneSliders = new FancySlider[4];
-    readonly SkinLabel[] zoneValues = new SkinLabel[4];
-    readonly SkinCheckBox[] zoneTicks = new SkinCheckBox[4];   // ticked: Q / E step it (MainWindow.NudgeTick)
-    readonly SkinButton[] zoneSteps = new SkinButton[8];
-    readonly SkinButton[] zoneRowReset = new SkinButton[4];
-    SkinButton zoneLetGo, zoneHandOn, zoneHandFree;
-    readonly SkinButton[] zoneRowUndo = new SkinButton[4], zoneRowRedo = new SkinButton[4];
+    // 2026-12-18 (RE8-180): a fifth row, the zone's LENGTH (a stretched zone), and ALONG (which of the gun's axes it stretches on)
+    const int ZONE_TUNE_ROWS = 5;
+    readonly FancySlider[] zoneSliders = new FancySlider[ZONE_TUNE_ROWS];
+    readonly SkinLabel[] zoneValues = new SkinLabel[ZONE_TUNE_ROWS];
+    readonly SkinCheckBox[] zoneTicks = new SkinCheckBox[ZONE_TUNE_ROWS];   // ticked: Q / E step it (MainWindow.NudgeTick)
+    readonly SkinButton[] zoneSteps = new SkinButton[2 * ZONE_TUNE_ROWS];
+    readonly SkinButton[] zoneRowReset = new SkinButton[ZONE_TUNE_ROWS];
+    SkinButton zoneLetGo, zoneHandOn, zoneHandFree, zoneAlong, zoneColour;
+    readonly SkinButton[] zoneRowUndo = new SkinButton[ZONE_TUNE_ROWS], zoneRowRedo = new SkinButton[ZONE_TUNE_ROWS];
     // UNDO / REDO per gun, zone and ROW: each step is that row's own number before it (mm). A burst on ONE row (a drag, a run
     // of Q / E or of the buttons) is one step; a new step starts after UNDO_GAP_TICKS of quiet on that row.
     const int UNDO_GAP_TICKS = 20;      // a third of a second: a drag or a held Q / E is one step, separate clicks are steps of their own
@@ -34,7 +36,7 @@ partial class MainWindow {
     readonly System.Collections.Generic.Dictionary<string, int> zoneRowChangedAt = new System.Collections.Generic.Dictionary<string, int>();
     string RowKey(int which) { return ZoneGroup + "|" + zonePicked + "|" + which; }
     double RowMm(System.Collections.Generic.Dictionary<string, object> all, int which) {
-        return which == 3 ? Zones.SizeMm(all, ZoneGroup, zonePicked, ZoneLiveR) : Zones.PlaceMm(all, ZoneGroup, zonePicked)[which];
+        return which == 3 ? Zones.SizeMm(all, ZoneGroup, zonePicked, ZoneLiveR) : which == 4 ? Zones.LenMm(all, ZoneGroup, zonePicked) : Zones.PlaceMm(all, ZoneGroup, zonePicked)[which];
     }
     void ZoneRemember(System.Collections.Generic.Dictionary<string, object> all, int which) {
         string key = RowKey(which);
@@ -101,13 +103,14 @@ partial class MainWindow {
         zoneNone.Font = Term.F(9.5f);
 
         // the tuners of the open row: one panel moved under it
-        zoneTuner = new SkinPanel { Location = new Point(10, 40), Size = new Size(1300, 4 * TUNE_ROW_H + 48), Tint = Term.BoxTint };
+        zoneTuner = new SkinPanel { Location = new Point(10, 40), Size = new Size(1300, ZONE_TUNE_ROWS * TUNE_ROW_H + 48), Tint = Term.BoxTint };
         page.Controls.Add(zoneTuner);
-        string[] names = { "left / right", "down / up", "back / front", "size" };
-        string[] lefts = { "LEFT", "DOWN", "BACK", "SMALLER" }, rights = { "RIGHT", "UP", "FRONT", "BIGGER" };
+        string[] names = { "left / right", "down / up", "back / front", "size", "length" };
+        string[] lefts = { "LEFT", "DOWN", "BACK", "SMALLER", "A BALL" }, rights = { "RIGHT", "UP", "FRONT", "BIGGER", "LONGER" };
         string[] helps = { "the zone LEFT / RIGHT of the gun, as you see it", "the zone DOWN / UP", "the zone BACK toward you / to the FRONT toward the muzzle",
-                           "the zone's size (its radius): the hand takes hold inside it" };
-        for (int a = 0; a < 4; a++) {
+                           "the zone's size (its radius): the hand takes hold inside it",
+                           "the zone's LENGTH: 0 is a ball; longer stretches it into a tube with round ends (the way ALONG below says), the size its thickness. The hand takes hold anywhere along it" };
+        for (int a = 0; a < ZONE_TUNE_ROWS; a++) {
             int axis = a, y = 6 + a * TUNE_ROW_H;
             zoneTicks[a] = new SkinCheckBox { Location = new Point(8, y + 10), Size = new Size(22, 22), BackColor = Color.Transparent };
             zoneTuner.Controls.Add(zoneTicks[a]);
@@ -116,7 +119,7 @@ partial class MainWindow {
             name.Font = Term.Bold(10f);
             zoneSteps[a * 2] = Small("−", 160, y + 4, 40, () => ZoneStep(axis, -1), zoneTuner, "1 mm (Shift: 5 mm): " + helps[a] + ".");
             var s = new FancySlider { Location = new Point(206, y), Size = new Size(SLIDER_W, 44), SmallChange = 1, LargeChange = 10, Signed = a < 3 };
-            if (a < 3) { s.Minimum = -PLACE_MM; s.Maximum = PLACE_MM; } else { s.Minimum = SIZE_MIN_MM; s.Maximum = SIZE_MAX_MM; }
+            if (a < 3) { s.Minimum = -PLACE_MM; s.Maximum = PLACE_MM; } else if (a == 3) { s.Minimum = SIZE_MIN_MM; s.Maximum = SIZE_MAX_MM; } else { s.Minimum = 0; s.Maximum = (int)Zones.LEN_MAX_MM; }
             s.LeftText = lefts[a]; s.RightText = rights[a];
             s.ValueChanged += (o, e) => { if (!zoneSyncing) ZoneSet(axis, zoneSliders[axis].Value); };
             zoneTuner.Controls.Add(s);
@@ -129,15 +132,18 @@ partial class MainWindow {
             zoneRowReset[a] = IconButton("⟲", 206 + SLIDER_W + 294, y + 4, () => ZoneResetOne(axis), "RESET (this row only): " + names[a] + " back to the all-guns number (or the mod's own). The other rows stay as they are; UNDO takes it back.");
             zoneValues[a] = Label("", 206 + SLIDER_W + 54, y + 9, 160, 22, Term.Ink, zoneTuner);
             zoneValues[a].Font = Term.F(10f);
-            Say(zoneValues[a], "The zone's " + names[a] + (a == 3 ? " (its radius), in mm." : ", in mm from where the mod puts it by itself."));
+            Say(zoneValues[a], "The zone's " + names[a] + (a == 3 ? " (its radius), in mm." : a == 4 ? ", in mm (0 = a ball)." : ", in mm from where the mod puts it by itself."));
         }
-        int by = 6 + 4 * TUNE_ROW_H + 2;
+        int by = 6 + ZONE_TUNE_ROWS * TUNE_ROW_H + 2;
         zoneHandOn = Small("HAND ON", 160, by, 110, ZoneHandOn, zoneTuner, "HAND ON: the left hand goes onto this zone's part and stays there. The row stays open.\nOn a part that moves (the slide, a pump, a bolt): the big slider at the top then plays the part's pull frame by frame, the hand riding it; KEY HERE makes a frame a key, where the hand's place on the part (the buttons under the slider) and its fingers (the Hand poses tab) are tuned.");
         zoneHandFree = Small("HAND FREE", 274, by, 110, ZoneHandFree, zoneTuner, "HAND FREE: the left hand is the controller's again (or the robot's: move it with LEFT HAND at the top). The row and its sphere stay.");
         // 2026-12-17 (RE8-153, Approach.cs): the hand coming INTO the zone, frame by frame from its edge to its middle
         zoneApproach = Small("HAND APPROACH", 388, by, 140, ZoneApproach, zoneTuner, "HAND APPROACH: the left hand is held on the line from this zone's EDGE to its MIDDLE, not holding, and the big slider walks it in (\"AT THE EDGE\" ... \"IN THE MIDDLE\").\nThe six sliders of the hand band move the hand at the frame on the slider; the fingers are posed per key on the Hand poses tab. The first frame (the edge) stays at zero, so a real hand crossing the edge never jumps.\nThe hand comes in from where it was when you pressed this (LEFT HAND at the top places it), or from the gun's left if it was inside already.");
         zoneLetGo = Small("CLOSE", 532, by, 90, () => PickZone(""), zoneTuner, "CLOSE: the row closes, the hand is freed and the sphere goes out. The numbers stay as tuned.");
-        zoneInfo = Label("", 636, by + 5, 656, 20, Term.Dim, zoneTuner);
+        // RE8-180 / RE8-181 (2026-12-18)
+        zoneAlong = Small("ALONG THE BARREL", 626, by, 170, ZoneAlong, zoneTuner, "ALONG: which way a stretched zone (LENGTH above 0) lies on the gun: along the barrel, up / down, or left / right. Click: the next way.");
+        zoneColour = Small("COLOUR", 800, by, 84, () => GroupColour(Colours.GroupOfRow(zonePicked)), zoneTuner, "COLOUR: Windows' colour picker for this zone's group (every gun's zones of that group take it: slides / bolts / pumps, magazines, front grips, the well). All groups: the Collision tab.");
+        zoneInfo = Label("", 890, by + 5, 404, 20, Term.Dim, zoneTuner);
         zoneInfo.Font = Term.F(9.5f);
         Say(zoneInfo, "What the hand is doing on the open zone, and whose numbers the tuners change.");
         LayoutZones();
@@ -174,6 +180,7 @@ partial class MainWindow {
     // open a zone (or "" = none): the hand onto it, its sphere lit, its tuners under it (D3: the selection)
     void PickZone(string row) {
         zonePicked = row;
+        if (row != "") TargetPicked("zone"); else if (mouseTarget == "zone") mouseTarget = "";   // RE8-182: the open zone is what the mouse moves
         if (row == "") {
             if (link.Zone != "") { link.Zone = ""; link.Puppet = false; link.Lg = false; EndPartMove(); link.Say(); }
         } else if (vrFace) {
@@ -226,11 +233,21 @@ partial class MainWindow {
         zoneShown = null;
         Refresh2();
     }
+    void ZoneAlong() {
+        if (zonePicked == "" || link.DataDir == null) return;
+        var all = Zones.Load(link.DataDir);
+        string a = Zones.Axis(all, ZoneGroup, zonePicked);
+        Zones.SetAxis(all, ZoneGroup, zonePicked, a == "z" ? "y" : a == "y" ? "x" : "z");
+        Zones.Save(link.DataDir, all);
+        Changed();
+        zoneShown = null;
+        Refresh2();
+    }
     // a slider dragged: that number set outright
     void ZoneSet(int which, int mm) {
         if (zonePicked == "" || link.DataDir == null) return;
         var all = Zones.Load(link.DataDir);
-        double now = which == 3 ? Zones.SizeMm(all, ZoneGroup, zonePicked, ZoneLiveR) : Zones.PlaceMm(all, ZoneGroup, zonePicked)[which];
+        double now = RowMm(all, which);
         if (Math.Abs(now - mm) < 0.5) return;
         ZoneRemember(all, which);
         Zones.Step(all, ZoneGroup, zonePicked, which, mm - now, ZoneLiveR);
@@ -276,10 +293,15 @@ partial class MainWindow {
         zoneValues[1].Text = (p[1] >= 0 ? "up " : "down ") + Math.Abs(p[1]).ToString("0") + " mm";
         zoneValues[2].Text = (p[2] >= 0 ? "front " : "back ") + Math.Abs(p[2]).ToString("0") + " mm";
         zoneValues[3].Text = "size " + size.ToString("0") + " mm";
+        double length = Zones.LenMm(all, ZoneGroup, zonePicked);
+        zoneValues[4].Text = length < 0.5 ? "a ball" : "length " + length.ToString("0") + " mm";
+        string along = Zones.AxisWords(Zones.Axis(all, ZoneGroup, zonePicked));
+        if (zoneAlong.Text != along) zoneAlong.Text = along;
         if (!dragging) {
             zoneSyncing = true;
             for (int a = 0; a < 3; a++) zoneSliders[a].Value = (int)Math.Round(Math.Max(-PLACE_MM, Math.Min(PLACE_MM, p[a])));
             zoneSliders[3].Value = (int)Math.Round(Math.Max(SIZE_MIN_MM, Math.Min(SIZE_MAX_MM, size)));
+            zoneSliders[4].Value = (int)Math.Round(Math.Max(0, Math.Min(Zones.LEN_MAX_MM, length)));
             zoneSyncing = false;
         }
         string gun = state.Gun == 3046 ? "the LEMI" : state.Gun > 0 ? "gun " + state.Gun : "all guns";
