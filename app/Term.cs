@@ -32,6 +32,7 @@ static class Term {
         Bad = t.Bad; ButtonBack = t.ButtonBack; Edge = t.Edge; Lit = t.Lit; Help = t.Help; HelpBack = t.HelpBack;
     }
     static Term() { Use(Theme.All[0]); }
+    // 2026-12-18 (RE8-195, Tefa from the samples picture: "nr 5 font Chakra Petch"; the font before it was "too wide"): the
     // app's font is Chakra Petch (Google Fonts, SIL Open Font License 1.1: free to ship with its licence,
     // app/fonts/ChakraPetch-OFL.txt), Medium for the words and Bold for the bold ones. Built into the exe (build.bat /resource)
     // and registered for this process only, for GDI+ and for GDI (TextRenderer) both. At the same size it is a little
