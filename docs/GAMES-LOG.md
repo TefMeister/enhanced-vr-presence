@@ -239,3 +239,13 @@ game must supply); what carried over unchanged from another game; what did NOT c
 - **One font built into the app** (Chakra Petch, SIL Open Font License, registered for the process only), every button's
   words with capitals and drawn by the app on one line, centred; button groups apart with a gap and a thin line.
   **Carries over:** the whole app, every game.
+
+### Village, 2026-12-19: the gun's own collision shapes, fingers that close onto the gun (RE8-198..201)
+- **Collision shapes on the gun** (Collision tab): tubes riding the gun's own joints (a slide shape moves with the slide),
+  one list per gun, drawn WITH depth so only the part standing out of the metal shows. **Carries over:** any game whose
+  guns have named joints; the file shape (`gunshapes.json`) is the game's own.
+- **The gun's surface sampled from the picture** (Village's `tools/sim/gsprobe.py`): a small ball pushed out along a line
+  until its colour first shows, Ethan's hands hidden. 143 lines gave the LEMI's shape to within a millimetre. **Carries
+  over:** any game where a ball can be drawn with depth and the window photographed; needs no mesh data.
+- **Fingers close onto the gun while holding** and stop on its surface; let go, they ease open in a quarter second.
+  **Carries over:** the maths (`fingermath.h`) is plain numbers; each game needs its finger joints and a hold.
