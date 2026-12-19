@@ -426,6 +426,24 @@ static class Program {
             check(HandZones.CountOn(hz, "L") == HandZones.PER_HAND && HandZones.Add(hz, "L", 0) == -1, "a hand holds " + HandZones.PER_HAND + " at most (the mod's room)");
             File.Delete(Path.Combine(data, "handzones.json"));
         }
+        // 2026-12-19 (RE8-198): the gun's own collision shapes, one list a gun
+        {
+            var gsh = new System.Collections.Generic.Dictionary<string, object>();
+            check(GunShapes.Add(gsh, "ri3046_Inventory", "Slide") == 0 && GunShapes.Add(gsh, "ri3036_Inventory", "") == 0, "one list a gun");
+            GunShapes.MoveBy(gsh, "ri3046_Inventory", 0, 0.012, 0, -0.003);
+            var g0 = GunShapes.At(gsh, "ri3046_Inventory", 0);
+            g0["yaw"] = 30.0;
+            check(Math.Abs(GunShapes.Num(g0, "x", 0) - 0.012) < 1e-9 && GunShapes.Str(g0, "on") == "Slide", "moved in its joint's axes, on the slide");
+            check(GunShapes.Copy(gsh, "ri3046_Inventory", 0, true) == 1, "OTHER SIDE: a copy");
+            var g1 = GunShapes.At(gsh, "ri3046_Inventory", 1);
+            check(Math.Abs(GunShapes.Num(g1, "x", 0) + 0.012) < 1e-9 && Math.Abs(GunShapes.Num(g1, "yaw", 0) + 30) < 1e-9 && GunShapes.Str(g1, "on") == "Slide", "mirrored: x and turn turned over, same joint");
+            check(GunShapes.Save(data, gsh) && GunShapes.List(GunShapes.Load(data), "ri3046_Inventory").Count == 2, "gunshapes.json written and read back");
+            GunShapes.Remove(gsh, "ri3046_Inventory", 0);
+            check(GunShapes.List(gsh, "ri3046_Inventory").Count == 1 && GunShapes.List(gsh, "ri3036_Inventory").Count == 1, "REMOVE takes one from that gun only");
+            for (int i = 0; i < GunShapes.PER_GUN + 5; i++) GunShapes.Add(gsh, "x", "");
+            check(GunShapes.List(gsh, "x").Count == GunShapes.PER_GUN && GunShapes.Add(gsh, "x", "") == -1, "a gun holds " + GunShapes.PER_GUN + " at most (the mod's room)");
+            File.Delete(Path.Combine(data, "gunshapes.json"));
+        }
         // 2026-12-18 (RE8-192): the six sliders on the weapon in the hand: mm to the Weapon tab's cm, turn and roll the other way
         check(Math.Abs(MainWindow.WeaponFile(0, 25) - 2.5) < 1e-9 && Math.Abs(MainWindow.WeaponFile(3, 10) - 10) < 1e-9 && Math.Abs(MainWindow.WeaponFile(4, 10) + 10) < 1e-9
               && Math.Abs(MainWindow.WeaponFile(5, -7) - 7) < 1e-9, "the knife (any weapon in hand): the band writes the Weapon tab's numbers");

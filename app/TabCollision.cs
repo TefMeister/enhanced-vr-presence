@@ -51,7 +51,8 @@ partial class MainWindow {
         wallPanel = new SkinPanel { Location = new Point(10, 32), Size = new Size(2 * WALL_COL_W, 40), Tint = Term.BoxTint };
         page.Controls.Add(wallPanel);
         BuildHandZonesPanel(page);   // 2026-12-18 (RE8-179 / RE8-181): the zone spheres added on the hands, the group colours
-        SetPageHeight(TAB_COLLISION, hzPanel.Bottom + 8);
+        BuildGunShapesPanel(page, hzPanel.Bottom + 8);   // 2026-12-19 (RE8-198): the gun's own collision shapes
+        SetPageHeight(TAB_COLLISION, gsPanel.Bottom + 8);
     }
 
     // the rows, built again when the game's list of collide.* values changes
@@ -142,7 +143,8 @@ partial class MainWindow {
                     : link.GameName + ": " + n + " collision settings from the game's own bridge. The game takes each change within half a second.";
         if (wallInfo.Text != info) wallInfo.Text = info;
         RefreshHandZones((wallPanel.Visible ? wallPanel.Bottom : wallInfo.Bottom) + 8);
-        SetPageHeight(TAB_COLLISION, hzPanel.Bottom + 8);
+        RefreshGunShapes(hzPanel.Bottom + 8);
+        SetPageHeight(TAB_COLLISION, gsPanel.Bottom + 8);
         bool dragging = false;
         foreach (var s in wallSliders) if (s.Capture) dragging = true;
         if (dragging || ticks - wallChangedAt <= WALL_QUIET_TICKS) return;

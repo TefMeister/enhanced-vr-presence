@@ -22,7 +22,7 @@ partial class MainWindow {
     const double TARGET_M_PER_PIXEL = 0.0005;     // half a millimetre a pixel: 10 cm across a 200-pixel drag
     const int TARGET_FLUSH_TICKS = 3;             // a drag is written 20 times a second, not on every mouse move
     string mouseTarget = "";                      // "zone" or "hz": what was last picked on its tab ("" = the camera)
-    readonly double[] pendZone = new double[3], pendHz = new double[3];   // metres in the thing's own axes, not yet written
+    readonly double[] pendZone = new double[3], pendHz = new double[3], pendGs = new double[3];   // metres in the thing's own axes, not yet written
     int targetFlushAt;
 
     // what the LEFT and RIGHT buttons work on now: "hand", "zone", "hz" or "" (the camera)
@@ -30,6 +30,7 @@ partial class MainWindow {
         if (handMode > 0) return "hand";
         if (mouseTarget == "zone" && tabNow == TAB_ZONES && zonePicked != "") return "zone";
         if (mouseTarget == "hz" && tabNow == TAB_COLLISION && hzSel >= 0) return "hz";
+        if (mouseTarget == "gs" && tabNow == TAB_COLLISION && gsSel >= 0) return "gs";   // 2026-12-19 (RE8-198): a gun shape
         return "";
     } }
 
@@ -95,6 +96,11 @@ partial class MainWindow {
             if (g == null || g.Length < 7) return true;
             var l = ToLocal(new[] { g[3], g[4], g[5], g[6] }, w);
             for (int i = 0; i < 3; i++) pendZone[i] += l[i];
+        } else if (t == "gs") {
+            var q = state.GsSelQ;
+            if (q == null || !state.GsSelOk) return true;
+            var l = ToLocal(q, w);
+            for (int i = 0; i < 3; i++) pendGs[i] += l[i];
         } else {
             var q = state.HzSelQ;
             if (q == null || !state.HzSelOk) return true;
@@ -123,5 +129,10 @@ partial class MainWindow {
             HzEdit(all => HandZones.MoveBy(all, hzSel, x, y, z));
         }
         Array.Clear(pendHz, 0, 3);
+        if (Math.Abs(pendGs[0]) + Math.Abs(pendGs[1]) + Math.Abs(pendGs[2]) > 1e-5 && gsSel >= 0 && link.DataDir != null) {
+            double x = pendGs[0], y = pendGs[1], z = pendGs[2];
+            GsEdit(all => GunShapes.MoveBy(all, GsGun, gsSel, x, y, z));
+        }
+        Array.Clear(pendGs, 0, 3);
     }
 }

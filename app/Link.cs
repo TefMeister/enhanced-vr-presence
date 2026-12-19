@@ -44,6 +44,13 @@ class GameState {
     public int HzN, HzSel = -1;
     public bool HzSelOk;
     public double[] HzSelAt, HzSelQ;
+    // 2026-12-19 (RE8-198, the mod's gunshapes.cpp "gunshapes"): the gun in hand's own collision shapes: its id (the file's key),
+    // how many placed, the picked one and its joint's turn for the mouse's drag, the joints a shape may ride, every finger's gap
+    public string GsGun = "", GsJoints = "";
+    public int GsN, GsSel = -1;
+    public bool GsSelOk;
+    public double[] GsSelAt, GsSelQ, GsLmm, GsRmm;
+    public int[] GsLwith, GsRwith;
     public string Zone = "";           // the zone the held hand is on (b209), "" = none
     // 2026-12-09 (Visceral RE8 b216): where each hand is and the pose file it took (handpose.h), and FIRE (fireclip.h)
     public string LSpot = "", RSpot = "", LPose = "", RPose = "";
@@ -286,6 +293,23 @@ partial class Link {
                 s.HzSelOk = hz.TryGetValue("sel_ok", out hv) && Json.Bool(hv);
                 s.HzSelAt = hz.TryGetValue("sel_at", out hv) ? Many(hv, 3) : null;
                 s.HzSelQ = hz.TryGetValue("sel_q", out hv) ? Many(hv, 4) : null;
+            }
+            var gs = Json.Obj(get("gunshapes"));
+            if (gs != null) {
+                object gv;
+                s.GsGun = gs.TryGetValue("gun", out gv) ? (Json.Str(gv) ?? "") : "";
+                s.GsJoints = gs.TryGetValue("joints", out gv) ? (Json.Str(gv) ?? "") : "";
+                s.GsN = gs.TryGetValue("n", out gv) ? (int)Json.Num(gv, 0) : 0;
+                s.GsSel = gs.TryGetValue("sel", out gv) ? (int)Json.Num(gv, -1) : -1;
+                s.GsSelOk = gs.TryGetValue("sel_ok", out gv) && Json.Bool(gv);
+                s.GsSelAt = gs.TryGetValue("sel_at", out gv) ? Many(gv, 3) : null;
+                s.GsSelQ = gs.TryGetValue("sel_q", out gv) ? Many(gv, 4) : null;
+                s.GsLmm = gs.TryGetValue("l_mm", out gv) ? Many(gv, 5) : null;
+                s.GsRmm = gs.TryGetValue("r_mm", out gv) ? Many(gv, 5) : null;
+                var lw = gs.TryGetValue("l_with", out gv) ? Many(gv, 5) : null;
+                var rw = gs.TryGetValue("r_with", out gv) ? Many(gv, 5) : null;
+                s.GsLwith = lw == null ? null : Array.ConvertAll(lw, x => (int)x);
+                s.GsRwith = rw == null ? null : Array.ConvertAll(rw, x => (int)x);
             }
             var part = Json.Obj(get("part"));
             if (part != null) {
