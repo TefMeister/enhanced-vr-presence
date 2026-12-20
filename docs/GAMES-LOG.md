@@ -249,3 +249,16 @@ game must supply); what carried over unchanged from another game; what did NOT c
   over:** any game where a ball can be drawn with depth and the window photographed; needs no mesh data.
 - **Fingers close onto the gun while holding** and stop on its surface; let go, they ease open in a quarter second.
   **Carries over:** the maths (`fingermath.h`) is plain numbers; each game needs its finger joints and a hold.
+
+### Village, 2026-12-20: a narrow window wraps, a start-up diary (RE8-191, F-483)
+- **The window wraps when it is narrower than its design** (1480 px; on a 16:9 screen SORT LAYOUT leaves it about 640):
+  each row's groups of buttons (split at the gaps and the divider lines) go onto a line of their own when they do not
+  fit, sliders and labels get narrower, a box's own rows wrap inside it, everything below moves down. No sideways
+  scrolling on any tab at 640 or 960 px; at the design width every control is back exactly where it was built (checked
+  by comparing pictures pixel for pixel). A table whose columns must stay under their titles (the finger table on Hand
+  poses) lays itself out instead: one line per joint, ROTATE / SEPARATE / CURL across. **Carries over:** any game: the
+  wrap reads the controls as they were built, nothing per game.
+- **The start-up diary** (`evp_start.log` beside the exe, the start before kept): when the window was built and shown,
+  the face, when the game first said "in play", every freeze of the window longer than a quarter second and every slow
+  refresh, for the first three minutes. Written for F-483 (the app "glitching like crazy at first" once, not seen again).
+  **Carries over:** every game.

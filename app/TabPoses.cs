@@ -44,6 +44,7 @@ partial class MainWindow {
     readonly FancySlider[] poseSliders = new FancySlider[POSE_JOINTS * 3];
     readonly SkinCheckBox[] poseTicks = new SkinCheckBox[POSE_JOINTS * 3];
     SkinPanel posePanel;
+    readonly List<SkinLabel> poseJointHeads = new List<SkinLabel>(), poseAxisHeads = new List<SkinLabel>(), poseFingerLabels = new List<SkinLabel>(), poseLineLabels = new List<SkinLabel>();
     SkinButton poseLeft, poseRight, poseUndo, poseRedo;
     SkinLabel poseInfo;
     int poseHand;                            // 0 left, 1 right
@@ -76,15 +77,23 @@ partial class MainWindow {
             int x0 = 80 + k * POSE_CELL_W;
             var jt = Label(POSE_JOINT_WORDS[k], x0, 4, 3 * POSE_AXIS_W - 10, 18, Term.Ink, posePanel);
             jt.Font = Term.Bold(10f); jt.TextAlign = ContentAlignment.MiddleCenter;
+            poseJointHeads.Add(jt);
             for (int a = 0; a < 3; a++) {
                 var at = Label(POSE_AXIS_WORDS[a], x0 + a * POSE_AXIS_W + 22, 24, POSE_SLIDER_W, 16, Term.Dim, posePanel);
                 at.Font = Term.F(9f); at.TextAlign = ContentAlignment.MiddleCenter;
+                poseAxisHeads.Add(at);
             }
         }
         for (int f = 0; f < 5; f++) {
             int y0 = POSE_TITLES_H + f * POSE_ROW_H;
             var fl = Label(POSE_FINGERS[f].ToUpperInvariant(), 8, y0 + 14, 70, 20, Term.Ink, posePanel);
             fl.Font = Term.Bold(10f);
+            poseFingerLabels.Add(fl);
+            for (int k = 0; k < 3; k++) {   // RE8-191: the joint's name on its own line when the window is narrow (hidden as built)
+                var ll = Label(POSE_FINGERS[f] + " " + POSE_JOINT_WORDS[k].ToLowerInvariant(), 8, y0, 200, 16, Term.Dim, posePanel);
+                ll.Font = Term.F(8.5f); ll.Visible = false;
+                poseLineLabels.Add(ll);
+            }
             for (int k = 0; k < 3; k++) {
                 int joint = f * 3 + k, x0 = 80 + k * POSE_CELL_W;
                 for (int a = 0; a < 3; a++) {
@@ -107,6 +116,37 @@ partial class MainWindow {
         Say(poseInfo, "Why the sliders are off, when they are.");
         SetPageHeight(TAB_POSES, POSE_HEAD_H + posePanel.Height + 8);
         PoseButtons();
+        ownWrap[posePanel] = PoseGridNarrow;   // RE8-191 (Reflow.cs)
+    }
+
+    // 2026-12-20 (RE8-191): the finger table narrow: one line per joint (its name above it), ROTATE / SEPARATE / CURL across
+    // under their titles, a finger's three joints together. -1 = as built (the places come back through Reflow's design).
+    const int POSE_NARROW_LINE_H = 58, POSE_NARROW_FINGER_GAP = 10;
+    int PoseGridNarrow(int width) {
+        bool narrow = width >= 0 && width < POSE_PANEL_W;
+        foreach (var l in poseLineLabels) l.Visible = narrow;
+        foreach (var l in poseFingerLabels) l.Visible = !narrow;
+        for (int i = 0; i < poseJointHeads.Count; i++) poseJointHeads[i].Visible = !narrow;
+        for (int i = 0; i < poseAxisHeads.Count; i++) poseAxisHeads[i].Visible = !narrow || i < 3;
+        if (!narrow) return 0;
+        foreach (Control c in posePanel.Controls) Keep(c);
+        int step = Math.Min(POSE_AXIS_W, Math.Max(60, (width - 16) / 3)), sw = step - 26, x0 = 8;
+        for (int a = 0; a < 3; a++) poseAxisHeads[a].Bounds = new Rectangle(x0 + a * step + 22, 4, sw, 16);
+        int y = 24;
+        for (int f = 0; f < 5; f++) {
+            for (int k = 0; k < 3; k++) {
+                poseLineLabels[f * 3 + k].Bounds = new Rectangle(x0, y, Math.Max(60, width - 16), 16);
+                for (int a = 0; a < 3; a++) {
+                    int idx = (f * 3 + k) * 3 + a, x = x0 + a * step;
+                    poseTicks[idx].Bounds = new Rectangle(x, y + 26, 20, 20);
+                    poseSliders[idx].Bounds = new Rectangle(x + 22, y + 16, sw, 44);
+                }
+                y += POSE_NARROW_LINE_H;
+            }
+            y += POSE_NARROW_FINGER_GAP;
+        }
+        poseInfo.Bounds = new Rectangle(x0, y, Math.Max(60, width - 16), 20);
+        return Math.Max(0, y + 26 - design[posePanel].B.Height);
     }
 
     SkinButton IconOn(Control parent, string symbol, int x, int y, Action click, string help) {

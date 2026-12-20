@@ -99,6 +99,9 @@ partial class MainWindow : Form {
         Handoff.Take();                                   // a request left from before this copy started is old
         Setup.Register(Application.ExecutablePath);
         if (setupArg != null) Shown += (s, e) => LoadSetup(setupArg);
+        StartLog.Say("window built; game folder " + (link.GameFolder != null ? link.GameName : "none found yet"));   // F-483
+        Shown += (s, e) => { StartLog.Say("window shown"); ReflowIfNeeded(); };
+        Resize += (s, e) => ReflowIfNeeded();   // 2026-12-20 (RE8-191): narrower than the design: the rows wrap (Reflow.cs)
     }
 
     // ---- step 2d: a left click on the game's own window picks the part under it (Pick.cs) ----------------------------------
@@ -445,7 +448,9 @@ partial class MainWindow : Form {
 
     // ---- the tick -------------------------------------------------------------------------------------------------------
     static bool Down(Keys k) { return (GetAsyncKeyState((int)k) & 0x8000) != 0; }
+    bool loggedAlive;                                   // F-483: the start-up diary's last "in play"
     void Tick() {
+        StartLog.Tick(() => (state.Alive ? "in play" : "not in play") + ", " + (vrFace ? "VR face" : "desktop face"));   // F-483
         ticks++;
         RobotPadTick();
         AmmoTick();
@@ -474,6 +479,7 @@ partial class MainWindow : Form {
         FreezeTick();
         HelpTick();
         if (ticks % 12 == 5) AutosaveTick();
+        if (ticks % 60 == 11) ReflowWatch();             // RE8-191: a tab that filled itself while narrow is wrapped again
         if (ticks % 30 == 7) {                            // a second start of the app asked for something (Handoff.cs)
             string asked = Handoff.Take();
             if (asked != null) {
@@ -496,7 +502,10 @@ partial class MainWindow : Form {
             lostReads = lost ? lostReads + 1 : 0;
             if (lostReads >= RETAKE_AFTER_READS) { lostReads = 0; retakes++; link.Command("take"); }
             if (cam.Flying && !cam.Mapped && !leaving && state.Fly) cam.Map(state.CamW, state.HmdRoom);
+            if (state.Alive != loggedAlive) { loggedAlive = state.Alive; StartLog.Say(state.Alive ? "the mod says: in play" : "the mod says: not in play"); }
+            var took = System.Diagnostics.Stopwatch.StartNew();
             Refresh2();
+            StartLog.Slow("refreshing the panels", took.Elapsed.TotalMilliseconds);   // F-483
         }
     }
 

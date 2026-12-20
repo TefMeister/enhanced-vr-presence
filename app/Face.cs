@@ -29,7 +29,8 @@ partial class MainWindow {
     bool vrFace;                                             // the face shown now
     int faceShownTicks = -1000;
     const int FACE_LOOK_TICKS = 30;                          // AUTO looks for Window View about twice a second
-    int PageY { get { return vrFace ? TIMELINE_Y : PAGE_Y; } }
+    // 2026-12-20 (RE8-191): from the timeline as it stands (wrapped rows above it push it down); as built: TIMELINE_Y / PAGE_Y
+    int PageY { get { return timelinePanel == null ? (vrFace ? TIMELINE_Y : PAGE_Y) : vrFace ? timelinePanel.Top : timelinePanel.Bottom + (PAGE_Y - TIMELINE_Y - TIMELINE_H); } }
 
     // called once from Build(), after the tabs and the timeline exist
     void BuildFace(SkinPanel timeline) {
@@ -95,6 +96,7 @@ partial class MainWindow {
     }
 
     void ApplyFace(bool vr) {
+        StartLog.Say("face: " + (vr ? "VR (Window View's controls)" : "desktop"));   // F-483
         vrFace = vr;
         foreach (var c in flyStrip) c.Visible = !vr;
         if (padHelp != null) { padHelp.Visible = vr; padHelp.Width = Math.Max(300, themeButton.Left - 16 - padHelp.Left); }

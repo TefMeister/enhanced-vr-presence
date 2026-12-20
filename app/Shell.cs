@@ -243,10 +243,10 @@ partial class MainWindow {
     // scrolls); the width is left as it is (Tefa sets it, or "Game left, app right")
     void FitHeight() {
         if (middle == null || pageHeights.Count == 0) return;
-        int h = pageHeights[tabNow];
+        int h = PageNeed(pageHeights[tabNow]);          // 2026-12-20 (RE8-191): wrapped rows make a page taller (Reflow.cs)
         middle.Height = h;
         int need = PageY + h + 8;
-        root.AutoScrollMinSize = new Size(CW, need);
+        root.AutoScrollMinSize = new Size(Narrow ? wrapWidth : CW, need);
         var area = Screen.FromControl(this).WorkingArea;
         int chrome = Height - ClientSize.Height;
         int room = Math.Max(CH, area.Bottom - Top - chrome);

@@ -29,6 +29,7 @@ static class Program {
         bool first;
         using (var one = new System.Threading.Mutex(true, "EnhancedVRPresence.OneCopy", out first)) {
             if (!first) { Handoff.Send(setupArg ?? Handoff.SHOW); return 0; }
+            StartLog.Begin(args);   // 2026-12-20 (F-483): the start-up diary, evp_start.log beside the exe
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             Application.Run(new MainWindow(gameArg, quiet, setupArg));
