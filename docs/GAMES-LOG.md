@@ -28,6 +28,20 @@ game must supply); what carried over unchanged from another game; what did NOT c
 
 ## The log
 
+### 2026-12-20 (evening) · Resident Evil Village (Visceral RE8) · the pose recorder, SAVE MILESTONE and SAVE COMPLETE (RE8-213)
+
+- Tefa: Claude only puts the hand in each zone and makes each zone's job work; **Tefa makes the poses**, and Claude learns
+  from them ("ride along and see what i'm doing ... i'll always save the milestone ones by hand ... and i'll save a complete
+  one separately").
+- Built: `app/PoseDiary.cs`. Twice a second it looks at the pose files, tracks.json, zones.json, gunshapes.json,
+  handzones.json and gripdata.txt and writes one line per change (file, gun, where each hand is, each number from -> to)
+  to `hand_poser/pose_diary.jsonl`; the first look only remembers; a diary over 5 MB is put aside. Hand poses tab:
+  **SAVE MILESTONE** (the pose now + the gun's moves, zones, holds) and **SAVE COMPLETE** (every pose file of the gun in hand
+  + its moves, zones, shapes, holds). 9 new self-checks; 160 pass. Not tried by Tefa yet; the game was not run (Tefa had
+  SH2 running in another window).
+- Carries over: any game whose tuning lives in files can use the same recorder: point it at that game's files.
+- Reader for Claude: visceral-re8-vr `tools/sim/posediary.py summary | keep`.
+
 ### 2026-12-17 (evening) · Resident Evil Village (Visceral RE8) · the check-up of every tab, and a gun picker
 
 - **What was done:** every tab driven on the simulator with the robot's hands, each against a stated prediction read

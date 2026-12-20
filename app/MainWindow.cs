@@ -510,6 +510,7 @@ partial class MainWindow : Form {
     }
 
     static readonly string[] MAG = { "seated", "released, on the hand", "in the left hand", "falling", "out of the gun", "going in" };
+    int diaryTicks;
     void Refresh2() {
         if (status == null) return;
         string s;
@@ -531,6 +532,10 @@ partial class MainWindow : Form {
         RefreshZones();
         RefreshFire();
         RefreshPoses();
+        // 2026-12-20 (PoseDiary.cs, Tefa: "ride along and see what i'm doing"): the files hand tuning changes, twice a second
+        if (++diaryTicks % 3 == 0 && link.Kind == GameKind.Village && link.DataDir != null)
+            PoseDiary.Tick(link.DataDir, new System.Collections.Generic.Dictionary<string, object> {
+                { "gun", state.GunName }, { "lspot", state.LSpot }, { "rspot", state.RSpot }, { "step", (double)link.Step } });
         RefreshWeapon();
         RefreshFreeze();
         RefreshCollision();

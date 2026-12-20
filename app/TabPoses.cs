@@ -45,7 +45,7 @@ partial class MainWindow {
     readonly SkinCheckBox[] poseTicks = new SkinCheckBox[POSE_JOINTS * 3];
     SkinPanel posePanel;
     readonly List<SkinLabel> poseJointHeads = new List<SkinLabel>(), poseAxisHeads = new List<SkinLabel>(), poseFingerLabels = new List<SkinLabel>(), poseLineLabels = new List<SkinLabel>();
-    SkinButton poseLeft, poseRight, poseUndo, poseRedo;
+    SkinButton poseLeft, poseRight, poseUndo, poseRedo, poseMilestone, poseComplete;
     SkinLabel poseInfo;
     int poseHand;                            // 0 left, 1 right
     double[] poseValues;                     // the 45 numbers as STORED (x y z per joint), null = nothing to pose
@@ -68,6 +68,9 @@ partial class MainWindow {
         poseUndo = IconOn(page, "↶", 270, 34, () => PoseUndoStep(true), "UNDO: the last slider touched, one step back (a drag, a run of Q / E is one step). It never reaches back past that slider.");
         poseRedo = IconOn(page, "↷", 310, 34, () => PoseUndoStep(false), "REDO: the step UNDO took back, put back.");
         // (2026-12-18: the controller buttons moved to the always-on top part, Shell.cs PAD_Y)
+        // 2026-12-20 (PoseDiary.cs): Tefa marks what is good, so Claude learns from it
+        poseMilestone = Small("SAVE MILESTONE", 366, 34, 150, PoseSaveMilestone, page, "SAVE MILESTONE: keep this pose as it is now as a GOOD one (milestones folder, with the gun's moves and zones beside it). Claude reads these to learn what you like.");
+        poseComplete = Small("SAVE COMPLETE", 520, 34, 150, PoseSaveComplete, page, "SAVE COMPLETE: keep EVERY pose of the gun in hand, with its moves, zones, shapes and holds, as a FINISHED gun (complete folder). Claude starts the next gun of the same kind from these.");
         BuildFollowButton(page, 1070, 34);
 
         posePanel = new SkinPanel { Location = new Point(POSE_PANEL_X, POSE_HEAD_H), Size = new Size(POSE_PANEL_W, POSE_TITLES_H + 5 * POSE_ROW_H + 30), Tint = Term.BoxTint };
@@ -175,6 +178,21 @@ partial class MainWindow {
         // at frame N = "<gun> @ <spot> @ N"; between keys the mod blends, and there is nothing to write
         if (poseHand == 0 && PoseKeyed) return OnKey ? PoseKeyName(link.Step) : "";
         return state.GunName + " @ " + spot;
+    }
+
+    string GunIdNow { get { return state.Gun == 0 ? "" : "ri" + state.Gun + "_Inventory"; } }
+    void PoseSaveMilestone() {
+        if (poseTarget == "" || poseValues == null) { Notice("nothing to keep: the hand is at no spot with a pose"); return; }
+        PoseFlush(true);
+        if (!File.Exists(PosePath(poseTarget))) PoseWrite(poseTarget, poseValues);   // a pose never touched has no file yet
+        string kept = PoseDiary.Milestone(link.DataDir, PosePath(poseTarget), state.GunName, state.Gun.ToString(), GunIdNow, poseHand == 0 ? "left" : "right", poseHand == 0 ? state.LSpot : state.RSpot);
+        Notice(kept == null ? "the milestone could not be kept" : "MILESTONE kept: " + Path.GetFileName(kept));
+    }
+    void PoseSaveComplete() {
+        if (!state.Alive || state.Gun == 0) { Notice("no gun in hand: take the gun out first"); return; }
+        PoseFlush(true);
+        string kept = PoseDiary.Complete(link.DataDir, state.GunName, state.Gun.ToString(), GunIdNow);
+        Notice(kept == null ? "the complete gun could not be kept" : "COMPLETE kept: " + Path.GetFileName(kept));
     }
 
     void PoseHand(int hand) { poseHand = hand; poseLoadedFor = ""; PoseButtons(); RefreshPoses(); }
@@ -358,6 +376,7 @@ partial class MainWindow {
         bool on = poseTarget != "" && poseValues != null;
         foreach (var s in poseSliders) if (s != null && s.Enabled != on) s.Enabled = on;
         poseUndo.Enabled = poseUndoList.Count > 0; poseRedo.Enabled = poseRedoList.Count > 0;
+        poseMilestone.Enabled = on; poseComplete.Enabled = state.Alive && state.Gun != 0;
     }
 
     // ---- the robot's controller buttons (2026-12-13, Tefa: "buttons for LG HELD, LT HELD in hand poses, so i can move the hand

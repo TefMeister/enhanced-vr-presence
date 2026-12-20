@@ -468,6 +468,44 @@ static class Program {
             var l = MainWindow.ToLocal(new[] { 0, h, 0, h }, new double[] { 0, 0, -1 });   // turned a quarter about up: its +x points to world -z
             check(Math.Abs(l[0] - 1) < 1e-9 && Math.Abs(l[1]) < 1e-9 && Math.Abs(l[2]) < 1e-9, "a world move into a turned thing's own axes");
         }
+        {   // 2026-12-20 (PoseDiary.cs): the recorder and SAVE MILESTONE / SAVE COMPLETE
+            PoseDiary.ResetForTest();
+            string guns = Path.Combine(folder, "reframework", "data", "hand_poser", "guns");
+            Directory.CreateDirectory(guns);
+            string diary = PoseDiary.DiaryPath(data);
+            if (File.Exists(diary)) File.Delete(diary);
+            string pose = Path.Combine(guns, "LEMI @ slide.json"), other = Path.Combine(guns, "M1897 @ pump.json");
+            File.WriteAllText(pose, "{\"joints\":{\"L_IndexF1\":[0,0,-30],\"L_IndexF2\":[0,0,-70]}}");
+            File.WriteAllText(other, "{\"joints\":{\"L_IndexF1\":[0,0,-10]}}");
+            File.WriteAllText(Path.Combine(data, "gripdata.txt"), "# kept holds\nhold ri3046_Inventory slide 0.1 0.2 0.3 0 0 0 1\n");
+            var ctx = new System.Collections.Generic.Dictionary<string, object> { { "gun", "LEMI" }, { "lspot", "slide" } };
+            PoseDiary.Tick(data, ctx);
+            check(PoseDiary.Lines == 0 && !File.Exists(diary), "the recorder's first look only remembers (no line)");
+            File.WriteAllText(pose, "{\"joints\":{\"L_IndexF1\":[0,0,-35],\"L_IndexF2\":[0,0,-70]}}");
+            File.SetLastWriteTimeUtc(pose, DateTime.UtcNow.AddSeconds(5));
+            PoseDiary.Tick(data, ctx);
+            string d1 = File.Exists(diary) ? File.ReadAllText(diary) : "";
+            check(PoseDiary.Lines == 1 && d1.Contains("L_IndexF1/2") && d1.Contains("\"-30\"") && d1.Contains("\"-35\"") && !d1.Contains("L_IndexF2"),
+                  "a slider moved: one line with only that number, from -30 to -35");
+            check(d1.Contains("\"gun\":\"LEMI\"") && d1.Contains("hand_poser/guns/LEMI @ slide.json"), "the line says the gun and the file");
+            PoseDiary.Tick(data, ctx);
+            check(PoseDiary.Lines == 1, "nothing changed: nothing written");
+            File.WriteAllText(Path.Combine(data, "gripdata.txt"), "# kept holds\nhold ri3046_Inventory slide 0.1 0.25 0.3 0 0 0 1\n");
+            File.SetLastWriteTimeUtc(Path.Combine(data, "gripdata.txt"), DateTime.UtcNow.AddSeconds(6));
+            PoseDiary.Tick(data, ctx);
+            check(PoseDiary.Lines == 2 && File.ReadAllText(diary).Contains("hold ri3046_Inventory slide"), "a hold line changed in gripdata.txt: logged by its gun and row");
+            string keptMs = PoseDiary.Milestone(data, pose, "LEMI", "3046", "ri3046_Inventory", "left", "slide");
+            var km = keptMs == null ? null : Json.Obj(Json.Parse(File.ReadAllText(keptMs)));
+            check(km != null && Json.Str(km["kind"]) == "milestone" && Json.Str(km["pose_file"]) == "LEMI @ slide.json" && Json.Arr(km["holds"]).Count == 1,
+                  "SAVE MILESTONE keeps the pose with the gun's holds beside it");
+            check(File.ReadAllText(diary).Contains("\"what\":\"MILESTONE\""), "the milestone is in the diary too");
+            string dir = PoseDiary.Complete(data, "LEMI", "3046", "ri3046_Inventory");
+            check(dir != null && File.Exists(Path.Combine(dir, "LEMI @ slide.json")) && !File.Exists(Path.Combine(dir, "M1897 @ pump.json")) && File.Exists(Path.Combine(dir, "GUN.json")),
+                  "SAVE COMPLETE keeps every pose of THIS gun (not another gun's) and GUN.json");
+            File.Delete(other);
+            PoseDiary.Tick(data, ctx);
+            check(File.ReadAllText(diary).Contains("\"what\":\"removed\""), "a pose file taken away is logged");
+        }
         return ok;
     }
 }
