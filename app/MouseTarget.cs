@@ -14,7 +14,8 @@
 //   nothing (FLY AROUND lit)           the camera itself
 //   LEFT button held + move = across (left / right) and in depth (ahead / back), level, as seen from the camera;
 //   RIGHT button held + move = up / down and left / right, never in depth.  Shift 4 times faster, Ctrl a third.
-// A zone or zone sphere counts only while its tab is open; FLY AROUND puts the mouse on the camera alone.
+// A zone or zone sphere counts only while its tab is open; FLY AROUND puts the mouse on the camera alone; a zone whose
+// sphere is hidden (SPHERE HIDDEN, 2026-12-21) is never dragged: the buttons work the camera.
 using System;
 using System.Windows.Forms;
 
@@ -28,7 +29,9 @@ partial class MainWindow {
     // what the LEFT and RIGHT buttons work on now: "hand", "zone", "hz" or "" (the camera)
     string TargetNow { get {
         if (handMode > 0) return "hand";
-        if (mouseTarget == "zone" && tabNow == TAB_ZONES && zonePicked != "") return "zone";
+        // 2026-12-21 (Tefa: with the sphere hidden, "holding either right mouse or left mouse button and moving the mouse, changes
+        // these 3 sliders"): a hidden sphere is never dragged; the buttons fly the camera instead
+        if (mouseTarget == "zone" && tabNow == TAB_ZONES && zonePicked != "" && !zoneSphereHidden) return "zone";
         if (mouseTarget == "hz" && tabNow == TAB_COLLISION && hzSel >= 0) return "hz";
         if (mouseTarget == "gs" && tabNow == TAB_COLLISION && gsSel >= 0) return "gs";   // 2026-12-19 (RE8-198): a gun shape
         return "";
