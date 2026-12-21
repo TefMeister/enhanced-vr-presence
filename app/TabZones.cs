@@ -26,7 +26,7 @@ partial class MainWindow {
     readonly SkinCheckBox[] zoneTicks = new SkinCheckBox[ZONE_TUNE_ROWS];   // ticked: Q / E step it (MainWindow.NudgeTick)
     readonly SkinButton[] zoneSteps = new SkinButton[2 * ZONE_TUNE_ROWS];
     readonly SkinButton[] zoneRowReset = new SkinButton[ZONE_TUNE_ROWS];
-    SkinButton zoneLetGo, zoneHandOn, zoneHandFree, zoneAlong, zoneColour;
+    SkinButton zoneLetGo, zoneHandOn, zoneHandFree, zoneAlong, zoneColour, zoneSphereOn, zoneSphereOff;
     readonly SkinButton[] zoneRowUndo = new SkinButton[ZONE_TUNE_ROWS], zoneRowRedo = new SkinButton[ZONE_TUNE_ROWS];
     // UNDO / REDO per gun, zone and ROW: each step is that row's own number before it (mm). A burst on ONE row (a drag, a run
     // of Q / E or of the buttons) is one step; a new step starts after UNDO_GAP_TICKS of quiet on that row.
@@ -84,6 +84,12 @@ partial class MainWindow {
     SkinPanel zonePage;
     string zonePicked = "";              // the row open here ("" = none): the selection's zone (D3)
     int zoneOpenWritten = -1000;
+    // 2026-12-21 (Tefa: "to be able to turn the sphere off when i need to ... a Sphere visible and a Sphere hidden buttons"): the open
+    // row's sphere hidden in the game while the row, its tuners and the hand stay as they are. The game draws the open row's
+    // sphere only from zones_open.json's key (leftgrip.cpp sphere_wanted), so hidden = that file says no row. Stays until
+    // SPHERE VISIBLE, on every row. SHOW THEM / SHOW THE SHAPES still show every sphere.
+    bool zoneSphereHidden;
+    string OpenKeyForGame(string row) { return zoneSphereHidden ? "" : row; }
     bool zoneSyncing;
     string zoneLayout = "";
 
@@ -143,7 +149,9 @@ partial class MainWindow {
         // RE8-180 / RE8-181 (2026-12-18)
         zoneAlong = Small("ALONG THE BARREL", 626, by, 170, ZoneAlong, zoneTuner, "ALONG: which way a stretched zone (LENGTH above 0) lies on the gun: along the barrel, up / down, or left / right. Click: the next way.");
         zoneColour = Small("COLOUR", 800, by, 84, () => GroupColour(Colours.GroupOfRow(zonePicked)), zoneTuner, "COLOUR: Windows' colour picker for this zone's group (every gun's zones of that group take it: slides / bolts / pumps, magazines, front grips, the well). All groups: the Collision tab.");
-        zoneInfo = Label("", 890, by + 5, 404, 20, Term.Dim, zoneTuner);
+        zoneSphereOn = Small("SPHERE VISIBLE", 888, by, 140, () => ZoneSphere(false), zoneTuner, "SPHERE VISIBLE: the open zone's sphere shows in the game again.");
+        zoneSphereOff = Small("SPHERE HIDDEN", 1032, by, 140, () => ZoneSphere(true), zoneTuner, "SPHERE HIDDEN: the open zone's sphere goes out in the game, so it is not in the way while posing. The row, its tuners and the hand stay as they are; it stays hidden on every row until SPHERE VISIBLE. (SHOW THEM / SHOW THE SHAPES still show every sphere.)");
+        zoneInfo = Label("", 1176, by + 5, 118, 20, Term.Dim, zoneTuner);
         zoneInfo.Font = Term.F(9.5f);
         Say(zoneInfo, "What the hand is doing on the open zone, and whose numbers the tuners change.");
         LayoutZones();
@@ -194,8 +202,15 @@ partial class MainWindow {
             else if (link.Zone != "") { link.Zone = row; EndPartMove(); StartPartMove(PartMoveOfRow(row)); link.Say(); }
             Select("zone", row);
         }
-        if (link.DataDir != null) { Zones.WriteOpen(link.DataDir, row); zoneOpenWritten = ticks; sphereOwner = "zone"; }
+        if (link.DataDir != null) { Zones.WriteOpen(link.DataDir, OpenKeyForGame(row)); zoneOpenWritten = ticks; sphereOwner = "zone"; }
         LayoutZones();
+        Refresh2();
+    }
+
+    void ZoneSphere(bool hide) {
+        zoneSphereHidden = hide;
+        if (zonePicked != "" && sphereOwner == "zone" && link.DataDir != null) { Zones.WriteOpen(link.DataDir, OpenKeyForGame(zonePicked)); zoneOpenWritten = ticks; }
+        Notice(hide ? "The open zone's sphere is hidden in the game (the row and the hand stay)" : "The open zone's sphere shows in the game again");
         Refresh2();
     }
 
@@ -279,7 +294,7 @@ partial class MainWindow {
             if (zoneHeads[i].Text != t) zoneHeads[i].Text = t;
             zoneHeads[i].BackColor = open ? Term.Lit : Term.ButtonBack;
         }
-        if (zonePicked != "" && sphereOwner == "zone" && link.DataDir != null && ticks - zoneOpenWritten > 60) { Zones.WriteOpen(link.DataDir, zonePicked); zoneOpenWritten = ticks; }
+        if (zonePicked != "" && sphereOwner == "zone" && link.DataDir != null && ticks - zoneOpenWritten > 60) { Zones.WriteOpen(link.DataDir, OpenKeyForGame(zonePicked)); zoneOpenWritten = ticks; }
         if (zonePicked == "" || link.DataDir == null) return;
         bool dragging = false;
         foreach (var s in zoneSliders) if (s.Capture) dragging = true;

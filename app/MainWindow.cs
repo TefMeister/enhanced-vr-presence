@@ -563,7 +563,7 @@ partial class MainWindow : Form {
         Lit(ammoButton, ammoStep >= 0);
         flyBox.Enabled = state.Alive && !leaving;
         RefreshCamRow(flying);   // 2026-12-17 (RE8-166, CamRow.cs)
-        Lit(handBox, handMode == 1); Lit(rightHandBox, handMode == 2); Lit(zoneHandOn, link.Zone != "" && !ApproachOn); Lit(zoneApproach, ApproachOn);
+        Lit(handBox, handMode == 1); Lit(rightHandBox, handMode == 2); Lit(zoneHandOn, link.Zone != "" && !ApproachOn); Lit(zoneApproach, ApproachOn); Lit(zoneSphereOn, !zoneSphereHidden); Lit(zoneSphereOff, zoneSphereHidden);
         RobotPadRefresh();
         handBox.Enabled = rightHandBox.Enabled = state.Alive && RobotStick.There;
         input.Flying = (flying && !gameMenus) || handMode > 0;   // F-440: in GAME MENUS the mouse over the game is the game's
