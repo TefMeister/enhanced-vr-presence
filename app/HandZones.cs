@@ -125,7 +125,7 @@ partial class MainWindow {
         Say(hzShow, "SHOW THEM: the added zone spheres show in the game (drawn over the hands). Off: they still work, unseen. SHOW THE SHAPES above shows them too.");
         hzInfo = Label("", 8, 40, 1380, 20, Term.Dim, hzPanel);
         hzInfo.Font = Term.F(9.5f);
-        Say(hzInfo, "The picked zone sphere, and how the mouse moves it.");
+        Say(hzInfo, "The picked zone sphere, and how to move it.");
         Label("ON:", 8, 72, 34, 22, Term.Ink, hzPanel).Font = Term.Bold(10f);
         Small("◀", 44, 68, 36, () => HzShape(-1), hzPanel, "The bone it rides, the one before (it keeps its numbers, now from that bone).");
         hzBone = Label("", 84, 72, 160, 22, Term.Ink, hzPanel);
@@ -234,11 +234,10 @@ partial class MainWindow {
         var list = HandZones.List(all);
         if (hzSel >= list.Count) hzSel = list.Count - 1;
         var z = HandZones.At(all, hzSel);
-        bool target = TargetNow == "hz";
         hzInfo.Text = list.Count == 0 ? "None yet: ADD ON LEFT HAND or ADD ON RIGHT HAND."
                     : z == null ? list.Count + " zone spheres (left hand " + HandZones.CountOn(all, "L") + ", right hand " + HandZones.CountOn(all, "R") + "); none picked: ◀ ▶ pick one."
                     : (hzSel + 1) + " of " + list.Count + ": " + HandZones.Describe(z) + ".   WHITE in the game." +
-                      (target ? "   Mouse on the game: LEFT button = across and in depth, RIGHT button = up / down / left / right." : "   Pick it again (◀ ▶) to move it with the mouse.") +
+                      "   Its sliders move it (the mouse flies the camera)." +
                       (state.HzSelOk ? "" : "   (The game has not placed it yet.)");
         hzBone.Text = z == null ? "" : HandZones.SHAPES[Math.Max(0, Math.Min(16, (int)HandZones.Num(z, "shape", 0)))];
         hzSyncing = true;

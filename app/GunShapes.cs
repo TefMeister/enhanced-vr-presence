@@ -134,7 +134,7 @@ partial class MainWindow {
         Say(gsShow, "SHOW THEM: the gun's collision shapes show in the game (cyan; the picked one white). Off: they still work, unseen.");
         gsInfo = Label("", 8, 40, 1380, 20, Term.Dim, gsPanel);
         gsInfo.Font = Term.F(9.5f);
-        Say(gsInfo, "The picked shape, and how the mouse moves it.");
+        Say(gsInfo, "The picked shape, and how to move it.");
         Label("ON:", 8, 72, 34, 22, Term.Ink, gsPanel).Font = Term.Bold(10f);
         Small("◀", 44, 68, 36, () => GsJoint(-1), gsPanel, "The gun's joint it rides, the one before (it keeps its numbers, now from that joint). A shape on the slide moves with the slide.");
         gsJoint = Label("", 84, 72, 180, 22, Term.Ink, gsPanel);
@@ -260,11 +260,10 @@ partial class MainWindow {
         var list = GunShapes.List(all, GsGun);
         if (gsSel >= list.Count) gsSel = list.Count - 1;
         var z = GunShapes.At(all, GsGun, gsSel);
-        bool target = TargetNow == "gs";
         gsInfo.Text = list.Count == 0 ? "None yet on this gun: ADD."
                     : z == null ? list.Count + " shapes on this gun; none picked: ◀ ▶ pick one."
                     : (gsSel + 1) + " of " + list.Count + ": " + GunShapes.Describe(z) + ".   WHITE in the game." +
-                      (target ? "   Mouse on the game: LEFT button = across and in depth, RIGHT button = up / down / left / right." : "   Pick it again (◀ ▶) to move it with the mouse.") +
+                      "   Its sliders move it (the mouse flies the camera)." +
                       (state.GsSelOk ? "" : "   (The game has not placed it yet.)");
         gsJoint.Text = z == null ? "" : GunShapes.Str(z, "on") == "" ? "the gun itself" : GunShapes.Str(z, "on");
         gsSyncing = true;

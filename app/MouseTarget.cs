@@ -9,9 +9,8 @@
 //   further);  W A S D, Z / X (this window in front) = fly.
 // LEFT and RIGHT buttons work on THE HIGHLIGHTED THING, the lit button's:
 //   LEFT HAND / RIGHT HAND lit        the robot's hand
-//   a zone open on the Grip zones tab  that zone (zones.json, this gun's own numbers)
-//   a zone sphere picked on Collision  that zone sphere (handzones.json)
-//   nothing (FLY AROUND lit)           the camera itself
+//   anything else                      the camera itself
+//   (until 2026-12-21 also an open zone, a picked zone sphere or gun shape: Tefa now moves those with their sliders only)
 //   LEFT button held + move = across (left / right) and in depth (ahead / back), level, as seen from the camera;
 //   RIGHT button held + move = up / down and left / right, never in depth.  Shift 4 times faster, Ctrl a third.
 // A zone or zone sphere counts only while its tab is open; FLY AROUND puts the mouse on the camera alone; a zone whose
@@ -29,11 +28,9 @@ partial class MainWindow {
     // what the LEFT and RIGHT buttons work on now: "hand", "zone", "hz" or "" (the camera)
     string TargetNow { get {
         if (handMode > 0) return "hand";
-        // 2026-12-21 (Tefa: with the sphere hidden, "holding either right mouse or left mouse button and moving the mouse, changes
-        // these 3 sliders"): a hidden sphere is never dragged; the buttons fly the camera instead
-        if (mouseTarget == "zone" && tabNow == TAB_ZONES && zonePicked != "" && !zoneSphereHidden) return "zone";
-        if (mouseTarget == "hz" && tabNow == TAB_COLLISION && hzSel >= 0) return "hz";
-        if (mouseTarget == "gs" && tabNow == TAB_COLLISION && gsSel >= 0) return "gs";   // 2026-12-19 (RE8-198): a gun shape
+        // 2026-12-21 (Tefa: "please cancel the dragging ... i'll only use the sliders, it can get messy when trying to fly
+        // around"): zones, zone spheres and gun shapes are NEVER dragged by the mouse any more; their sliders move them. The
+        // left and right buttons fly the camera. (The robot's hand, LEFT / RIGHT HAND lit, still follows the mouse.)
         return "";
     } }
 
