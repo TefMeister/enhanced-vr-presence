@@ -556,6 +556,7 @@ partial class MainWindow : Form {
         RefreshWeapon();
         RefreshFreeze();
         RefreshCollision();
+        RefreshSpheres();
         RefreshHolsters();
         RefreshBody();
         RefreshGame();

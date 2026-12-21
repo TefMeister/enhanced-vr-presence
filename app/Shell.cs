@@ -32,8 +32,8 @@ partial class MainWindow {
     // (2026-12-11, RE8-132: the Moves tab is gone: its controls are in the timeline band, above every tab)
     const int TAB_ZONES = 0, TAB_POSES = 1, TAB_WEAPON = 2, TAB_HOLSTERS = 3, TAB_TIMINGS = 4, TAB_FREEZE = 5, TAB_BODY = 6, TAB_COLLISION = 7, TAB_GAME = 8;
     const int TAB_W = 100, TAB_STEP = 104;
-    static readonly string[] TABS = { "Grip zones", "Hand poses", "Weapon", "Holsters", "Timings", "Freeze", "Body", "Collision", "Game" };
-    static readonly string[] TAB_LATER = { null, null, null, null, null, null, null, null, null };
+    static readonly string[] TABS = { "Grip zones", "Hand poses", "Weapon", "Holsters", "Timings", "Freeze", "Body", "Collision", "Game", "Spheres" };
+    static readonly string[] TAB_LATER = { null, null, null, null, null, null, null, null, null, null };
     static readonly string[] TAB_HELP = {
         "GRIP ZONES: where the left hand takes hold of the gun. Pick a zone: the held hand goes onto it and its sphere lights; move and size it to the millimetre.",
         "HAND POSES: the fingers of the hand at a spot of the gun (the magazine, the slide, the grip, the trigger pulled), X Y Z per joint, written into Hand Poser's per-gun files: for this gun, or for every gun.",
@@ -44,11 +44,12 @@ partial class MainWindow {
         "BODY: the body's own sizes (Body Poser): each arm part longer or shorter, thicker or thinner, bigger or smaller; the hands' size; the legs' thickness. One body for every weapon; the hands stay on the controllers.",
         "COLLISION: the shapes the hands bump into (the hand wall): on / off, their sizes, shown as spheres.",
         "GAME: every value the running game's own part offers through the MCP Game Bridge, in groups, each with the game's own sentence; step the ones it lets be set. Works with any game that carries the bridge (The Darkness's port does).",
+        "SPHERES: collision spheres one at a time: pick a category (a finger, the hand, the forearm, the gun), create a sphere in it, name it, and tune that one sphere: its place, size, length, angle, and its nodes (small spheres joined to it that shape its surface). Each category has its own colour; the picked sphere is white.",
     };
-    static readonly string[] TAB_KEYS = { "zones", "poses", "weapon", "holsters", "timings", "freeze", "body", "collision", "game" };
+    static readonly string[] TAB_KEYS = { "zones", "poses", "weapon", "holsters", "timings", "freeze", "body", "collision", "game", "spheres" };
     SkinLabel tabNotYet;
     // a game part that lists its tabs answers only those; one that lists none (Village's) answers all
-    bool TabAnswered(int n) { return !state.Alive || state.Tabs == null || state.Tabs.Contains(TAB_KEYS[n]) || TAB_KEYS[n] == "game"; }
+    bool TabAnswered(int n) { return !state.Alive || state.Tabs == null || state.Tabs.Contains(TAB_KEYS[n]) || TAB_KEYS[n] == "game" || (TAB_KEYS[n] == "spheres" && state.Tabs.Contains("collision")); }
     void TabCover() {
         if (middle == null) return;
         bool ok = TabAnswered(tabNow);
@@ -158,6 +159,7 @@ partial class MainWindow {
         BuildFreezeTab(tabPages[TAB_FREEZE]);    // 2026-12-11: Hand Freeze's buttons (RE8-113 V6, TabFreeze.cs)
         BuildBodyTab(tabPages[TAB_BODY]);        // 2026-12-11: Body Poser (RE8-112 = RE8-113 V7, TabBody.cs)
         BuildCollisionTab(tabPages[TAB_COLLISION]);
+        BuildSpheresTab(tabPages[TAB_SPHERES]);   // 2026-12-22 (RE8-219, TabSpheres.cs): named collision spheres, one at a time
         BuildGameTab(tabPages[TAB_GAME]);        // 2026-12-11 (DRK-039): the game's own values through its bridge (TabGame.cs)   // 2026-12-11: the hand wall's settings (TabCollision.cs)
 
         // ---- 5. the timeline ----
