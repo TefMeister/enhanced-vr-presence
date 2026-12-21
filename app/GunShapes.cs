@@ -131,6 +131,7 @@ partial class MainWindow {
         gsShow = new SkinCheckBox { Text = Term.Title("SHOW THEM"), Location = new Point(896, 10), Size = new Size(140, 24), ForeColor = Term.Ink, BackColor = Color.Transparent, Font = Term.Bold(10f), Checked = true };
         gsShow.CheckedChanged += (s, e) => { if (!gsSyncing) GsEdit(all => all["show"] = gsShow.Checked); };
         gsPanel.Controls.Add(gsShow);
+        ShowPair(gsShow, gsPanel, 896, 8, "the gun's collision shapes");
         Say(gsShow, "SHOW THEM: the gun's collision shapes show in the game (cyan; the picked one white). Off: they still work, unseen.");
         gsInfo = Label("", 8, 40, 1380, 20, Term.Dim, gsPanel);
         gsInfo.Font = Term.F(9.5f);
@@ -178,7 +179,7 @@ partial class MainWindow {
         int got = -1;
         GsEdit(all => { got = GunShapes.Add(all, GsGun, ""); if (got >= 0) gsSel = got; });
         if (got < 0 && GsGun != "") Notice("This gun has " + GunShapes.PER_GUN + " shapes already (the mod's room)");
-        else if (got >= 0) { TargetPicked("gs"); gsShow.Checked = true; }
+        else if (got >= 0) { TargetPicked("gs"); }   // 2026-12-21: picking no longer shows hidden shapes again (SPHERES VISIBLE does)
         Refresh2();
     }
     void GsCopy(bool mirrored) {

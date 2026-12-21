@@ -122,6 +122,7 @@ partial class MainWindow {
         hzShow = new SkinCheckBox { Text = Term.Title("SHOW THEM"), Location = new Point(890, 10), Size = new Size(140, 24), ForeColor = Term.Ink, BackColor = Color.Transparent, Font = Term.Bold(10f), Checked = true };
         hzShow.CheckedChanged += (s, e) => { if (!hzSyncing) HzEdit(all => all["show"] = hzShow.Checked); };
         hzPanel.Controls.Add(hzShow);
+        ShowPair(hzShow, hzPanel, 890, 8, "the added zone spheres on the hands");
         Say(hzShow, "SHOW THEM: the added zone spheres show in the game (drawn over the hands). Off: they still work, unseen. SHOW THE SHAPES above shows them too.");
         hzInfo = Label("", 8, 40, 1380, 20, Term.Dim, hzPanel);
         hzInfo.Font = Term.F(9.5f);
@@ -178,7 +179,7 @@ partial class MainWindow {
         int got = -1;
         HzEdit(all => { got = HandZones.Add(all, arm, 1); if (got >= 0) hzSel = got; });
         if (got < 0) Notice("That hand has " + HandZones.PER_HAND + " zone spheres already (the mod's room)");
-        else { TargetPicked("hz"); hzShow.Checked = true; }
+        else { TargetPicked("hz"); }   // 2026-12-21: picking no longer shows hidden spheres again (SPHERES VISIBLE does)
         Refresh2();
     }
     void HzRemove() {

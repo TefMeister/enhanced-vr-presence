@@ -316,6 +316,23 @@ partial class MainWindow : Form {
         link.Say();
         Refresh2();
     }
+    // 2026-12-21 (Tefa: "i also need the collision sphere visible/hidden ones"): a show tick box shown as two buttons, VISIBLE and
+    // HIDDEN, like the Grip zones' SPHERE VISIBLE / SPHERE HIDDEN. The box stays (hidden) as the one that holds the value and syncs.
+    readonly System.Collections.Generic.List<SkinButton[]> showPairBtns = new System.Collections.Generic.List<SkinButton[]>();
+    readonly System.Collections.Generic.List<SkinCheckBox> showPairBoxes = new System.Collections.Generic.List<SkinCheckBox>();
+    void ShowPair(SkinCheckBox box, Control parent, int x, int y, string what) {
+        box.Visible = false;
+        var on = Small("SPHERES VISIBLE", x, y, 150, () => { box.Checked = true; LightShowPairs(); }, parent, "SPHERES VISIBLE: " + what + " show in the game.");
+        var off = Small("SPHERES HIDDEN", x + 154, y, 150, () => { box.Checked = false; LightShowPairs(); }, parent, "SPHERES HIDDEN: " + what + " go out in the game; they still work, unseen. Picking one does not show them again.");
+        showPairBtns.Add(new[] { on, off }); showPairBoxes.Add(box);
+        LightShowPairs();
+    }
+    void LightShowPairs() {
+        for (int i = showPairBoxes.Count - 1; i >= 0; i--) {
+            if (showPairBoxes[i].IsDisposed) { showPairBoxes.RemoveAt(i); showPairBtns.RemoveAt(i); continue; }
+            Lit(showPairBtns[i][0], showPairBoxes[i].Checked); Lit(showPairBtns[i][1], !showPairBoxes[i].Checked);
+        }
+    }
     static void Lit(SkinButton b, bool on) { var c = on ? Term.Lit : Term.ButtonBack; if (b != null && b.BackColor != c) b.BackColor = c; }
 
     // ---- RE8-137: the robot's left hand on the mouse (2026-12-13) ----
@@ -563,7 +580,7 @@ partial class MainWindow : Form {
         Lit(ammoButton, ammoStep >= 0);
         flyBox.Enabled = state.Alive && !leaving;
         RefreshCamRow(flying);   // 2026-12-17 (RE8-166, CamRow.cs)
-        Lit(handBox, handMode == 1); Lit(rightHandBox, handMode == 2); Lit(zoneHandOn, link.Zone != "" && !ApproachOn); Lit(zoneApproach, ApproachOn); Lit(zoneSphereOn, !zoneSphereHidden); Lit(zoneSphereOff, zoneSphereHidden);
+        Lit(handBox, handMode == 1); Lit(rightHandBox, handMode == 2); Lit(zoneHandOn, link.Zone != "" && !ApproachOn); Lit(zoneApproach, ApproachOn); Lit(zoneSphereOn, !zoneSphereHidden); Lit(zoneSphereOff, zoneSphereHidden); LightShowPairs();
         RobotPadRefresh();
         handBox.Enabled = rightHandBox.Enabled = state.Alive && RobotStick.There;
         input.Flying = (flying && !gameMenus) || handMode > 0;   // F-440: in GAME MENUS the mouse over the game is the game's

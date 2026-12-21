@@ -73,6 +73,7 @@ partial class MainWindow {
             box.CheckedChanged += (s, e) => { if (!wallSyncing) WallSet(name, box.Checked ? "1" : "0"); };
             wallPanel.Controls.Add(box);
             Say(box, v.Plain);
+            if (name == "collide.show") ShowPair(box, wallPanel, x, y - 2, "the hands' collision shapes (the hand wall)");
             wallSwitches.Add(box); wallSwitchVars.Add(name);
             x += WALL_SWITCH_W;
         }
