@@ -375,6 +375,12 @@ static class Program {
         var clink = new Link();
         clink.Use(c2);
         check(clink.Kind == GameKind.Condemned2 && clink.DataDir == Path.Combine(c2, "evp") && clink.GameName == "Condemned 2", "Condemned 2: known by its program, its data folder is evp beside it");
+        // 2026-12-22: Silent Hill 2, a stand-in folder with its program (SH2-105)
+        string sh2 = Path.Combine(folder, "silent-hill-2");
+        Directory.CreateDirectory(sh2);
+        File.WriteAllText(Path.Combine(sh2, "SHProto-Win64-Shipping.exe"), "stand-in");
+        clink.Use(sh2);
+        check(clink.Kind == GameKind.SilentHill2 && clink.DataDir == Path.Combine(sh2, "evp") && clink.GameName == "Silent Hill 2" && Setup.GunName(2) == "the shotgun", "Silent Hill 2: known by its program, its data folder is evp beside it, its guns by the mod's numbers");
         clink.Use(dark);
         Directory.CreateDirectory(dlink.DataDir);
         dlink.EnsureTracks();

@@ -532,9 +532,10 @@ partial class MainWindow : Form {
         if (status == null) return;
         string s;
         bool dark = link.Kind == GameKind.Darkness;
-        if (link.GameFolder == null) s = "No game found (Village, The Darkness or Condemned 2): start one; this window waits.";
+        if (link.GameFolder == null) s = "No game found (Village, The Darkness, Condemned 2 or Silent Hill 2): start one; this window waits.";
         else if (!state.Alive) s = link.GameName + " is not in play with the mod (start the game; this window waits).";
         else if (link.Kind == GameKind.Condemned2) s = "Condemned 2, in play   |   fly " + (state.Fly ? "ON" : "off") + "   |   first step: the fly camera and the Game tab";
+        else if (link.Kind == GameKind.SilentHill2) s = "Silent Hill 2, in play" + (state.Gun > 0 ? ", " + Setup.GunName(state.Gun) : ", no gun in hand") + "   |   first step: the Game tab (arms, shoulders, holsters) and Freeze";
         else if (state.Gun == 0) s = dark ? "The Darkness, in play, no gun in hand." : "In play, no gun in hand: take the LEMI out.";
         else if (dark) s = "The Darkness, in play, gun " + state.Gun + "   |   fly " + (state.Fly ? "ON" : (input.Playing && input.GameInFront() ? "off, PLAYING: W A S D walk, the mouse turns (Esc: the mouse back)" : "off")) +
                  "   |   hold " + (state.Puppet ? "ON" + (state.Zone != "" ? " (" + state.Zone + (state.Dock != 0 ? ", docked" : "") + ")" : "") : "off") + "   |   no moves yet";

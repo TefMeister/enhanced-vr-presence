@@ -89,17 +89,19 @@ class GameState {
 // (front grip, slide, the well), saves per gun, the hotkeys and playing with FLY off; no puppet hand and no moves yet.
 // 2026-12-17 (Tefa: "next up is Condemned 2, can you bring EVP to it", C2-003): a third game, our Condemned 2 port
 // (condemned2recomp.exe): the fly camera and the Game tab first; its data folder is "evp" beside the program.
-enum GameKind { Village, Darkness, Condemned2 }
+// 2026-12-22 (Tefa: "get EVP working in SH2", SH2-105): a fourth game, Silent Hill 2 with our VR mod (sh2vr.dll in the
+// UEVR profile; program SHProto-Win64-Shipping.exe): the Game tab and Freeze first; its data folder is "evp" beside the program.
+enum GameKind { Village, Darkness, Condemned2, SilentHill2 }
 
 partial class Link {
     public const double STALE_SEC = 3.0;
-    public static readonly string[] PROCESSES = { "re8", "darknessrecomp", "condemned2recomp" };   // the games' programs (window placing, keys)
+    public static readonly string[] PROCESSES = { "re8", "darknessrecomp", "condemned2recomp", "SHProto-Win64-Shipping" };   // the games' programs (window placing, keys)
     public string GameFolder { get; private set; }
     public GameKind Kind { get; private set; }
     public static GameKind Current = GameKind.Village;   // the game in use, for the static helpers (Zones, Setup)
     public static string CurrentFolder;                 // its folder (the robot's stick file for The Darkness, Input.cs)
-    public string GameName { get { return Kind == GameKind.Darkness ? "The Darkness" : Kind == GameKind.Condemned2 ? "Condemned 2" : "Village"; } }
-    public string DataDir { get { return GameFolder == null ? null : Kind == GameKind.Condemned2 ? Path.Combine(GameFolder, "evp")
+    public string GameName { get { return Kind == GameKind.Darkness ? "The Darkness" : Kind == GameKind.Condemned2 ? "Condemned 2" : Kind == GameKind.SilentHill2 ? "Silent Hill 2" : "Village"; } }
+    public string DataDir { get { return GameFolder == null ? null : (Kind == GameKind.Condemned2 || Kind == GameKind.SilentHill2) ? Path.Combine(GameFolder, "evp")
                                                                 : Kind == GameKind.Darkness ? Path.Combine(GameFolder, "reframework", "data", "grip_zones")
                                                                                                 : Path.Combine(GameFolder, "reframework", "data", "visceral_re8"); } }
     public static string SimDir { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OpenXR-Simulator"); } }
@@ -126,7 +128,7 @@ partial class Link {
 
     public void Use(string folder) {
         GameFolder = folder;
-        Kind = LooksLikeDarkness(folder) ? GameKind.Darkness : LooksLikeCondemned2(folder) ? GameKind.Condemned2 : GameKind.Village;
+        Kind = LooksLikeDarkness(folder) ? GameKind.Darkness : LooksLikeCondemned2(folder) ? GameKind.Condemned2 : LooksLikeSilentHill2(folder) ? GameKind.SilentHill2 : GameKind.Village;
         Current = Kind;
         CurrentFolder = folder;
     }
@@ -136,7 +138,8 @@ partial class Link {
     }
     public static bool LooksLikeDarkness(string folder) { return folder != null && File.Exists(Path.Combine(folder, "darknessrecomp.exe")); }
     public static bool LooksLikeCondemned2(string folder) { return folder != null && File.Exists(Path.Combine(folder, "condemned2recomp.exe")); }
-    public static bool LooksLikeGame(string folder) { return LooksLikeVillage(folder) || LooksLikeDarkness(folder) || LooksLikeCondemned2(folder); }
+    public static bool LooksLikeSilentHill2(string folder) { return folder != null && File.Exists(Path.Combine(folder, "SHProto-Win64-Shipping.exe")); }
+    public static bool LooksLikeGame(string folder) { return LooksLikeVillage(folder) || LooksLikeDarkness(folder) || LooksLikeCondemned2(folder) || LooksLikeSilentHill2(folder); }
 
     // a game running now (Village or The Darkness), else null
     public static string FindRunning() {
