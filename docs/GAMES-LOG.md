@@ -96,6 +96,10 @@ game must supply); what carried over unchanged from another game; what did NOT c
   there, again (the same trap as Condemned 2). A weapon's number here is a form id (eight hex digits), far bigger than
   the other games' small numbers.
 - **Step by step:** `docs/PORTING.md`, "Fallout (TTW VR): step 1".
+- **First run (2026-12-22 afternoon, pretend headset):** the link works both ways and the body stays put while the
+  app flies (12 put-backs for a 1 m head move, the player's place unchanged). **What Fallout needed that no game
+  before did:** holding the body against someone else's VR mod, as a put-back after his move. **Carries over:** any
+  game whose VR is not ours. Still to see: a wobble in the picture, and Hand Freeze's layer in a 32-bit game.
 
 ### 2026-12-20 (evening) · Resident Evil Village (Visceral RE8) · the pose recorder, SAVE MILESTONE and SAVE COMPLETE (RE8-213)
 

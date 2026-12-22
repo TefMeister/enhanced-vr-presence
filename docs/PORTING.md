@@ -368,6 +368,23 @@ source only if the put-back shows.*
 **Next for Fallout:** the desk start (does the hold hold; does Freeze's layer load into FalloutNV.exe), then the room
 places (`hmd_room`, `cam_w`, the hands) so the app's helpers and the robot's hands have something to stand on.
 
+### Fallout step 1, first run (2026-12-22 afternoon, the OpenXR Simulator with VR Bench, one start)
+
+**Proven** `[verified-live 2026-12-22, n=1 unless said]`:
+- The heartbeat is there from the first second in play (the 10mm Pistol named, `"tabs": ["freeze"]`), n=2 starts.
+- The app, started with `--game <the game folder>`, says "game folder Fallout" and "the mod says: in play" in its
+  start-up diary.
+- **The hold holds.** Fly off, the pretend head 1 m to the side: the player moved about 52 game units. Fly on, the same
+  head move: the player's place unchanged to the hundredth; 12 put-backs, each undoing 1 to 7 units. The app's own fly
+  key switched it on (`"fly": true` in `evp.json`, the game part's log "fly ON: the player is held"), and closing the
+  app ended it (the file goes stale, fly off).
+**Not seen yet:** whether one frame of drift shows in the eye picture as a wobble (the put-back comes after TTWVR's
+move); whether Hand Freeze's 32-bit layer really loads into the game (it is registered and on for this user; a 64-bit
+shell cannot list a 32-bit program's modules, so check from the layer's own log).
+**For the universal list:** item 16 holds as written: the put-back after the move is enough to keep the body in place;
+moving the hold to the source waits for a wobble actually seen.
+**Next for Fallout:** the room places (`hmd_room`, `cam_w`, the hands), then Freeze.
+
 ## Ashes 2063 (our GZDoom VR engine): step 1 (2026-12-22, no game run yet): the link and the fly camera inside an engine we build
 
 The sixth game, and the first where the game part is not a plugin or a port's file but a few lines in the ENGINE itself
