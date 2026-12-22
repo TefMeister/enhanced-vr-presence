@@ -207,6 +207,7 @@ partial class MainWindow {
         spBone = Label("", 882, y + 5, 170, 22, Term.Ink, page);
         spBone.Font = Term.F(10f);
         Small("▶", 1056, y, 36, () => SpBone(+1), page, "The bone (or the gun's part) the sphere rides: the next one.");
+        Small("3D View", 1104, y, 110, SpToggleView, page, "3D VIEW: a small window of its own with the picked sphere, its nodes and their lines; turn it with the mouse, click a node to pick it, drag a node with the right button to move it. It follows every change at once.");
         // the picked sphere's own sliders
         y = 230;
         for (int i = 0; i < 7; i++) {
@@ -411,6 +412,30 @@ partial class MainWindow {
     }
     void SpNodeNudge(int row, int by) { var s = spNodeSliders[row]; if (SpSel >= 0 && spNode >= 0) s.Value = Math.Max(s.Minimum, Math.Min(s.Maximum, s.Value + by)); }
 
+    // ---- the 3D view (SphereView.cs) ----
+    SphereView spView;
+    void SpToggleView() {
+        if (spView == null) {
+            spView = new SphereView { Owner = this, Location = new Point(Right - 580, Top + 60) };
+            spView.NodePicked = n => { spNode = n; SpEdit("", all => { }); Refresh2(); };
+            spView.NodeMoved = (n, x, y, z) => {
+                if (SpSel < 0) return;
+                SpEdit("node3d", all => { var nodes = SpNodes(SpAt(all, SpSel), false); if (n < nodes.Count) { var o = Json.Obj(nodes[n]); o["x"] = Math.Round(x, 4); o["y"] = Math.Round(y, 4); o["z"] = Math.Round(z, 4); } });
+            };
+        }
+        if (spView.Visible) spView.Hide(); else { spView.Show(); spShown = null; }
+    }
+    void SpViewTake(Dictionary<string, object> z, List<object> nodes) {
+        if (spView == null || !spView.Visible || Control.MouseButtons == MouseButtons.Right && spView.ContainsFocus) return;
+        spView.Title = z == null ? "" : SpNameOf(z, SpSel);
+        spView.R = z == null ? 0.01 : GunShapes.Num(z, "r", 0.01); spView.Len = z == null ? 0 : GunShapes.Num(z, "len", 0);
+        spView.Yaw = z == null ? 0 : GunShapes.Num(z, "yaw", 0); spView.Pitch = z == null ? 0 : GunShapes.Num(z, "pitch", 0);
+        spView.Nodes.Clear();
+        foreach (var o in nodes) { var n = Json.Obj(o); if (n != null) spView.Nodes.Add(new[] { GunShapes.Num(n, "x", 0), GunShapes.Num(n, "y", 0), GunShapes.Num(n, "z", 0), GunShapes.Num(n, "r", 0.004) }); }
+        spView.Picked = spNode; spView.Ink = Colours.ToColor(SpColourOf(spCat));
+        spView.Invalidate();
+    }
+
     // five times a second, with the Spheres tab open
     void RefreshSpheres() {
         if (spPage == null || tabNow != TAB_SPHERES) return;
@@ -474,6 +499,7 @@ partial class MainWindow {
             spNodeValues[i].Text = node == null ? "" : v.ToString("0") + " mm";
         }
         spSyncing = false;
+        SpViewTake(z, nodes);
         LightShowPairs();
         spNodeInfo.Text = z == null ? "Pick a sphere to give it nodes." : nodes.Count == 0 ? "No nodes on this sphere yet: ADD NODE."
                         : node == null ? nodes.Count + " nodes; none picked: ◀ ▶." : "Node " + (spNode + 1) + " of " + nodes.Count + " (white in the game; its sphere pale).";
