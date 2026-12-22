@@ -415,11 +415,30 @@ first, apply the real head at the second", with no hook and no per-feature hold.
 number of its own, make one from its name, the same at every start, and send the name beside it.* Item 23: *send the
 real head beside the kept one (`fly_w`), so a flight can be checked from the state file alone.* Item 24: *if any
 place computes "room against map" from the view's turn, the flight's turn must be taken out there.*
-**Next for Ashes:** the first run (the status line "Ashes 2063, in play, <weapon>"; FLY on, the head moved 50 cm and
-turned 40 degrees: do the hands' world places stay to the decimal, does the picture show the body from beside it).
-Then the Game tab: the engine's own settings (`vr_*`, and a loaded pack's, such as the body pack's hand numbers)
-offered through the bridge's pipe, so every tunable gets a row with no tab built by hand (universal item 6). Then
-zone spheres drawn in the world and the grip zones for Ashes's guns.
+### Ashes, the first run (2026-12-22 afternoon, the OpenXR Simulator with VR Bench, engine a9faae1)
+
+One run, `ashes-2063-weapons` `body/quest-avatar/run_evp_sim.py` (it plays the app's part by writing `evp.json`
+itself, then starts the real app). `[verified-live 2026-12-22, simulator, n=1]`
+- **The link:** the engine made `evp` at its start; no state file before `evp.json` was there; then
+  `"game":"ashes-2063"`, `"tabs":["freeze","game"]`, `"gunname":"revolver"`, the head twice, the flying head, the gun
+  and both hands; rewritten four times a second, 0 failed writes.
+- **The fly camera:** FLY on, the head moved 60 cm aside and back and turned 40 degrees. The body pack's own line (the
+  body's yaw and the right arm's angles) read the same to the degree before and while flown; the state file said kept
+  head (0, 1.62, 0), real head (0.25, 1.62, -0.55); the picture shows the body from beside and above, every wall in
+  place (the hidden-surface worry of step 1 did not show). The control, the same head with FLY off: the body's yaw
+  went 90 to 95 and the arm's angles changed, so the measure does see a body that follows.
+- **The Game tab's pipe:** 82 settings listed (52 `vr.*`, 30 `rsqav.*`). `rsqav.grip_fwd` set to 3.5 and read 3.5 a
+  second and a half later (after the half-second hold the stand-in is read back from the setting, so the setting took
+  it), then put back to 0. A pack's per-player setting takes a change sent down the console's road.
+- **The real app:** started minimised with `--game <the engine's folder>`: "Ashes 2063, in play, revolver | fly off |
+  first step: the fly camera and Freeze"; its own `evp.json` took over from the script's without a gap in the log.
+**Seen, not a fault of the link:** the body pack hides pieces it thinks are out of view (judged from the kept head),
+so the run switched that off (`rsqav_cull 0`); with it on, a flown picture would miss pieces. A game part that draws
+a body in pieces needs that switch offered or held off while flying (universal item 27).
+**Not done in this run:** the app's own FLY button and its camera helpers ("Look at the gun", "round") were not
+pressed; the Game tab's rows were not read from the app's window (the pipe was asked directly).
+
+**Next for Ashes:** the app's own FLY button and camera helpers pressed, and the Game tab's rows read from its window; then zone spheres drawn in the world and the grip zones for Ashes's guns; the body pack's cull switch held off while flying.
 
 ### Ashes, step 2 (2026-12-22, no game run yet): the Game tab from the engine's own settings list
 
