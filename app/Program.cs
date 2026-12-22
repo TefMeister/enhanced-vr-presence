@@ -388,6 +388,13 @@ static class Program {
         clink.Use(fo);
         check(clink.Kind == GameKind.Fallout && clink.GameName == "Fallout" && clink.DataDir == Link.FalloutDataDir && clink.DataDir.EndsWith(Path.Combine("My Games", "FalloutNV", "EVP")) && Setup.GunName(0x4353) == "Fallout weapon 00004353",
               "Fallout: known by its program, its data folder is Documents / My Games / FalloutNV / EVP, its weapons by form id");
+        // 2026-12-22: Ashes 2063 on our GZDoom VR engine, a stand-in folder with its program (ASH-066)
+        string ash = Path.Combine(folder, "ashes");
+        Directory.CreateDirectory(ash);
+        File.WriteAllText(Path.Combine(ash, "gzdoomvr.exe"), "stand-in");
+        clink.Use(ash);
+        check(clink.Kind == GameKind.Ashes && clink.GameName == "Ashes 2063" && clink.DataDir == Path.Combine(ash, "evp") && Setup.GunName(0x1A2B) == "Ashes weapon 00001A2B",
+              "Ashes 2063: known by its program, its data folder is evp beside it, its weapons by a number from their name");
         clink.Use(dark);
         Directory.CreateDirectory(dlink.DataDir);
         dlink.EnsureTracks();

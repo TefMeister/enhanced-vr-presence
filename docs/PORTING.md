@@ -368,6 +368,59 @@ source only if the put-back shows.*
 **Next for Fallout:** the desk start (does the hold hold; does Freeze's layer load into FalloutNV.exe), then the room
 places (`hmd_room`, `cam_w`, the hands) so the app's helpers and the robot's hands have something to stand on.
 
+## Ashes 2063 (our GZDoom VR engine): step 1 (2026-12-22, no game run yet): the link and the fly camera inside an engine we build
+
+The sixth game, and the first where the game part is not a plugin or a port's file but a few lines in the ENGINE itself
+(GZDoom VR 4.13 through OpenVR, our own build; `ashes-2063-weapons` `engine/evp_link.h` and the patch
+`engine/gzdoomvr-evp-link.patch`). Tefa, 2026-12-22: *"is it possible to port EVP over to Ashes as well?"*, then *"EVP
+first and we really need to log everything down when adding EVP to all sorts of different games, to make it easier in
+the future"*. Board row ASH-066.
+
+**What the app needed:** the heartbeat state file, and a camera that can fly while the body stays put.
+**Where things were found (all in one file of the engine, the headset code):**
+- *The folder.* `evp` beside the program, the same choice as Condemned 2 and Silent Hill 2. The engine knows its own
+  folder (`progdir`) and makes `evp` once at its start, so the app has somewhere to write.
+- *One place where the head enters the game.* Every frame the engine asks the headset for all poses in one call and
+  everything after it (the player's turn and pitch, walking by the head, where the hands are in the world, the body
+  rig, the head's place handed to scripts) reads the head from that one list. So the hold is one line: when `fly`
+  comes on, the head is copied; while it is on, the copy is put back into the list before anything reads it.
+- *Three places where only the PICTURE is made.* The eye's shift from the player (one function), the view's yaw, and
+  the view's pitch and roll (set once a frame, after the game's own view is set up). The flying head is applied
+  there and nowhere else: its walk from the kept head goes into the eye's shift, its turn into the view. One trap,
+  found by reading: the eye's shift works out "how far is the room turned from the map" from the view's yaw, so the
+  flight's turn has to be taken out again there, or the whole room (hands included) would swing with the camera.
+- *The hands.* The controllers stay as they are in the list, so the hands stay where the controllers are, measured
+  against the kept head.
+- *The weapon in hand.* The engine's own "ready weapon"; its class name is the plain name (`gunname`), and the number
+  the app keys its files by is made from that name (the same weapon gives the same number at every start).
+- *The places.* Room places, metres, +Y up, as the headset gives them: `cam_w` = `hmd_room` = the kept head, so the
+  app's world-to-room map is the room itself (The Darkness's choice); `fly_w` = the real, flying head (new here,
+  for checking a flight from the state file); `gun_w` = the weapon hand's controller; `rhand_w`, `lhand_w`.
+**What was written:** the engine side: `evp_link.h` (plain C++, no engine types: the two files, the freshness rule,
+the pose into seven numbers) and about seventy lines in the headset code; switches `vr_evp` (on) and `vr_evp_debug`
+(a line a second in the console). State only while the app is there (universal item 17); `"tabs": ["freeze"]`. The
+app: `GameKind.Ashes`, known by `gzdoomvr.exe`, data folder `evp` beside it, a status line, weapons named by the
+state's `gunname`.
+**Proven:** `[compile-verified 2026-12-22]` the engine builds; the header's own test passes without the game (18
+checks: the half-written file, the two-second rule, four writes a second, the folder, the pose maths; `engine/
+run_evp_link_test.bat`); the app's self-test has an Ashes line (163 pass). NOT RUN in the game: a first run on the
+pretend headset waits for Tefa's word (he asked to be asked before every start that day).
+**Not known until it runs:** whether setting the view's turn where it is set reaches every part of the drawing (the
+level's hidden-surface cut is made from the view's yaw; a wrong one would show as walls missing at the picture's
+edge while flown); whether a body made of world pieces (presidentkoopa's pack) hides pieces it thinks are out of
+view, since it judges that from the kept head (its own switch `rsqav_cull` turns that off).
+**For the universal list:** item 21: *in an engine we build ourselves, look for the ONE call where the head enters
+the game and the few places where only the picture is made; the fly camera is then "put the kept head back at the
+first, apply the real head at the second", with no hook and no per-feature hold.* Item 22: *when the weapon has no
+number of its own, make one from its name, the same at every start, and send the name beside it.* Item 23: *send the
+real head beside the kept one (`fly_w`), so a flight can be checked from the state file alone.* Item 24: *if any
+place computes "room against map" from the view's turn, the flight's turn must be taken out there.*
+**Next for Ashes:** the first run (the status line "Ashes 2063, in play, <weapon>"; FLY on, the head moved 50 cm and
+turned 40 degrees: do the hands' world places stay to the decimal, does the picture show the body from beside it).
+Then the Game tab: the engine's own settings (`vr_*`, and a loaded pack's, such as the body pack's hand numbers)
+offered through the bridge's pipe, so every tunable gets a row with no tab built by hand (universal item 6). Then
+zone spheres drawn in the world and the grip zones for Ashes's guns.
+
 ## Silent Hill 2: steps 1-4 (2026-12-22, the OpenXR Simulator with VR Bench, plugin builds 163 to 166)
 
 The fourth game with a part of our own inside, and the first on Unreal through UEVR: our C++ plugin `sh2vr` runs beside

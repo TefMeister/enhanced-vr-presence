@@ -26,6 +26,7 @@ game must supply); what carried over unchanged from another game; what did NOT c
 | Body, Collision, Holsters | bone lengths writable before the arm solve; body-space spots | the tabs build their rows from what the game lists | the list |
 | Game tab | the MCP Game Bridge in the game | everything | nothing |
 | The state file only while the app is there (2026-12-22) | nothing | the game part writes only while `evp.json` is fresh | nothing |
+| The link as one plain header (2026-12-22, Ashes) | an engine or port we build ourselves | `evp_link.h`: the two files, the freshness rule, a pose into seven numbers, a number from a weapon's name; its own test | where the head enters the game, where the picture is made |
 
 ## The log
 
@@ -331,6 +332,20 @@ game must supply); what carried over unchanged from another game; what did NOT c
   over:** any game where a ball can be drawn with depth and the window photographed; needs no mesh data.
 - **Fingers close onto the gun while holding** and stop on its surface; let go, they ease open in a quarter second.
   **Carries over:** the maths (`fingermath.h`) is plain numbers; each game needs its finger joints and a hold.
+
+### 2026-12-22 · Ashes 2063 (our GZDoom VR engine) · the link and the fly camera, written into the engine (ASH-066)
+
+- **What it needed:** nothing from the app but a name: `GameKind.Ashes`, known by `gzdoomvr.exe`, the `evp` folder
+  beside it, the weapon's name from the state file. Everything else is the engine's side.
+- **What was different:** the engine is ours, so there is no hook and no plugin: the head enters the game in one
+  call, and the picture is made in three places. Fly = the kept head put back at the first, the real head applied at
+  the others. About seventy lines and one plain header with its own test.
+- **Carries over:** the header (`evp_link.h`: the two files, the freshness rule, state only while the app is there,
+  a pose into seven numbers, a number from a weapon's name) is plain C++ with no engine types: any engine we build
+  ourselves can take it whole. The steps and the traps: `docs/PORTING.md`, the Ashes section, items 21 to 24.
+- **Limit said at the start:** the whole-body pack used there (presidentkoopa's) has rigid hands with five ready-made
+  poses and no finger joints; the Hand poses tab's finger work waits for our own jointed hands (ASH-053).
+- **State:** compiled and tested without the game; not run in the game yet.
 
 ### 2026-12-22 · The Darkness (our own port) · Moves, built without touching the app (DRK-039)
 
