@@ -536,6 +536,37 @@ from the head's own axis; a picture alone took a second look to read.*
 
 **Next for Ashes:** the app's own FLY button and camera helpers pressed, and the Game tab's rows read from its window; then zone spheres drawn in the world and the grip zones for Ashes's guns; the body pack's cull switch held off while flying.
 
+### Ashes, step 4 (2026-12-22 night, written with no game running, then two runs on the OpenXR Simulator with VR Bench, engine 95b83d9): a zone that DOES the hold
+
+*Needed (Tefa's Ashes hand rules, 2026-12-17: both hands on every weapon, the left grip LETS GO):* the grip zone was
+only measured and shown; it had to decide something. *Found:* the engine already had a two-handed aim for long guns,
+asked for by the weapons mod through one flag on the player (`TwoHandedAim`), with the gun drawn along the hand line.
+So the hold did not need a new aim, only ONE yes/no that everything else reads. *Written:* `evpz::GripHold(held,
+inZone, letGoButton, always)` in `evp_zones.h` (7 more checks, 32 in all); in the engine two settings, `vr_grip_hold`
+and `vr_grip_hold_always` (both show up on the Game tab by themselves, because the bridge offers every `vr_` setting);
+the yes/no gates the two-handed aim and its drawing; with a weapon that is NOT a long gun the off hand is REPORTED on
+the grip zone's middle (the same value every hand-drawing reads: the mods' `OffhandPos`, and our own body rig's hand
+input), so whichever body is loaded draws the hand on the weapon without knowing why; a read-only `OffhandOnWeapon`
+for mods; a short buzz in the off hand when the hold starts. *Proven* `[verified-live 2026-12-22, simulator, n=1]`
+(`python body/quest-avatar/run_evp_sim.py hold`, 13 steps, all pass on the second run): on at the start by the rule;
+left grip held: off; the zone way (`vr_grip_hold_always 0`): stays off with the hand away, starts with the hand in
+the zone, STAYS with the hand 47 cm away (reported on the weapon: 0.47 m from the controller), left grip lets go,
+stays off after; the rule again: back on by itself; a pretend long gun: the gun drawn along the hand line while held
+("two-handed DRAW: on, hands 0.41 m apart"), "off -- the off hand is not on the weapon" with the left grip held, on
+again when it is up, and no hand docking with a long gun; the test script's own ZScript read `OffhandOnWeapon`
+flipping in step. In the pictures the body pack's left arm reaches to the weapon while held and is back at the
+controller when let go. *The first run's one failure was the test's:* the pretend left hand reached the engine 10.2 cm
+from where the script put it, the zone is 10 cm. *Not proven:* how it feels; the hand's own place on each weapon (the
+zone's numbers are one built-in spot for every weapon until Tefa places them in the window); a real long gun from the
+weapons mod (the test set the flag itself); the left grip is also "run" in Ashes VR, so running lets go; nothing on a
+real headset.
+
+**For the universal list:** item 33: *a zone that holds needs three things settled before any code: what starts the
+hold, what ends it, and whether leaving the zone ends it. Write them as one pure yes/no function and test that; the
+engine only feeds it.* Item 34: *dock a hand by changing the ONE value every hand-drawing reads, not each drawing.*
+Item 35: *a pretend hand does not land where the script puts it (10 cm here): read the hand back from the state file,
+correct, and place it again before judging a zone of that size.*
+
 ### Ashes, step 2 (2026-12-22, no game run yet): the Game tab from the engine's own settings list
 
 **What the app needed:** tunables by name with a sentence each (universal item 6), so the Game tab fills itself.

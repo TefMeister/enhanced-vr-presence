@@ -352,6 +352,7 @@ game must supply); what carried over unchanged from another game; what did NOT c
 - **The Game tab (the same day):** the engine's own settings list offered through the bridge by name prefix (`vr_evp_groups`), a loaded pack's settings included; values owned by the game's thread go through stand-ins (`PORTING.md`, Ashes step 2, items 25 and 26).
 - **Zone spheres and a body spot (the same day):** spheres drawn with the map's own particles, the grip zone from `zones.json`, the right hip as a spot measured from the head; all numbers console settings, so the Game tab has them (`PORTING.md`, Ashes step 3, items 28 to 32). Run twice on the pretend headset the same evening: the first run showed the hip on the wrong side (a sign), fixed; spheres, the grip zone from the file and the hip's weapon swap answer.
 - **State:** run once on the pretend headset the same afternoon: the link, the fly camera (body still to the degree with the head 60 cm away and turned 40 degrees), 82 settings on the pipe, the app's status line. `PORTING.md`, "Ashes, the first run".
+- **The grip zone holds (the same night):** one yes/no (`GripHold`: starts in the zone or by rule, the off hand's grip lets go) gates the engine's own two-handed aim and reports the off hand on the weapon for every body that draws hands; run on the pretend headset, 13 steps pass. `docs/PORTING.md`, Ashes step 4, items 33 to 35.
 
 ### 2026-12-22 · The Darkness (our own port) · Moves, built without touching the app (DRK-039)
 
