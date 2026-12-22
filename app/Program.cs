@@ -403,6 +403,12 @@ static class Program {
             "\"zones\":[{\"id\":\"grip\",\"w\":[0,0,0],\"r\":0.2032,\"fitted\":true},{\"id\":\"part\",\"w\":[0,0,0],\"r\":0.0889,\"fitted\":true}]}");
         var ds = dlink.Read();
         check(ds.Alive && ds.Gun == 124 && ds.Fly && ds.Zones.Count == 2 && ds.Zones[1].Id == "part", "The Darkness: its state file is read, with its zones");
+        // 2026-12-22 (DRK-039, the fingers per key of a move): a row's move may carry the hand's spot word
+        File.WriteAllText(Path.Combine(dlink.DataDir, "evp_state.json"), "{\"game\":\"the-darkness\",\"gun\":124,\"puppet\":false,\"fly\":true,\"hands\":true," +
+            "\"partmoves\":[{\"row\":\"well\",\"move\":\"mag-pull\",\"title\":\"Magazine pull\",\"spot\":\"magazine\"},{\"row\":\"part\",\"move\":\"rack\",\"title\":\"Slide rack\"}]}");
+        ds = dlink.Read();
+        check(ds.PartMoves.Count == 2 && ds.PartMoves[0].Spot == "magazine" && ds.PartMoves[1].Spot == null && ds.PartMoves[1].Title == "Slide rack",
+              "The Darkness: a move's row says its spot (\"magazine\"); a row that says none has none");
         link.Use(folder);                                             // back to Village for anything after
         check(Zones.FileKey("part") == "slide", "Village again: the slide's zone is \"slide\" in its file");
         // 2026-12-11: a bridge value that describes itself (TabGame.cs GameVar: the Collision tab's rows)

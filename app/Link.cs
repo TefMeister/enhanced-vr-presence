@@ -29,6 +29,7 @@ class ZoneSeen {                       // a zone of the gun in hand as the mod m
 
 class PartMoveSeen {                   // a Grip zones row whose part has a move (evp_state.json "partmoves", RE8-140)
     public string Row, Move, Title;
+    public string Spot;                // the hand's spot word on that row, when the game says it (The Darkness, 2026-12-22): the move's key pose files are named by it; null = not said
 }
 
 class GameState {
@@ -333,9 +334,10 @@ partial class Link {
             var pml = Json.Arr(get("partmoves"));
             if (pml != null) foreach (var o in pml) {
                 var m = Json.Obj(o);
-                object row, mv, ti;
+                object row, mv, ti, sp;
                 if (m == null || !m.TryGetValue("row", out row) || !m.TryGetValue("move", out mv) || Json.Str(row) == null || Json.Str(mv) == null) continue;
-                s.PartMoves.Add(new PartMoveSeen { Row = Json.Str(row), Move = Json.Str(mv), Title = m.TryGetValue("title", out ti) ? (Json.Str(ti) ?? "Part move") : "Part move" });
+                s.PartMoves.Add(new PartMoveSeen { Row = Json.Str(row), Move = Json.Str(mv), Title = m.TryGetValue("title", out ti) ? (Json.Str(ti) ?? "Part move") : "Part move",
+                                                   Spot = m.TryGetValue("spot", out sp) ? Json.Str(sp) : null });
             }
             var zl = Json.Arr(get("zones"));
             if (zl != null) foreach (var o in zl) {

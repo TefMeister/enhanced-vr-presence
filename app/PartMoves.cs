@@ -93,6 +93,11 @@ partial class MainWindow {
         get {
             if (link.Move == MAG_MOVE) return "magazine in hand";
             if (ApproachOn) return ReadyAtRow(link.Zone);   // 2026-12-17 (RE8-153): the fingers coming into the zone
+            // 2026-12-22 (DRK-039): a game that names the spot of a row's move itself ("partmoves" "spot") is taken at its
+            // word: The Darkness has a "magazine" and a "pump" this list does not know. (The list is searched directly:
+            // PartMoveOfRow answers nothing in the headset's face.) Village says no spot and stays on the list below.
+            var said = state.PartMoves.Find(m => m.Row == link.Zone && m.Move == link.Move);
+            if (said != null && !string.IsNullOrEmpty(said.Spot)) return said.Spot;
             switch (link.Zone) { case "part": return "slide"; case "slide-left": return "slide from the left"; case "grip": return "front grip"; default: return ""; }
         }
     }

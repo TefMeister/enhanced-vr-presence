@@ -289,6 +289,23 @@ the long guns' parts drawn moving (only the 1911's bones are moved today), a pum
 and reading the keys by its own gun number; the app needs nothing.* Item 18: *a part with no move of its own in the
 game's eyes (a magazine) can still be offered as a row's part: rest = in, pulled = out.*
 
+## Step 13 (2026-12-22, no game run): the fingers per key of a move, and the one word the app needed
+
+**What it is:** on a part's move the left hand's fingers are the pose files of the keys either side of the frame,
+blended (`<gun> @ <spot> @ <frame>.json`; frame 0 = the spot's own file). Village has it since RE8-140; the port now
+does the same on its own bones (port b092, `vr_pose_keys_logic.*`, number tests 28 of 28). Not run yet.
+**The one app change:** the app named a key's pose file by a spot word from its own short list (`part` -> "slide",
+`grip` -> "front grip", nothing else). The Darkness has a "magazine" and a "pump" that list does not know, so its keys
+on those rows had no file of their own and every frame's tuning landed in the one frame-0 file. Now each `"partmoves"`
+row may carry `"spot"`, and the app takes the game at its word (`Link.cs` `PartMoveSeen.Spot`, `PartMoves.cs`
+`PoseMoveSpot`; a self-test line). Village sends no `"spot"` and is unchanged.
+**Two traps for the next game:** (1) a blend whose target moves at every frame must not restart its ease-in at every
+change, or the fingers wait for the part to stop: inside one move only the END of the ease moves; (2) blend each joint
+as a turn in the game's OWN angle order for that joint, which need not be the order of the hand's turn in `tracks.json`.
+**For the universal list:** item 33: *a game names, per row's move, the hand's spot word it uses for its pose files
+(`"partmoves"` `"spot"`), and reports the same word as `"lspot"` while the hand is there; the app compares the two
+letter for letter.*
+
 ## The robot's gun hold, one for every game (2026-12-11, Tefa)
 
 Tefa: *"please have the darkness robot also hold guns like re8 does, closer to player"* and *"make this sort of gun

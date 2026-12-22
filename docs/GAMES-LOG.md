@@ -366,6 +366,17 @@ reload); the part's travel line taken from where the gun's model sits in the han
 ride the same line.
 **State:** port b088, compiled and number-tested, not run (docs/PORTING.md step 12).
 
+### 2026-12-22 · The Darkness (our own port) · the fingers per key of a move (DRK-039, port b092, not run yet)
+
+**What the game needed:** finger poses that change along a pull (the slide, a pump, the magazine), as Village has.
+**What carried over:** the file names, the blend's rules (the posed key below and above the frame, a key with no file
+skipped, a joint in only one file taken whole) and the "no ease inside a move" rule, all Village's.
+**What was new for this game:** its own spot words ("magazine", "pump"), which the app did not know: the game now says
+the spot in each `"partmoves"` row and the app uses it. The blend had to be written in the port's own joint angle
+order (not Village's joint-frame turns), with a number test that checks the order against a matrix built separately.
+**Carries over to the next game:** the `"spot"` word (any game with a part the app's list does not name), and the two
+traps in `PORTING.md` step 13.
+
 ### Village, 2026-12-20: a narrow window wraps, a start-up diary (RE8-191, F-483)
 - **The window wraps when it is narrower than its design** (1480 px; on a 16:9 screen SORT LAYOUT leaves it about 640):
   each row's groups of buttons (split at the gaps and the divider lines) go onto a line of their own when they do not
