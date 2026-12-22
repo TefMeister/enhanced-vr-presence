@@ -365,3 +365,50 @@ fly camera is "hold the body against the VR mod's own roomscale move"; first as 
 source only if the put-back shows.*
 **Next for Fallout:** the desk start (does the hold hold; does Freeze's layer load into FalloutNV.exe), then the room
 places (`hmd_room`, `cam_w`, the hands) so the app's helpers and the robot's hands have something to stand on.
+
+## Silent Hill 2: steps 1-4 (2026-12-22, the OpenXR Simulator with VR Bench, plugin builds 163 to 166)
+
+The fourth game with a part of our own inside, and the first on Unreal through UEVR: our C++ plugin `sh2vr` runs beside
+a Lua pack that still owns some of the body. Source: `silent-hill-2-remake-vr` `dev-archive/native/src`.
+
+**Step 1, the link (`evplink.cpp`, build 163).** *Needed:* the heartbeat. *Found:* UEVR hands out the head and both
+grips in its own tracking space (metres, +Y up), the same space the simulator's head lives in; the weapon in hand by
+its class name. *Written:* a file thread (looks at `evp.json` every 50 ms, writes `evp_state.json` four times a second
+ONLY while `evp.json` is fresh) and a game-thread tick that copies poses into a locked snapshot. *Proven*
+`[verified-live, n=2 guns]`: the status line "Silent Hill 2, in play, the shotgun", then "the pistol" after the robot
+drew it; 0 state files before the app was opened.
+
+**Step 2, the Game tab (`gamevalues.cpp`, `keyfile.h`, build 163).** *Needed:* the arms' tuning by name. *Found:* it
+lives in `sh2vr_arms.txt`, one `key numbers` line per key, read by its owner once a second; no file = everything off.
+*Written:* ten `arms.*` values as functions over that file (get reads the line, set rewrites only that line through a
+temporary file); `arms.headanchor_on` is the line with or without a leading `#`. *Proven* `[verified-live, n=1]`: the
+tab's + on `arms.headanchor_down` wrote `#headanchor 32 8 0.2` (still off), + on `arms.headanchor_on` made it
+`headanchor 32 8 0.2` and the mod logged "ON (32 cm below ...)", - gave 22, off put the `#` back; the app wrote no kept
+file. 15 text checks pass without the game (`tests/keyfile_test.cpp`).
+
+**Step 3, the Holsters tab (`holsterfile.cpp`, build 164).** *Needed:* the body spots as `holster.<spot>_right / _up /
+_fwd`. *Found:* a fixed table in the source. *Written:* a file of their own (`sh2vr_holsters.txt`: a line per spot, and
+`reach <in> <out>`), no file = the table; fifteen place values, `holster.enter`, `holster.leave`, and five read-only
+`holster.<spot>_dist`. *Proven* `[verified-live, n=1]`: the tab says "5 body spots"; right hip, + five times on down /
+up: the file `right_hip 20 -30 10`, the mod's log, the hand's distance 0.304 -> 0.300 m; file removed: the table again,
+and the robot drew the pistol there.
+
+**Step 4, the fly camera (`flyhold.cpp`, builds 165 and 166).** *Needed:* everything that follows the head to stay.
+*Found (a reader's note, `engine-research/inbox/2026-12-22-reader-evp-fly-camera.md`):* two functions hand out the head
+in the plugin (the body spots in the room, the shoulders in the world); James's walk after the head is UEVR's own
+roomscale, which the plugin already switches off for cutscenes; James's TURN is the pack's (`main.lua` re-centres the
+view and writes the control rotation each tick; `libs/input.lua` turns the body to the view). *Written:* one kept
+head, taken when `fly` comes on, behind those two functions; one more reason in the roomscale switch; a Lua flag
+`SH2VR_FLY` honoured in both pack files. *Proven* `[verified-live, n=1]`: camera 78 cm aside, turned 90 degrees: James
+0.0 cm, 0.0 degrees (build 165, without the `input.lua` hold: 90 degrees); the pistol drawn at the held hip spot while
+flying; a picture shows James from the side. *Not proven:* the roomscale switch (not on in that start), the
+shoulders' hold with `headanchor` on, anything on a real headset.
+
+**For the universal list:** item 17: *write the state only while the app is there.* Item 18: *a keyed switch file
+gets its OFF as a commented line, so the numbers survive.* Item 19: *offer a measured distance beside every place
+value.* Item 20: *on a game where a script layer owns the body's turn, count the places that follow the head before
+building the hold; a measuring switch (fly without hold) finds the one that was missed.*
+
+**Next for Silent Hill 2:** the grip zones (the pistol's slide and magazine seat first: the only two the plugin owns;
+the long guns' rules live in the pack), which needs the plugin's world-to-room map shared and the app's zone rows
+named for this game.

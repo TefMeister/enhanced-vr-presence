@@ -25,8 +25,56 @@ game must supply); what carried over unchanged from another game; what did NOT c
 | Timings (FIRE, PLAY SLOW, kick) | the gun's animation layer: its clip, frame and speed; the game's time scale | the keys, the panel | how a shot is recognised |
 | Body, Collision, Holsters | bone lengths writable before the arm solve; body-space spots | the tabs build their rows from what the game lists | the list |
 | Game tab | the MCP Game Bridge in the game | everything | nothing |
+| The state file only while the app is there (2026-12-22) | nothing | the game part writes only while `evp.json` is fresh | nothing |
 
 ## The log
+
+### 2026-12-22 (noon) · Silent Hill 2 (our UEVR plugin sh2vr beside a Lua pack) · the link, the Game tab, the Holsters tab, the fly camera
+
+- **What the game needed:** four small new parts in the plugin (silent-hill-2-remake-vr `dev-archive/native/src`):
+  `evplink.cpp` (the two files, in `evp` beside the game's program), `gamevalues.cpp` (the MCP Game Bridge, core/bridge.c
+  unchanged), `holsterfile.cpp` (the body spots were a fixed table: they got a file of their own first), `flyhold.cpp`
+  (the head kept while the camera flies), and three lines in the Lua pack (the pack owns James's turn).
+- **What it has now** `[verified-live 2026-12-22, OpenXR Simulator + VR Bench, n=1 each, builds 163-166]`: the status line
+  reads "Silent Hill 2, in play, the shotgun / the pistol"; the Game tab lists the arms file's ten values and a step on
+  the shoulders' height rewrote `sh2vr_arms.txt` and showed in the mod's log; the Holsters tab shows 5 body spots and a
+  step moved the right hip spot (the right hand's distance to it 30.4 -> 30.0 cm); FLY with the camera 78 cm aside and
+  turned 90 degrees: James moved 0.0 cm and turned 0.0 degrees (90 without the hold), and the robot drew the pistol
+  from the held hip spot while flying.
+- **Carried over unchanged:** the file names and shapes, the 2 s staleness rule, `cam_w` = `hmd_room` = the head in the
+  room, gun numbers the game part chooses (1 pistol, 2 shotgun, 3 rifle), the bridge's tags (`[m lo..hi]`, `[switch]`,
+  `[kept]`), the Holsters tab's naming (`holster.<spot>_right / _up / _fwd`, `holster.enter`), "a value's truth stays in
+  the mod's own file", metres on the bridge.
+- **New, and worth carrying to the next game:**
+  1. **The state file is written only while the app is there** (its `evp.json` is fresh). A player with the app closed
+     gets no file written at all; the app sees the game half a second after it opens (it writes first, into the folder
+     the game part made).
+  2. **A switch file made of `key numbers` lines needs an OFF that keeps its numbers**: `#key numbers`. The mod's own
+     reader skips the line (an unknown first word), the bridge reads the numbers back, so a tick box can switch a key
+     off and on without losing the tuning. A slider moved while the key is off must not switch it on.
+  3. **A distance the game already measures is the cheapest proof of a place slider**: each spot also has a read-only
+     `holster.<spot>_dist` (the right hand to that spot). No picture needed.
+  4. **Where a script pack owns the body's turn, the fly hold is in three places**: the head handed out by the
+     plugin (spots, shoulders), the pack's view code (no re-centre, the control rotation from the kept turn) and the
+     pack's body-turn code (the head's turn it follows is not refreshed). Holding only the first two left James
+     turning 90 degrees with the camera.
+  5. **Build the measuring into the hold**: `fly.hold 0` flies without holding, `fly.drift` / `fly.turn` say what James
+     did. The first run showed in one minute which piece was missing.
+  6. **Have the new code read cold before the second build.** A second reader found five edge faults (a 50 ms "fly
+     off" when the app's file is caught empty mid-rewrite; a switch file that could not be opened being replaced by one
+     line; a not-a-number pose making the state file unreadable; a half-written key reading as on; two values that must
+     stay in order).
+- **Did not carry over:** Condemned 2's "move the picture by the real head minus the kept one" (UEVR already puts the
+  real head in the picture); a thread that asks the game (here the game thread copies the poses into a locked
+  snapshot and the file thread only does files).
+- **Traps:** on the simulator the hands ride with the flown head unless the robot (VR Bench) pins them, so "the hand's
+  distance to a spot" changes when the head flies even though the spot is held: pin the hands before reading it.
+  UEVR's walk-after-the-head (roomscale) was not on in the pretend-headset start, so its switch-off while flying is
+  built but unproven. The app's Hand band title reads "THE THE PISTOL" (the app adds "the" to a name that has one).
+- **Not done:** grip zones, hand poses, weapon, timings, body, collision. The plan for the zones is read and written
+  (silent-hill-2-remake-vr `engine-research/inbox/2026-12-22-reader-evp-grip-zones.md`): the app shows rows only for
+  its six fixed zone ids, and a zone's place must be in the room like `cam_w`.
+- **Step by step:** `docs/PORTING.md`, "Silent Hill 2: steps 1-4".
 
 ### 2026-12-22 · Fallout (TTW VR, KUPOkinz's TTWVR; our own modlist) · the link and the fly camera, built, not run
 
