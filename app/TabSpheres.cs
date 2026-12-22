@@ -23,13 +23,23 @@ partial class MainWindow {
     const int TAB_SPHERES = 9;
     static readonly string[] SP_PARTS = { "index finger", "middle finger", "ring finger", "little finger", "thumb", "hand", "forearm" };
     static readonly int[] SP_FIRST = { 0, 3, 6, 9, 12, 15, 16 }, SP_COUNT = { 3, 3, 3, 3, 3, 1, 1 };   // HandZones.SHAPES' rows of each part
-    const int SP_GUN = 14, SP_CATS = 15;                       // 0..6 the left arm's parts, 7..13 the right arm's, 14 the gun in hand
+    // 0..6 the left arm's parts, 7..13 the right arm's, 14 the gun in hand, 15..29 the body's parts, 30 the world
+    const int SP_GUN = 14, SP_BODY = 15, SP_WORLD = 30, SP_CATS = 31;
+    // 2026-12-22 (RE8-219 F / RE8-238): the BODY's parts (solids.json, the mod's solids.cpp: both hands stop at them) and the WORLD
+    static readonly string[] SP_BODY_PARTS = { "head", "neck", "chest", "stomach", "hips", "left shoulder", "right shoulder", "left upper arm", "right upper arm",
+                                               "left thigh", "right thigh", "left shin", "right shin", "left foot", "right foot" };
+    static readonly string[] SP_BODY_JOINTS = { "Head", "Neck_0", "Spine_2", "Spine_0", "Hip", "L_Shoulder", "R_Shoulder", "L_UpperArm", "R_UpperArm",
+                                                "L_Thigh", "R_Thigh", "L_Shin", "R_Shin", "L_Foot", "R_Foot" };
+    static readonly double[] SP_BODY_R = { 0.10, 0.06, 0.14, 0.13, 0.14, 0.07, 0.07, 0.055, 0.055, 0.08, 0.08, 0.055, 0.055, 0.05, 0.05 };
+    int slSel = -1;
+    bool SpIsSolid { get { return spCat >= SP_BODY; } }
+    bool SpIsWorld { get { return spCat == SP_WORLD; } }
     static readonly double[][] SP_DEFAULT = {                  // a colour a part (the right arm's a little lighter), the gun's last
         new[] { 0.95, 0.35, 0.35 }, new[] { 0.95, 0.65, 0.25 }, new[] { 0.90, 0.90, 0.30 }, new[] { 0.40, 0.85, 0.40 },
         new[] { 0.35, 0.80, 0.90 }, new[] { 0.45, 0.50, 0.95 }, new[] { 0.80, 0.45, 0.90 }, new[] { 0.25, 0.85, 0.80 } };
     static readonly string[] SP_ROWS = { "left / right", "up / down", "back / front", "size", "length", "turn", "tilt" };
     static readonly string[] SP_KEYS = { "x", "y", "z", "r", "len", "yaw", "pitch" };
-    static readonly int[] SP_LO = { -300, -300, -300, 1, 0, -180, -90 }, SP_HI = { 300, 300, 300, 80, 300, 180, 90 };
+    static readonly int[] SP_LO = { -300, -300, -300, 1, 0, -180, -90 }, SP_HI = { 300, 300, 300, 300, 600, 180, 90 };
     static readonly string[] SP_NODE_ROWS = { "node left / right", "node up / down", "node back / front", "node size" };
     static readonly string[] SP_NODE_KEYS = { "x", "y", "z", "r" };
     static readonly int[] SP_NODE_LO = { -150, -150, -150, 1 }, SP_NODE_HI = { 150, 150, 150, 60 };
@@ -54,10 +64,31 @@ partial class MainWindow {
     bool SpIsGun { get { return spCat == SP_GUN; } }
     string SpArm { get { return spCat >= 7 ? "R" : "L"; } }
     int SpPart { get { return spCat % 7; } }
-    int SpSel { get { return SpIsGun ? gsSel : hzSel; } set { if (SpIsGun) gsSel = value; else hzSel = value; } }
-    string SpFile { get { return SpIsGun ? "gunshapes.json" : "handzones.json"; } }
-    string SpCatName(int c) { return c == SP_GUN ? (state.GunName != "" ? state.GunName : "the gun in hand") : (c >= 7 ? "right " : "left ") + SP_PARTS[c % 7]; }
-    static string SpCatKey(int c, string gun) { return c == SP_GUN ? "gun:" + gun : (c >= 7 ? "R:" : "L:") + SP_PARTS[c % 7]; }
+    int SpSel { get { return SpIsSolid ? slSel : SpIsGun ? gsSel : hzSel; } set { if (SpIsSolid) slSel = value; else if (SpIsGun) gsSel = value; else hzSel = value; } }
+    string SpFile { get { return SpIsSolid ? "solids.json" : SpIsGun ? "gunshapes.json" : "handzones.json"; } }
+    string SpCatName(int c) { return c == SP_WORLD ? "the world" : c >= SP_BODY ? SP_BODY_PARTS[c - SP_BODY] : c == SP_GUN ? (state.GunName != "" ? state.GunName : "the gun in hand") : (c >= 7 ? "right " : "left ") + SP_PARTS[c % 7]; }
+    static string SpCatKey(int c, string gun) { return c == SP_WORLD ? "world" : c >= SP_BODY ? "body:" + SP_BODY_PARTS[c - SP_BODY] : c == SP_GUN ? "gun:" + gun : (c >= 7 ? "R:" : "L:") + SP_PARTS[c % 7]; }
+    // solids.json, read and written like the other two files
+    Dictionary<string, object> SolidsLoad() {
+        try {
+            string f = Path.Combine(link.DataDir, "solids.json");
+            if (File.Exists(f)) { var o = Json.Obj(Json.Parse(File.ReadAllText(f))); if (o != null) return o; }
+        } catch (IOException) { } catch (FormatException) { } catch (UnauthorizedAccessException) { }
+        return new Dictionary<string, object>();
+    }
+    bool SolidsSave(Dictionary<string, object> all) {
+        string f = Path.Combine(link.DataDir, "solids.json"), tmp = f + ".evp-new";
+        for (int i = 0; i < 20; i++) {
+            try { File.WriteAllText(tmp, Json.Write(all)); if (File.Exists(f)) File.Replace(tmp, f, null); else File.Move(tmp, f); return true; }
+            catch (IOException) { System.Threading.Thread.Sleep(5); } catch (UnauthorizedAccessException) { System.Threading.Thread.Sleep(5); }
+        }
+        return false;
+    }
+    static List<object> SolidsList(Dictionary<string, object> all) {
+        object v;
+        if (all.TryGetValue("spheres", out v) && v is List<object>) return (List<object>)v;
+        var l = new List<object>(); all["spheres"] = l; return l;
+    }
 
     // ---- the categories' colours ----
     Dictionary<string, object> SpColours() {
@@ -70,16 +101,19 @@ partial class MainWindow {
     double[] SpColourOf(int c) {
         object v; var l = link.DataDir != null && SpColours().TryGetValue(SpCatKey(c, GsGun), out v) ? Json.Arr(v) : null;
         if (l != null && l.Count >= 3) return new[] { Json.Num(l[0], 1), Json.Num(l[1], 1), Json.Num(l[2], 1) };
+        if (c == SP_WORLD) return new[] { 0.95, 0.55, 0.15 };
+        if (c >= SP_BODY) { double h = (c - SP_BODY) / 15.0 * 6.2832; return new[] { 0.6 + 0.35 * Math.Cos(h), 0.6 + 0.35 * Math.Cos(h + 2.1), 0.6 + 0.35 * Math.Cos(h + 4.2) }; }
         var d = SP_DEFAULT[c == SP_GUN ? 7 : c % 7];
         return c >= 7 && c != SP_GUN ? new[] { d[0] * 0.6 + 0.4, d[1] * 0.6 + 0.4, d[2] * 0.6 + 0.4 } : d;
     }
     static List<object> SpRgb(double[] c) { return new List<object> { Math.Round(c[0], 3), Math.Round(c[1], 3), Math.Round(c[2], 3) }; }
 
     // ---- the open category's spheres: each with its place in its file's own list ----
-    Dictionary<string, object> SpLoad() { return SpIsGun ? GunShapes.Load(link.DataDir) : HandZones.Load(link.DataDir); }
-    List<object> SpAll(Dictionary<string, object> all) { return SpIsGun ? GunShapes.List(all, GsGun) : HandZones.List(all); }
+    Dictionary<string, object> SpLoad() { return SpIsSolid ? SolidsLoad() : SpIsGun ? GunShapes.Load(link.DataDir) : HandZones.Load(link.DataDir); }
+    List<object> SpAll(Dictionary<string, object> all) { return SpIsSolid ? SolidsList(all) : SpIsGun ? GunShapes.List(all, GsGun) : HandZones.List(all); }
     bool SpMine(Dictionary<string, object> z) {
         if (z == null) return false;
+        if (SpIsSolid) return GunShapes.Str(z, "on") == (SpIsWorld ? "world" : SP_BODY_JOINTS[spCat - SP_BODY]);
         if (SpIsGun) return true;
         int s = (int)HandZones.Num(z, "shape", 0);
         return GunShapes.Str(z, "arm") == SpArm && s >= SP_FIRST[SpPart] && s < SP_FIRST[SpPart] + SP_COUNT[SpPart];
@@ -112,7 +146,7 @@ partial class MainWindow {
         all["sel"] = (double)SpSel;
         all["node"] = (double)spNode;
         if (!all.ContainsKey("show")) all["show"] = true;
-        if (!(SpIsGun ? GunShapes.Save(link.DataDir, all) : HandZones.Save(link.DataDir, all))) Notice(SpFile + " could not be written (held by another program?)");
+        if (!(SpIsSolid ? SolidsSave(all) : SpIsGun ? GunShapes.Save(link.DataDir, all) : HandZones.Save(link.DataDir, all))) Notice(SpFile + " could not be written (held by another program?)");
         spChangedAt = ticks; spShown = null; hzShown = null; gsShown = null;
         Changed();
     }
@@ -129,12 +163,22 @@ partial class MainWindow {
 
     void BuildSpheresTab(SkinPanel page) {
         spPage = page;
-        for (int c = 0; c < SP_CATS; c++) {
+        for (int c = 0; c <= SP_GUN; c++) {
             int cat = c, row = c == SP_GUN ? 2 : c / 7, col = c == SP_GUN ? 0 : c % 7;
             if (col == 0) Label(row == 0 ? "LEFT ARM" : row == 1 ? "RIGHT ARM" : "GUN", 10, 12 + row * 30, 90, 22, Term.Ink, page).Font = Term.Bold(9.5f);
             spCatButtons[c] = Small(c == SP_GUN ? "gun" : SP_PARTS[col], 104 + col * 134, 8 + row * 30, c == SP_GUN ? 264 : 130, () => SpOpen(cat), page,
                 "The category " + (c == SP_GUN ? "of the gun in hand (every gun has its own spheres, all one colour)" : (c >= 7 ? "RIGHT " : "LEFT ") + SP_PARTS[col].ToUpperInvariant()) + ": its spheres are listed below; CREATE SPHERE makes a new one in it.");
         }
+        // the body's parts and the world: shapes BOTH hands stop at (the mod's solids.cpp)
+        Label("BODY", 1050, 12, 50, 22, Term.Ink, page).Font = Term.Bold(9.5f);
+        for (int k = 0; k < SP_BODY_PARTS.Length; k++) {
+            int cat = SP_BODY + k;
+            spCatButtons[cat] = Small(SP_BODY_PARTS[k], 1104 + (k % 3) * 104, 8 + (k / 3) * 30, 100, () => SpOpen(cat), page,
+                "The category " + SP_BODY_PARTS[k].ToUpperInvariant() + " of the body: spheres that ride that part; both hands stop at them (a hand rests on the chest or the thigh instead of going through).");
+            spCatButtons[cat].Font = Term.F(8.5f);
+        }
+        spCatButtons[SP_WORLD] = Small("World", 1104, 8 + 5 * 30, 308, () => SpOpen(SP_WORLD), page,
+            "The category WORLD: spheres fixed in the game world (a wall, a window sill, a hand rail). CREATE SPHERE puts one where the RIGHT hand is now; the game remembers it there and both hands stop at it. Only the ones within 8 m are drawn and counted.");
         Small("Category Colour", 376, 68, 150, SpCategoryColour, page, "CATEGORY COLOUR: Windows' colour picker for the open category; every sphere of the category takes it (the picked sphere stays WHITE in the game).");
         spShow = new SkinCheckBox { Checked = true, Visible = false };
         spShow.CheckedChanged += (s, e) => { if (!spSyncing) SpShowAll(spShow.Checked); };
@@ -142,12 +186,12 @@ partial class MainWindow {
         ShowPair(spShow, page, 534, 68, "the hands' and the gun's spheres of this tab");
         Small("↶ Undo", 850, 68, 90, () => SpStep(true), page, "UNDO: the last change on this tab taken back (a drag of one slider counts as one change).");
         Small("↷ Redo", 944, 68, 90, () => SpStep(false), page, "REDO: the change UNDO took back, put back.");
-        spInfo = Label("", 1044, 72, 360, 20, Term.Dim, page);
+        spInfo = Label("", 10, 172, 1060, 20, Term.Dim, page);
         spInfo.Font = Term.F(9.5f);
         // the open category's spheres, and what is done to the list
-        spListPanel = new SkinPanel { Location = new Point(10, 102), Size = new Size(1400, 64), Tint = Term.BoxTint };
+        spListPanel = new SkinPanel { Location = new Point(10, 102), Size = new Size(1080, 64), Tint = Term.BoxTint };
         page.Controls.Add(spListPanel);
-        int y = 172;
+        int y = 196;
         Small("Create Sphere", 10, y, 130, SpCreate, page, "CREATE SPHERE: a new sphere in the open category, on that part's surface (half in, half out), named by itself, picked at once (WHITE in the game).");
         Small("Copy", 144, y, 70, SpCopy, page, "COPY: a copy of the picked sphere beside it, picked.");
         Small("Remove", 218, y, 80, SpRemove, page, "REMOVE: the picked sphere goes (UNDO brings it back).");
@@ -164,21 +208,21 @@ partial class MainWindow {
         spBone.Font = Term.F(10f);
         Small("▶", 1056, y, 36, () => SpBone(+1), page, "The bone (or the gun's part) the sphere rides: the next one.");
         // the picked sphere's own sliders
-        y = 206;
+        y = 230;
         for (int i = 0; i < 7; i++) {
             int row = i;
             spSliders[i] = SpRow(page, SP_ROWS[i], (i % 4) * SP_COL_W + 10, y + (i / 4) * 46, SP_LO[i], SP_HI[i], i >= 5, () => SpSlider(row), d => SpNudge(row, d), out spValues[i],
                 i == 3 ? "SIZE: the sphere's thickness (its radius)." : i == 4 ? "LENGTH: 0 = a round ball; more = a sausage along its line." : i == 5 ? "TURN: its line turned left / right, in degrees." : i == 6 ? "TILT: its line tilted up / down, in degrees." : "Its place: " + SP_ROWS[i] + ", along its bone's own axes, in mm.");
         }
         // the nodes
-        y = 304;
+        y = 328;
         Label("NODES", 10, y + 5, 60, 22, Term.Ink, page).Font = Term.Bold(9.5f);
         Small("Add Node", 74, y, 100, SpAddNode, page, "ADD NODE: a small sphere of its own on the picked sphere's surface, joined to it: pull it out for a bump, move it to shape the surface. What you see is what collides. Up to " + SP_NODES_MAX + " a sphere.");
         Small("◀", 178, y, 36, () => SpPickNode(-1), page, "The node before: it is picked (white; its sphere turns pale).");
         Small("▶", 218, y, 36, () => SpPickNode(+1), page, "The next node.");
         Small("Remove Node", 258, y, 120, SpRemoveNode, page, "REMOVE NODE: the picked node goes.");
         Small("No Node", 382, y, 90, () => { spNode = -1; SpEdit("", all => { }); Refresh2(); }, page, "NO NODE: no node is picked; the whole sphere is white again.");
-        spNodeInfo = Label("", 482, y + 5, 900, 20, Term.Dim, page);
+        spNodeInfo = Label("", 482, y + 5, 600, 20, Term.Dim, page);
         spNodeInfo.Font = Term.F(9.5f);
         for (int i = 0; i < 4; i++) {
             int row = i;
@@ -214,7 +258,9 @@ partial class MainWindow {
             var col = SpColourOf(cat);
             SpEdit("", a => { if (bare) foreach (int i in SpIndexes(a)) { var z = SpAt(a, i); if (!z.ContainsKey("rgb")) z["rgb"] = SpRgb(col); } });
             // the other file's picked sphere is let go, so only one sphere is white
-            if (SpIsGun) { if (hzSel >= 0) { hzSel = -1; HzWriteSel(); } } else if (gsSel >= 0 && GsGun != "") { gsSel = -1; GsWriteSel(); }
+            if (!SpIsGun || SpIsSolid) { if (gsSel >= 0 && GsGun != "") { gsSel = -1; GsWriteSel(); } }
+            if (SpIsGun || SpIsSolid) { if (hzSel >= 0) { hzSel = -1; HzWriteSel(); } }
+            if (!SpIsSolid && slSel >= 0) { slSel = -1; var sl = SolidsLoad(); sl["sel"] = -1.0; sl["node"] = -1.0; SolidsSave(sl); }
         }
         Refresh2();
     }
@@ -225,7 +271,15 @@ partial class MainWindow {
         SpEdit("create", all => {
             int n = SpIndexes(all).Count + 1;
             string name = (SpIsGun ? "gun" : SP_PARTS[SpPart]) + " " + n;
-            if (SpIsGun) {
+            if (SpIsSolid) {
+                var l = SolidsList(all);
+                if (l.Count >= 80) return;
+                var z = new Dictionary<string, object> { { "name", SpCatName(spCat) + " " + n }, { "on", SpIsWorld ? "world" : SP_BODY_JOINTS[spCat - SP_BODY] },
+                    { "x", 0.0 }, { "y", 0.0 }, { "z", 0.0 }, { "len", 0.0 }, { "r", SpIsWorld ? 0.06 : SP_BODY_R[spCat - SP_BODY] }, { "yaw", 0.0 }, { "pitch", 0.0 }, { "rgb", SpRgb(col) } };
+                // a world sphere starts where the right hand is (its "wx" "wy" "wz"; the sliders then move it from there)
+                if (SpIsWorld) { var h = state.RHandW ?? state.LHandW; if (h == null) return; z["wx"] = Math.Round(h[0], 4); z["wy"] = Math.Round(h[1], 4); z["wz"] = Math.Round(h[2], 4); }
+                l.Add(z); got = l.Count - 1;
+            } else if (SpIsGun) {
                 got = GunShapes.Add(all, GsGun, "");
                 var z = SpAt(all, got);
                 if (z != null) { z["name"] = name; z["len"] = 0.0; z["r"] = 0.012; z["rgb"] = SpRgb(col); }
@@ -238,7 +292,8 @@ partial class MainWindow {
             }
             if (got >= 0) { SpSel = got; spNode = -1; }
         });
-        if (got < 0) Notice("No room for another sphere here (the mod's room: " + (SpIsGun ? GunShapes.PER_GUN + " a gun" : HandZones.PER_HAND + " a hand") + ")");
+        if (got < 0 && SpIsSolid) Notice(SpIsWorld ? "No hand place from the game yet (is the game in play?), or 80 body and world spheres already" : "80 body and world spheres already (the mod's room)");
+        else if (got < 0) Notice("No room for another sphere here (the mod's room: " + (SpIsGun ? GunShapes.PER_GUN + " a gun" : HandZones.PER_HAND + " a hand") + ")");
         spListSig = null;
         Refresh2();
     }
@@ -280,6 +335,7 @@ partial class MainWindow {
             var z = SpAt(all, SpSel);
             if (z == null) return;
             if (SpIsGun) {
+                if (SpIsSolid) return;   // a body shape stays on its part; a world shape is in the world
                 var joints = new List<string> { "" };
                 foreach (var j in (state.GsJoints ?? "").Split(',')) if (j.Trim() != "") joints.Add(j.Trim());
                 int at = Math.Max(0, joints.IndexOf(GunShapes.Str(z, "on")));
@@ -305,6 +361,7 @@ partial class MainWindow {
         if (link.DataDir == null) return;
         var h = HandZones.Load(link.DataDir); h["show"] = on; HandZones.Save(link.DataDir, h);
         var g = GunShapes.Load(link.DataDir); g["show"] = on; GunShapes.Save(link.DataDir, g);
+        var sl = SolidsLoad(); sl["show"] = on; SolidsSave(sl);
         hzShown = null; gsShown = null; spShown = null;
         Notice(on ? "The spheres show in the game" : "The spheres are hidden in the game (they still work)");
     }
@@ -358,6 +415,7 @@ partial class MainWindow {
     void RefreshSpheres() {
         if (spPage == null || tabNow != TAB_SPHERES) return;
         for (int c = 0; c < SP_CATS; c++) Lit(spCatButtons[c], c == spCat);
+        if (SpIsSolid && state.Alive && ticks % 30 == 0) spShown = null;
         string gunWords = "gun: " + (state.GunName != "" ? state.GunName : "none in hand");
         if (spCatButtons[SP_GUN].Text != gunWords) spCatButtons[SP_GUN].Text = gunWords;
         if (link.DataDir == null) { spInfo.Text = "Start the game: the spheres live in its data folder."; return; }
@@ -398,7 +456,7 @@ partial class MainWindow {
         foreach (var b in spListButtons) if (b.ForeColor != col) b.ForeColor = col;
         spInfo.Text = SpCatName(spCat) + ": " + mine.Count + (mine.Count == 1 ? " sphere" : " spheres") + (z == null ? "; none picked" : "");
         if (!spName.Focused) spName.Text = z == null ? "" : SpNameOf(z, SpSel);
-        spBone.Text = z == null ? "" : SpIsGun ? (GunShapes.Str(z, "on") == "" ? "the gun itself" : GunShapes.Str(z, "on"))
+        spBone.Text = z == null ? "" : SpIsWorld ? "the world" : SpIsSolid ? "the " + SP_BODY_PARTS[spCat - SP_BODY] : SpIsGun ? (GunShapes.Str(z, "on") == "" ? "the gun itself" : GunShapes.Str(z, "on"))
                                               : HandZones.SHAPES[Math.Max(0, Math.Min(16, (int)HandZones.Num(z, "shape", 0)))];
         spSyncing = true;
         object sh; spShow.Checked = !all.TryGetValue("show", out sh) || Json.Bool(sh);
