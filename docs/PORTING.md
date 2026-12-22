@@ -301,3 +301,33 @@ by one picture with the barrel pointing ahead.*
    Tracks.cs GUN / MOVE, Link.cs STEPS and EnsureTracks, and a few MainWindow / Shell lines; a state without "moves"
    keeps Village exactly as today. In the port only the three pistols have a live magazine well.
 4. Body, then Timings.
+
+## Fallout (TTW VR): step 1 (2026-12-22, no game run): the link and the fly camera on someone else's VR mod
+
+The fifth game, and the first where the VR is NOT ours: KUPOkinz's TTWVR (one xNVSE plugin) makes the headset picture,
+and nothing of his is changed. Our game part is a small xNVSE add-on of our own beside it
+(`it-never-gets-old-vr` `evp/ngo_evp.cpp`, 32-bit C++).
+
+**What the app needed:** the heartbeat state file, and a camera that can fly while the body stays put.
+**Where things were found:**
+- *The folder.* The game runs under Mod Organizer, which shows it a pretend Data folder the app cannot see. So the
+  shared folder is a real one both sides can name without knowing each other: Documents / My Games / FalloutNV / EVP,
+  looked up at run time on both sides (the add-on asks Windows for Documents; the app uses the same lookup).
+- *The fly camera.* Seen on the simulator the same morning: TTWVR walks the body with the head (1 m of head moved the
+  player), and the game's own free camera freezes the headset picture. So the game part holds the body: when `fly`
+  comes on it notes where the player stands, and every main-loop pass it puts a drifted player back with the game's
+  own SetPos. This corrects AFTER TTWVR's move (once per loop), it does not stop the move at its source: a picture may
+  show one frame's drift while the camera is being moved. The state file carries `hold.drift` and `hold.put_backs`, and
+  the log has each put-back's before / after, so the first run tells whether that is good enough.
+- *The weapon in hand.* The game's own "current weapon" call on the player; the state's `gun` is the weapon's form id,
+  `gunname` its plain name.
+**What was written:** the add-on (heartbeat 5 times a second, `"tabs": ["freeze"]`, the hold); in the app
+`GameKind.Fallout` (known by `FalloutNV.exe`, the folder above, a status line, weapons named by the state's `gunname`).
+**Proven:** `[compile-verified 2026-12-22]` both sides build; the app's self-test has a Fallout line (162 pass). NOT RUN:
+the add-on sits in its own Mod Organizer mod, unticked, until a desk start is allowed.
+**For the universal list:** item 15: *under a mod manager with a pretend game folder, the shared folder must be a real
+one both sides can find by themselves (Documents / My Games / the game).* Item 16: *on a VR mod that is not ours, the
+fly camera is "hold the body against the VR mod's own roomscale move"; first as a put-back after the move, at its
+source only if the put-back shows.*
+**Next for Fallout:** the desk start (does the hold hold; does Freeze's layer load into FalloutNV.exe), then the room
+places (`hmd_room`, `cam_w`, the hands) so the app's helpers and the robot's hands have something to stand on.

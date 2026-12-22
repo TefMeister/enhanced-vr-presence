@@ -381,6 +381,13 @@ static class Program {
         File.WriteAllText(Path.Combine(sh2, "SHProto-Win64-Shipping.exe"), "stand-in");
         clink.Use(sh2);
         check(clink.Kind == GameKind.SilentHill2 && clink.DataDir == Path.Combine(sh2, "evp") && clink.GameName == "Silent Hill 2" && Setup.GunName(2) == "the shotgun", "Silent Hill 2: known by its program, its data folder is evp beside it, its guns by the mod's numbers");
+        // 2026-12-22: Fallout (TTW VR), a stand-in folder with its program (FO-022)
+        string fo = Path.Combine(folder, "fallout");
+        Directory.CreateDirectory(fo);
+        File.WriteAllText(Path.Combine(fo, "FalloutNV.exe"), "stand-in");
+        clink.Use(fo);
+        check(clink.Kind == GameKind.Fallout && clink.GameName == "Fallout" && clink.DataDir == Link.FalloutDataDir && clink.DataDir.EndsWith(Path.Combine("My Games", "FalloutNV", "EVP")) && Setup.GunName(0x4353) == "Fallout weapon 00004353",
+              "Fallout: known by its program, its data folder is Documents / My Games / FalloutNV / EVP, its weapons by form id");
         clink.Use(dark);
         Directory.CreateDirectory(dlink.DataDir);
         dlink.EnsureTracks();

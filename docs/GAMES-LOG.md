@@ -28,6 +28,26 @@ game must supply); what carried over unchanged from another game; what did NOT c
 
 ## The log
 
+### 2026-12-22 · Fallout (TTW VR, KUPOkinz's TTWVR; our own modlist) · the link and the fly camera, built, not run
+
+- **What the game needed:** a game part of our own beside a VR mod that is not ours (an xNVSE add-on,
+  `it-never-gets-old-vr` `evp/ngo_evp.cpp`); a shared folder OUTSIDE the game folder, because Mod Organizer's pretend
+  Data folder is invisible to the app (Documents / My Games / FalloutNV / EVP); a body that stays put while the camera
+  flies, because TTWVR walks the body with the head and the game's own free camera freezes the headset picture.
+- **What it has now (built, not run):** the app knows the game by `FalloutNV.exe` (`GameKind.Fallout`), reads the state
+  file from that folder, names the weapon by the state's own `gunname`; the add-on writes the heartbeat with
+  `"tabs": ["freeze"]` and, while `fly` is on, puts a drifted player back where it stood (the game's own SetPos), with
+  the drift and the number of put-backs in the state file. 162 self-checks pass.
+- **Carried over unchanged:** the two file names and shapes, the 2 s "the app is gone" rule, the tabs list, Freeze as
+  an OpenXR layer (to be seen loading into a 32-bit game: Hand Freeze's layer needs its 32-bit build registered).
+- **Did not carry over:** "the data folder is beside the program" (four games so far): a mod manager breaks it.
+  Stopping the body at its source: on our own ports the head is ours to split; here the mover is someone else's code,
+  so the first version corrects after it.
+- **Traps:** the status line and the "no game found" words list the games by name: a new game needs its own branch
+  there, again (the same trap as Condemned 2). A weapon's number here is a form id (eight hex digits), far bigger than
+  the other games' small numbers.
+- **Step by step:** `docs/PORTING.md`, "Fallout (TTW VR): step 1".
+
 ### 2026-12-20 (evening) · Resident Evil Village (Visceral RE8) · the pose recorder, SAVE MILESTONE and SAVE COMPLETE (RE8-213)
 
 - Tefa: Claude only puts the hand in each zone and makes each zone's job work; **Tefa makes the poses**, and Claude learns

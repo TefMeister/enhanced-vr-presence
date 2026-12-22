@@ -47,6 +47,7 @@ static class Setup {
     public static string GunName(int gun) {
         if (Link.Current == GameKind.Darkness) return "The Darkness gun " + gun;   // its model numbers, not Village's
         if (Link.Current == GameKind.Condemned2) return "Condemned 2 weapon " + gun;
+        if (Link.Current == GameKind.Fallout) return "Fallout weapon " + gun.ToString("X8");   // the weapon's form id; its plain name comes in the state file (gunname)
         if (Link.Current == GameKind.SilentHill2) return gun == 1 ? "the pistol" : gun == 2 ? "the shotgun" : gun == 3 ? "the rifle" : "Silent Hill 2 weapon " + gun;   // the mod's own numbers (evplink.cpp)
         string n; return Names.TryGetValue(gun, out n) ? n : "gun " + gun;
     }
