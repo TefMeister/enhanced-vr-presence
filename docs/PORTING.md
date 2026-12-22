@@ -493,6 +493,30 @@ from an empty pose.* Item 30: *numbers that are console settings need no row bui
 group's word.* Item 31: *a body spot on a game with no body: measured from the head, in a turn that follows the head
 only past a slack.*
 
+### Ashes, step 3 run (2026-12-22 evening, the OpenXR Simulator with VR Bench, two runs, engine c57e8c3 then f577531)
+
+`python body/quest-avatar/run_evp_sim.py zones` (the script plays the app's part for the files, then starts the real
+app). `[verified-live 2026-12-22, simulator, n=2; the hip's side n=1 after its fix]`
+- **The first run found a fault of mine:** the hip spot was 20 cm to the head's LEFT. The body's forward and right
+  were built from the turn with the wrong sign. Seen in the picture (the right hand reaching across the body) before
+  the numbers; the run script now says the side by numbers (the head's own right axis from its turn in the state
+  file). After the fix: "0.20 m to the head's RIGHT, 0.70 m below it".
+- **The hip's swap:** a second weapon handed to the pretend player (Crowbar, the revolver before it); the weapon hand
+  moved to the hip (10 cm from its middle), grip pressed: revolver; pressed again: Crowbar; the log's "Hip: swap to"
+  twice. A grip press with the hands up in front: no swap.
+- **The grip zone:** the state row with the built-in numbers (size 0.10); `zones.json` with a default grip of
+  z 0.40, y 0.05, size 0.16: the row moved and grew within the second; file removed: the built-in numbers again.
+- **The spheres:** the open row's sphere is in the pictures as rings of dots: green by the gun hand for `grip`, amber
+  by the right boot for `right_hip`, white while the hand is in it; with no row open, none. The dots are thin at
+  0.6 map units (`vr_evp_sphere_dot`).
+- **The real app:** status "Ashes 2063, in play, Crowbar"; its Grip zones tab shows one row, "Front Grip, Size 100 mm".
+- **The settings on the pipe:** 93 now (63 `vr.*`, 30 `rsqav.*`): the new hip and grip-zone numbers came by themselves.
+**Not established:** where the grip sphere sits against the drawn gun (the pretend controllers reach the engine 10 cm
+from where the script puts them, so "ahead of the hand" could not be judged); whether the grip press at the hip also
+fires what the grip is bound to; anything on a real headset.
+**For the universal list:** item 32: *a spot named by a side ("right hip") gets a check that says the side in words,
+from the head's own axis; a picture alone took a second look to read.*
+
 **Next for Ashes:** the app's own FLY button and camera helpers pressed, and the Game tab's rows read from its window; then zone spheres drawn in the world and the grip zones for Ashes's guns; the body pack's cull switch held off while flying.
 
 ### Ashes, step 2 (2026-12-22, no game run yet): the Game tab from the engine's own settings list
