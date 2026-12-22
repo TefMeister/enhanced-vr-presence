@@ -253,6 +253,40 @@ from the head is the same spot, three head turns: pass). NOT RUN.
   `dk_evp_gun.py 1 40` put it back and it stayed. Cause not known (a fault row). Started from Git Bash, the script's
   `timeout` lines ran Git's own `timeout` and failed; they now call Windows' `timeout.exe` by its full path.
 
+## Step 12 (2026-12-22, no game run): Moves, with NO change to the app
+
+**The finding that made it short:** since Village's RE8-140 (2026-12-14) the app plays *any* Grip zones row the game
+names in `"partmoves"`: it holds the hand on the row, names the row's move with a step, writes the move's keys into
+`tracks.json` under the gun's own number, and shows `"part"` (who pulls, how far) in its status line. None of that is
+tied to Village. The 2026-12-11 plan (the app's fixed "3046" / "mag-insert" words made general) was written before
+that existed and is no longer needed: a second game only has to speak those words.
+
+**What was written (port b088, `the-darkness-vr` dev-archive/port-project):**
+- `vr_part_move_logic.*` (pure, 22 number checks): the app's `tracks.json` read for a gun and a move (keys, or the first
+  form's start / end), the hand's place and turn at a frame (straight between keys; the turn in Village's measured angle
+  order), both laid into the port's own rows.
+- `vr_evp_link.cpp`: the state file says `"partmoves"` (the slide's row `part` -> `rack`; on a pump gun the front grip's
+  row `grip` -> `rack`; a magazine pistol's `well` -> `mag-pull`), `"part"`, and echoes `move` / `step` / `steps`;
+  `evp.json`'s `move` + `step` are taken with the hand's `zone`; `tracks.json` is read again when it, the gun or the
+  app's move changes.
+- `vr_one_gun.cpp`: the move runs LAST of the hand's place. The app's hand: the part is pulled step / steps of its
+  travel (the slide drawn back; the pistol's own magazine drawn down the handle and along the keys) and the hand gets
+  the keys' place and turn. In play, a real pull of the slide reads the same keys by how far it is pulled. Any other
+  move the app names (its `hold-<row>` keys) shifts the hand at frame 0 and pulls nothing.
+- No keys in the file = nothing added: the hand exactly as in b087.
+
+**Where the magazine differs from Village:** Village's magazine insert is its own special move (`mag-insert`, tied to
+its reload). Here the magazine is simply the well row's part: frame 0 = seated, the last frame = one magazine length
+out. So the band reads "AT REST / FULLY PULLED" for it; wording for the app to grow later, not a blocker.
+
+**Proven:** `[compile-verified 2026-12-22]`, `[verified-numerically 2026-12-22, 22 + 4 checks]`. NOT RUN: the one command
+is `dk_moves.py <build folder>` (it speaks the app's words itself; six groups, PASS / FAIL per line).
+**Not in this step:** the fingers per key (`<gun> @ <spot> @ <frame>` pose files), the .50's and the SO2's magazine and
+the long guns' parts drawn moving (only the 1911's bones are moved today), a pump's true stroke.
+**For the universal list:** item 17: *a game gets the app's whole Moves band by naming its rows' moves in the state file
+and reading the keys by its own gun number; the app needs nothing.* Item 18: *a part with no move of its own in the
+game's eyes (a magazine) can still be offered as a row's part: rest = in, pulled = out.*
+
 ## The robot's gun hold, one for every game (2026-12-11, Tefa)
 
 Tefa: *"please have the darkness robot also hold guns like re8 does, closer to player"* and *"make this sort of gun

@@ -284,6 +284,19 @@ game must supply); what carried over unchanged from another game; what did NOT c
 - **Fingers close onto the gun while holding** and stop on its surface; let go, they ease open in a quarter second.
   **Carries over:** the maths (`fingermath.h`) is plain numbers; each game needs its finger joints and a hold.
 
+### 2026-12-22 · The Darkness (our own port) · Moves, built without touching the app (DRK-039)
+
+**What the game needed:** the slide and the magazine played frame by frame from the app's slider, with the hand keyed
+along them, as Village has since RE8-140.
+**What carried over:** everything on the app's side. The app already plays any row the game names in `"partmoves"`, so
+the port only had to say which rows move (`part` / `grip` -> `rack`, `well` -> `mag-pull`), take `move` + `step`, and
+read `tracks.json` by its own gun number. The key format, the angle order and the "keys sit on how far the part is
+pulled" rule are Village's, word for word.
+**What was new for this game:** the magazine as an ordinary row's part (Village's is a special move tied to its
+reload); the part's travel line taken from where the gun's model sits in the hand, so the drawn magazine and the hand
+ride the same line.
+**State:** port b088, compiled and number-tested, not run (docs/PORTING.md step 12).
+
 ### Village, 2026-12-20: a narrow window wraps, a start-up diary (RE8-191, F-483)
 - **The window wraps when it is narrower than its design** (1480 px; on a 16:9 screen SORT LAYOUT leaves it about 640):
   each row's groups of buttons (split at the gaps and the divider lines) go onto a line of their own when they do not
