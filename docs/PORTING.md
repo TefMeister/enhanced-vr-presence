@@ -455,6 +455,44 @@ a body in pieces needs that switch offered or held off while flying (universal i
 **Not done in this run:** the app's own FLY button and its camera helpers ("Look at the gun", "round") were not
 pressed; the Game tab's rows were not read from the app's window (the pipe was asked directly).
 
+### Ashes, step 3 (2026-12-22, no game run yet): zone spheres, the weapon's grip zone, and a body spot that does something
+
+Tefa, 2026-12-22: *"zone spheres, then right hip swap please"*; the hip: *"we won't have any other holsters excent
+right hip, for quick weapon change between two last used weapons"* (ASH-065).
+**What the app needed:** its two zone files read (`zones.json`, `zones_open.json`), each zone told back in the state
+file (`zones`: the weapon's; `spots`: the body's; a place in the room, a size, the hand's distance), and the open
+row's sphere drawn in the world.
+**Where things were found:**
+- *A sphere with no model and no texture.* The engine draws the map's own particles (small lit squares with depth).
+  Three rings of twenty dots, put out anew every game tic with a life of two tics, are a sphere that needs no asset,
+  costs sixty dots, and is hidden by walls and bodies like anything else in the map. Particles live by game tics,
+  not by drawn frames, so the dots are put out once a tic, never once a frame.
+- *Room to map.* The hands already go through one chain from a room pose to the map; an empty pose (no turn, at the
+  room's middle) through the same chain gives the one matrix every room place is put through, so a sphere can never
+  sit off from the hands.
+- *The grip zone's place.* The app means a zone in the weapon's axes (+x left, y up, z forward); the engine's weapon
+  is the hand's pose tilted by one setting (`openvr_weaponRotate`). So: the app's numbers into the hand's axes, the
+  same tilt, then the hand's pose. Per weapon over "default", as the app's rule says.
+- *A body spot without a body.* The engine knows the head and the hands, not the hips. The hip is "so far right,
+  down and forward of the head", in a body turn that follows the head only past a slack (35 degrees), so a look over
+  the shoulder does not swing the hip away from the hand.
+**What was written:** `evp_zones.h` (plain C++, its own test, 25 checks: a small reader for the app's json, the lookup
+rule, the two files with the half-written and the three-second rules, the body's turn, in-or-out with a little
+give); in the headset code the right hip (a grip press of the weapon hand in it swaps to the weapon used before; a
+buzz on entering; works with or without the app), the grip zone (measured and told, NOT yet wired to the two-handed
+hold), the spheres (the open row's, or all with `vr_evp_spheres`). Every number is a console setting named `vr_...`,
+so step 2 puts them on the Game tab by themselves: `vr_hip_right / _down / _fwd / _reach / _slack`,
+`vr_grip_zone_fwd / _up / _size`, `vr_evp_sphere_dot`. State: `"tabs"` now has `zones`.
+**Proven:** `[compile-verified 2026-12-22]`; both headers' tests pass without the game (25 and 18). NOT RUN.
+**Not known until it runs:** whether the Grip zones tab shows the one row this game sends; whether sixty dots read as
+a sphere at arm's length; whether the grip press at the hip also fires whatever the grip is bound to in the game
+(the engine still passes the button on).
+**For the universal list:** item 28: *a sphere can be drawn with whatever the engine already draws in the world
+(particles); it needs no model.* Item 29: *put room places through the same chain the hands use, by one matrix made
+from an empty pose.* Item 30: *numbers that are console settings need no row built for them: name them by the
+group's word.* Item 31: *a body spot on a game with no body: measured from the head, in a turn that follows the head
+only past a slack.*
+
 **Next for Ashes:** the app's own FLY button and camera helpers pressed, and the Game tab's rows read from its window; then zone spheres drawn in the world and the grip zones for Ashes's guns; the body pack's cull switch held off while flying.
 
 ### Ashes, step 2 (2026-12-22, no game run yet): the Game tab from the engine's own settings list
