@@ -345,6 +345,7 @@ game must supply); what carried over unchanged from another game; what did NOT c
   ourselves can take it whole. The steps and the traps: `docs/PORTING.md`, the Ashes section, items 21 to 24.
 - **Limit said at the start:** the whole-body pack used there (presidentkoopa's) has rigid hands with five ready-made
   poses and no finger joints; the Hand poses tab's finger work waits for our own jointed hands (ASH-053).
+- **The Game tab (the same day):** the engine's own settings list offered through the bridge by name prefix (`vr_evp_groups`), a loaded pack's settings included; values owned by the game's thread go through stand-ins (`PORTING.md`, Ashes step 2, items 25 and 26).
 - **State:** compiled and tested without the game; not run in the game yet.
 
 ### 2026-12-22 · The Darkness (our own port) · Moves, built without touching the app (DRK-039)

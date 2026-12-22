@@ -421,6 +421,29 @@ Then the Game tab: the engine's own settings (`vr_*`, and a loaded pack's, such 
 offered through the bridge's pipe, so every tunable gets a row with no tab built by hand (universal item 6). Then
 zone spheres drawn in the world and the grip zones for Ashes's guns.
 
+### Ashes, step 2 (2026-12-22, no game run yet): the Game tab from the engine's own settings list
+
+**What the app needed:** tunables by name with a sentence each (universal item 6), so the Game tab fills itself.
+**Where it was found:** the engine already has every tunable in one list: its console settings, each with a name, a
+type (yes/no, whole number, number) and sometimes a sentence. A loaded pack's settings are in the same list, so the
+whole-body pack's hand numbers (`rsqav_grip_fwd`, `rsqav_hand_yaw` ...) are there with no work per setting.
+**What was written:** the bridge's one C file compiled into the engine as it is (`evpbridge/bridge.c`), and
+`evp_bridge.cpp`: every setting whose name starts with a word in `vr_evp_groups` (`vr rsqav` at first) is offered as
+`<word>.<rest>`, so the tab groups by that word; yes/no settings carry the `[switch]` tag. The list is made at the
+first frame of play (a pack's settings do not exist before the game is loaded) and only when the app has shown up.
+**The trap, and the way round it:** the bridge answers on a thread of its own, and console settings may only be
+touched on the game's thread. So each offered setting gets a small stand-in number the bridge reads and writes, and
+the game's thread carries changes across ten times a second: a stand-in the app changed is sent down the console's
+own road (`name value`, as if typed, so every kind of setting takes it the right way), a setting the game changed is
+copied to its stand-in. A change just sent is not read back for half a second, or the old value (the console acts at
+its next turn) would overwrite the new one in the stand-in.
+**Proven:** `[compile-verified 2026-12-22]` builds and links. NOT RUN.
+**Not known until it runs:** how many settings the two words give (the bridge holds 256; 240 are taken at most, the
+log line says when some were left out); whether a pack's per-player settings take a change sent this way at once.
+**For the universal list:** item 25: *where the engine has its own settings list, offer it through the bridge by
+name prefix instead of registering values one by one.* Item 26: *values owned by the game's thread get a stand-in
+the bridge may touch, carried across on the game's thread; after sending a change, wait before reading back.*
+
 ## Silent Hill 2: steps 1-4 (2026-12-22, the OpenXR Simulator with VR Bench, plugin builds 163 to 166)
 
 The fourth game with a part of our own inside, and the first on Unreal through UEVR: our C++ plugin `sh2vr` runs beside
