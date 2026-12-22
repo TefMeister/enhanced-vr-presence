@@ -279,8 +279,10 @@ that existed and is no longer needed: a second game only has to speak those word
 its reload). Here the magazine is simply the well row's part: frame 0 = seated, the last frame = one magazine length
 out. So the band reads "AT REST / FULLY PULLED" for it; wording for the app to grow later, not a blocker.
 
-**Proven:** `[compile-verified 2026-12-22]`, `[verified-numerically 2026-12-22, 22 + 4 checks]`. NOT RUN: the one command
+**Proven:** `[compile-verified 2026-12-22]`, `[verified-numerically 2026-12-22, 22 + 4 checks]`. The one command
 is `dk_moves.py <build folder>` (it speaks the app's words itself; six groups, PASS / FAIL per line).
+**Run (2026-12-22 ~12:15, b088 test copy, simulator, the 1911 in hand; `dk_moves.py`, which speaks the app's words with no app open):** `[verified-live 2026-12-22, simulator, n=1 full pass]` 19 of 19 after one fix. The first run gave 15 of 19: with the hand on the slide's row and the app naming the well's row next, the hand stayed on the slide (a docked hand keeps its zone until the grip is let go, and the app switches rows with no let-go between). Now the dock opens for one solve when the app names another row. Two more changes from the run: a half-written `evp.json` is "not yet" instead of "the app let go", and a move is offered only on a row the hand can dock on. Read back: the slide 0.80 / 1.60 units at frames 30 / 60; a key's place to 0.01 unit and its turn (20, 40 degrees); the magazine's pull 4.30 units down the handle, the pistol's own magazine drawn moved. Not seen: a picture, and the real app on it (Tefa at the monitor).
+**For the universal list:** item 19: *the app changes rows without letting go: a game whose docked hand keeps its zone must let it go itself when the app names another row.*
 **Not in this step:** the fingers per key (`<gun> @ <spot> @ <frame>` pose files), the .50's and the SO2's magazine and
 the long guns' parts drawn moving (only the 1911's bones are moved today), a pump's true stroke.
 **For the universal list:** item 17: *a game gets the app's whole Moves band by naming its rows' moves in the state file
