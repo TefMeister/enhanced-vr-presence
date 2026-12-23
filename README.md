@@ -74,3 +74,7 @@ through the gun. 4. Holsters and timings. 5. Record and replay, live controllers
 If you should be credited here and are not, open an issue.
 
 A non-commercial fan tool. It needs your own legitimate copy of the game; no game files are included.
+
+## Licence
+
+The code is under the MIT licence (see `LICENSE`). The Chakra Petch font keeps its own SIL Open Font License.
