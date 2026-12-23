@@ -341,7 +341,7 @@ by one picture with the barrel pointing ahead.*
 
 1. (Done 2026-12-11 evening: steps 10 and 11 run, see their "Run" lines.) Left of it: the blend seen while it happens.
 2. The zone and holster spheres (Tefa decides which route first: asked 2026-12-11, again that evening). A read of both
-   (`the-darkness-vr` engine-research/inbox/2026-12-11-reader-sphere-routes.md): Hand Freeze's layer cannot draw (no
+   (`the-darkness-vr` engine-research/2026-12-11-reader-sphere-routes.md): Hand Freeze's layer cannot draw (no
    swapchain, no frame end) and its shared block must not grow; **Window View's layer already draws quads in the room every
    headset frame** (its laser dot), so route A is best built there: a ring is the laser dot with a hole, fed by a new
    shared block the app writes from the state's zone and spot places; about 350-400 lines, no SDK rebuild; first a cheap
@@ -349,7 +349,7 @@ by one picture with the barrel pointing ahead.*
    the drawn gun come from the same sample so they never drift, but an SDK patch and rebuild, and The Darkness only.
    Both: a disc facing the eyes, at the right depth but always on top (no hiding behind the gun or walls).
 3. Moves: the app's gun and move words from the state file, then the port's reload parts on the keys. The plan, file by
-   file with line numbers, is read and written (`the-darkness-vr` engine-research/inbox/2026-12-11-reader-moves-plan.md):
+   file with line numbers, is read and written (`the-darkness-vr` engine-research/2026-12-11-reader-moves-plan.md):
    Village's mod needs no change (it already reads any gun and move from tracks.json); the app's fixed words are
    Tracks.cs GUN / MOVE, Link.cs STEPS and EnsureTracks, and a few MainWindow / Shell lines; a state without "moves"
    keeps Village exactly as today. In the port only the three pistols have a live magazine well.
