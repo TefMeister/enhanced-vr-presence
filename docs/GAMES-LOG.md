@@ -73,7 +73,7 @@ game must supply); what carried over unchanged from another game; what did NOT c
   UEVR's walk-after-the-head (roomscale) was not on in the pretend-headset start, so its switch-off while flying is
   built but unproven. The app's Hand band title reads "THE THE PISTOL" (the app adds "the" to a name that has one).
 - **Not done:** grip zones, hand poses, weapon, timings, body, collision. The plan for the zones is read and written
-  (silent-hill-2-remake-vr `engine-research/inbox/2026-12-22-reader-evp-grip-zones.md`): the app shows rows only for
+  (silent-hill-2-remake-vr `engine-research/readers/2026-12-22-reader-evp-grip-zones.md`): the app shows rows only for
   its six fixed zone ids, and a zone's place must be in the room like `cam_w`.
 - **Step by step:** `docs/PORTING.md`, "Silent Hill 2: steps 1-4".
 

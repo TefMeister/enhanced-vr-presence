@@ -618,7 +618,7 @@ up: the file `right_hip 20 -30 10`, the mod's log, the hand's distance 0.304 -> 
 and the robot drew the pistol there.
 
 **Step 4, the fly camera (`flyhold.cpp`, builds 165 and 166).** *Needed:* everything that follows the head to stay.
-*Found (a reader's note, `engine-research/inbox/2026-12-22-reader-evp-fly-camera.md`):* two functions hand out the head
+*Found (a reader's note, `engine-research/readers/2026-12-22-reader-evp-fly-camera.md`):* two functions hand out the head
 in the plugin (the body spots in the room, the shoulders in the world); James's walk after the head is UEVR's own
 roomscale, which the plugin already switches off for cutscenes; James's TURN is the pack's (`main.lua` re-centres the
 view and writes the control rotation each tick; `libs/input.lua` turns the body to the view). *Written:* one kept
