@@ -6,7 +6,10 @@ on the desktop and VR, just VR has all the window view controls and buttons that
 separately"): one tab per poser-family app (Hand Poser, Weapon Poser, Grip Zones, Holster Zones, Animation & Timing, Hand
 Freeze, Body Poser), on the same files. Each separate app is retired once its tab has passed in the headset.
 
-**Work in progress.** Two faces:
+**Where it stands (2026-12-23): work in progress, no download yet** (it is built from source, below). It reaches Resident
+Evil Village, The Darkness, Silent Hill 2, Condemned 2 and Ashes 2063, mostly proven on the pretend headset.
+
+**Two faces:**
 - **Desktop face:** mouse and keys, the fly camera, the app's own left hand on a move's slider.
 - **VR face** (2026-12-09): the window through Window View, worked with the controller buttons every poser-family app
   shares (LT section · LS move · A press / tick · RS tune ±1 / ±5 · B untick · X undo · Y redo · a grip stops all). The fly
