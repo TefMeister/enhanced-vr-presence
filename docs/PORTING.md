@@ -567,6 +567,25 @@ engine only feeds it.* Item 34: *dock a hand by changing the ONE value every han
 Item 35: *a pretend hand does not land where the script puts it (10 cm here): read the hand back from the state file,
 correct, and place it again before judging a zone of that size.*
 
+### Ashes, step 5 (2026-12-24, written, its files tested alone, not built into the engine or run yet): finger poses, and a whole RELOAD under the slider, with no change to the app
+
+*Needed:* the finger poses are made by Tefa, for the hold on each gun and along a reload. *Found:* the app needs nothing
+new. A row the game names in `"partmoves"` gets the slider, the keys and the keyed fingers, whatever the move is; so the
+grip row offers a move called `reload` ("Reload", spot `reload`), and step 0..60 is how far through the reload the gun is.
+*Written:* `evp_poses.h` (plain C++, 28 checks: `run_evp_poses_test.bat` in the Ashes repo): the window's word (`puppet`,
+`move`, `step`, `zone`, `lg`, `show_spot`), the pose files, the keys of `tracks.json`, and the hand's 45 numbers told back.
+In the engine: the gun is drawn as the picture that plays at that step whatever it is doing, the left hand sits where the
+reload has it, moved and turned by the keys; saved fingers are taken up while the game runs.
+*Different here:* the game already has a starting hand for every picture (`HANDHOLD.json`), so a key's fingers are laid
+over it as a DIFFERENCE: exact at the key, and between keys the game's own hand goes on moving. The file's angle order is
+the app's (rotate, separate, curl), the right hand's first and third with the other sign.
+*Proven:* the maths and the files `[verified-numerically 2026-12-24]`. *Not proven:* everything seen: the frozen gun, the
+hand on the slider, a pose saved in the window turning up on the hand.
+
+**For the universal list:** item 36: *a move under the slider need not be one part being pulled: anything with a start and an
+end can be step 0..60, a whole reload included.* Item 37: *where the game already moves the hand by itself, lay the saved
+poses over it as differences at the keys, or the game's own movement between two keys is lost.*
+
 ### Ashes, step 2 (2026-12-22, no game run yet): the Game tab from the engine's own settings list
 
 **What the app needed:** tunables by name with a sentence each (universal item 6), so the Game tab fills itself.

@@ -30,6 +30,17 @@ game must supply); what carried over unchanged from another game; what did NOT c
 
 ## The log
 
+### 2026-12-24 · Ashes 2063 (our GZDoom VR engine) · the Hand poses tab, and a reload under the slider (ASH-069), not run yet
+
+**What was built:** the engine's half of the Hand poses tab (`evp_poses.h` in the Ashes repo, 28 checks) and the weapon's whole
+reload as one move for the slider. **The app was not changed.**
+**What the app needed from the game:** which spot each hand is on, its pose file's name and its 45 joint numbers; a hand it
+may hold; a row with a move (`"partmoves"`).
+**What carried over unchanged:** the file names and format, the keys, `"spot"` (The Darkness's word, 2026-12-22), `show_spot`.
+**What did NOT:** there are no magazine or slide spots of their own here: in Ashes the player only presses B and the hands play the
+reload, so it is one move from start to end instead of one per part.
+**Carries over to the next game:** `PORTING.md`, Ashes step 5, items 36 and 37.
+
 ### 2026-12-22 (noon) · Silent Hill 2 (our UEVR plugin sh2vr beside a Lua pack) · the link, the Game tab, the Holsters tab, the fly camera
 
 - **What the game needed:** four small new parts in the plugin (silent-hill-2-remake-vr `dev-archive/native/src`):
