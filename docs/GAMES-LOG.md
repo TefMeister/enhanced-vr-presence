@@ -30,7 +30,7 @@ game must supply); what carried over unchanged from another game; what did NOT c
 
 ## The log
 
-### 2026-12-24 · Ashes 2063 (our GZDoom VR engine) · the Hand poses tab, and a reload under the slider (ASH-069), not run yet
+### 2026-12-24 · Ashes 2063 (our GZDoom VR engine) · the Hand poses tab, and a reload under the slider (ASH-069), run on the pretend headset
 
 **What was built:** the engine's half of the Hand poses tab (`evp_poses.h` in the Ashes repo, 28 checks) and the weapon's whole
 reload as one move for the slider. **The app was not changed.**
@@ -40,6 +40,12 @@ may hold; a row with a move (`"partmoves"`).
 **What did NOT:** there are no magazine or slide spots of their own here: in Ashes the player only presses B and the hands play the
 reload, so it is one move from start to end instead of one per part.
 **Carries over to the next game:** `PORTING.md`, Ashes step 5, items 36 and 37.
+**Run the same evening with the real window** (pretend headset, n=1 each): the tab names each hand's spot and shows the game's own finger numbers;
+RELOAD appears by itself on the Front Grip row; the slider holds the reload at a step with the hand on the magazine; a key made at step 15, four
+fingers moved there, SAVE MILESTONE, REMOVE KEY; a pose at the front grip; GO flies to the gun. The game showed each of them at once.
+**What it needed beside the app:** one icon that starts everything ("Ashes EVP test", `body/pose_session.py` in the Ashes repo), a gun list to type a
+number in (the app has no gun picker for Ashes), and the poses copied to the headset launcher at the end, since the two run from different folders.
+**Small things seen:** "SPOTS: in play, Village" stands on the tab in every game that sends no spot list; the slider's ends say FULLY PULLED for a reload.
 
 ### 2026-12-22 (noon) · Silent Hill 2 (our UEVR plugin sh2vr beside a Lua pack) · the link, the Game tab, the Holsters tab, the fly camera
 
