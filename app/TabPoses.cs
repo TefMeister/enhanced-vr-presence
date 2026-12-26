@@ -386,6 +386,9 @@ partial class MainWindow {
     static readonly string[] PAD_HELD = { "lg", "lt", "rg", "rt" };
     static readonly string[] PAD_PRESS = { "b", "lt", "rt" };
     const int PAD_PRESS_TICKS = 15;          // a press lasts a quarter of a second
+    // 2026-12-26 (EVP-T-044, F-690): Village's mod reads B let go before 0.25 s as a TAP (the magazine drops) and longer as a HOLD
+    // (the weapon cards open, since b308): the quarter-second B PRESS was a hold. B is pressed for a tenth of a second.
+    const int PAD_TAP_TICKS = 7;
     readonly SkinButton[] padHeldButtons = new SkinButton[4];
     readonly bool[] padHeld = new bool[4];
     readonly Dictionary<string, int> padReleaseAt = new Dictionary<string, int>();
@@ -401,7 +404,7 @@ partial class MainWindow {
         x += GROUP_GAP - 4; padRow.Add(Divider(page, x - GROUP_GAP / 2 - 1, y));   // RE8-189: HELD apart from PRESS
         foreach (var key in PAD_PRESS) {
             string k = key;
-            padRow.Add(Small(k.ToUpperInvariant() + " PRESS", x, y, 92, () => PadPress(k), page, k.ToUpperInvariant() + " PRESS: the robot presses its " + PadName(k) + " once (a quarter of a second)."));
+            padRow.Add(Small(k.ToUpperInvariant() + " PRESS", x, y, 92, () => PadPress(k), page, k.ToUpperInvariant() + " PRESS: the robot presses its " + PadName(k) + (k == "b" ? " once, a short tap (a tenth of a second: the game takes a longer B as a hold)." : " once (a quarter of a second).")));
             x += 96;
         }
         return x - 4;
@@ -421,7 +424,7 @@ partial class MainWindow {
         if (!RobotStick.There) { Notice("the robot's hands are not running (start with the Village EVP test icon)"); return; }
         RobotBack();
         RobotStick.Button(key, 1);
-        padReleaseAt[key] = ticks + PAD_PRESS_TICKS;
+        padReleaseAt[key] = ticks + (key == "b" ? PAD_TAP_TICKS : PAD_PRESS_TICKS);
     }
     void RobotPadTick() {
         if (padReleaseAt.Count == 0) return;

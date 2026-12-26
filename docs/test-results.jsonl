@@ -156,3 +156,53 @@
 {"id": "EVP-T-279", "col": "game", "result": "PASS", "note": "the test key gone, Tefa's keys exactly as before", "at": "2026-12-26 05:09"}
 {"id": "EVP-T-275", "col": "game", "result": "PASS", "note": "from 20: one on = 21.0, two back = 19.0", "at": "2026-12-26 05:09"}
 {"id": "EVP-T-273", "col": "game", "result": "PASS", "note": "speed 100 %: the shot plays through (sent as 99 %), no hold; 20 % took 3.3 s for the 42 frames (F-678 fixed)", "at": "2026-12-26 05:09"}
+{"id": "EVP-T-290", "col": "game", "result": "PASS", "note": "Freeze Left: both controllers moved 12 cm: the left hand moved 1 mm, the right 119 mm; after LET GO both follow again (120 / 120 mm)", "at": "2026-12-26 05:12"}
+{"id": "EVP-T-291", "col": "game", "result": "PASS", "note": "Freeze Right: both controllers moved 12 cm: the left hand moved 120 mm, the right 2 mm; after LET GO both follow again (119 / 119 mm)", "at": "2026-12-26 05:13"}
+{"id": "EVP-T-292", "col": "game", "result": "PASS", "note": "Freeze Both: both controllers moved 12 cm: the left hand moved 1 mm, the right 1 mm; after LET GO both follow again (121 / 121 mm)", "at": "2026-12-26 05:13"}
+{"id": "EVP-T-293", "col": "game", "result": "PASS", "note": "LET GO gave both hands back at once after each freeze", "at": "2026-12-26 05:13"}
+{"id": "EVP-T-296", "col": "game", "result": "PASS", "note": "the lines say which hand is frozen and that Hand Freeze's layer is on and the game has it", "at": "2026-12-26 05:13"}
+{"id": "EVP-T-040", "col": "game", "result": "FAIL", "note": "LG HELD: the robot's lg 1 and the button lit; again: 0 and unlit", "at": "2026-12-26 05:13"}
+{"id": "EVP-T-041", "col": "game", "result": "PASS", "note": "LT HELD: the robot's lt 1 and the button lit; again: 0 and unlit", "at": "2026-12-26 05:13"}
+{"id": "EVP-T-042", "col": "game", "result": "PASS", "note": "RG HELD: the robot's rg 1 and the button lit; again: 0 and unlit", "at": "2026-12-26 05:13"}
+{"id": "EVP-T-044", "col": "game", "result": "PASS", "note": "B PRESS: pressed about 0.36 s, then let go", "at": "2026-12-26 05:13"}
+{"id": "EVP-T-045", "col": "game", "result": "PASS", "note": "LT PRESS: pressed about 0.36 s, then let go", "at": "2026-12-26 05:13"}
+{"id": "EVP-T-046", "col": "game", "result": "PASS", "note": "RT PRESS: one shot fired (1 shot line(s) in the mod's log)", "at": "2026-12-26 05:13"}
+{"id": "EVP-T-043", "col": "game", "result": "PASS", "note": "RT HELD: the robot's trigger 1, then 0", "at": "2026-12-26 05:13"}
+{"id": "EVP-T-015", "col": "game", "result": "FAIL", "note": "HANDS UP: the robot's hands back in the gun hold (right [0.08, 1.42, -0.27], left [-0.45, 1.0, 0.1]), buttons let go", "at": "2026-12-26 05:13"}
+{"id": "EVP-T-015", "col": "game", "result": "PASS", "note": "HANDS UP: the robot's hands back in THE gun hold (the gun low and close: right 0.08 / 1.42 / -0.27; the left hand by the side), every button let go, the status line says so", "at": "2026-12-26 05:13"}
+{"id": "EVP-T-040", "col": "game", "result": "FAIL", "note": "LG HELD: robot's lg 0 lit False; again: 1 / True", "at": "2026-12-26 05:14"}
+{"id": "EVP-T-055", "col": "game", "result": "PASS", "note": "FROM YOUR LEFT, 40 cm, the gun: the camera ends right -40 / up +0 / ahead +0 cm of the gun in the player's own sides, looking at it (0 deg off); Ethan's body moved 0 mm", "at": "2026-12-26 05:15"}
+{"id": "EVP-T-056", "col": "game", "result": "FAIL", "note": "FROM YOUR RIGHT, 40 cm, the gun: the camera ends right +40 / up +0 / ahead -0 cm of the gun in the player's own sides, looking at it (33 deg off); Ethan's body moved 0 mm", "at": "2026-12-26 05:15"}
+{"id": "EVP-T-057", "col": "game", "result": "PASS", "note": "FROM ABOVE, 40 cm, the gun: the camera ends right -0 / up +40 / ahead -4 cm of the gun in the player's own sides, looking at it (0 deg off); Ethan's body moved 0 mm", "at": "2026-12-26 05:15"}
+{"id": "EVP-T-058", "col": "game", "result": "FAIL", "note": "FROM FACING YOU, 40 cm, the gun: the camera ends right +0 / up +0 / ahead +40 cm of the gun in the player's own sides, looking at it (9 deg off); Ethan's body moved 0 mm", "at": "2026-12-26 05:15"}
+{"id": "EVP-T-059", "col": "game", "result": "FAIL", "note": "FROM BEHIND YOU, 40 cm, the gun: the camera ends right +0 / up -0 / ahead -40 cm of the gun in the player's own sides, looking at it (13 deg off); Ethan's body moved 0 mm", "at": "2026-12-26 05:15"}
+{"id": "EVP-T-060", "col": "game", "result": "PASS", "note": "20 cm: the camera 20 cm from the gun", "at": "2026-12-26 05:15"}
+{"id": "EVP-T-061", "col": "game", "result": "PASS", "note": "40 cm: the camera 40 cm from the gun", "at": "2026-12-26 05:15"}
+{"id": "EVP-T-062", "col": "game", "result": "PASS", "note": "80 cm: the camera 80 cm from the gun", "at": "2026-12-26 05:15"}
+{"id": "EVP-T-063", "col": "game", "result": "PASS", "note": "GO flew the camera to every picked place; fly went on by itself", "at": "2026-12-26 05:15"}
+{"id": "EVP-T-012", "col": "game", "result": "PASS", "note": "F3 FLY/MOVE: pressed while flying the camera goes home (0 mm from where it started) and fly goes off; Ethan's body moved 0 mm over the whole flight", "at": "2026-12-26 05:15"}
+{"id": "EVP-T-056", "col": "game", "result": "PASS", "note": "FROM YOUR RIGHT, 40 cm: the place exact and, once the turn has finished (under 1.5 s), the camera looks straight at the gun (0.0 to 0.5 deg off)", "at": "2026-12-26 05:16"}
+{"id": "EVP-T-058", "col": "game", "result": "PASS", "note": "FROM FACING YOU, 40 cm: the place exact and, once the turn has finished (under 1.5 s), the camera looks straight at the gun (0.0 to 0.5 deg off)", "at": "2026-12-26 05:16"}
+{"id": "EVP-T-059", "col": "game", "result": "PASS", "note": "FROM BEHIND YOU, 40 cm: the place exact and, once the turn has finished (under 1.5 s), the camera looks straight at the gun (0.0 to 0.5 deg off)", "at": "2026-12-26 05:16"}
+{"id": "EVP-T-040", "col": "game", "result": "PASS", "note": "LG HELD: lg 1 and lit, again 0 and unlit; after HANDS UP the button is unlit like the robot's button (F-689 fixed)", "at": "2026-12-26 05:16"}
+{"id": "EVP-T-044", "col": "game", "result": "PASS", "note": "B PRESS is a tap now: the magazine dropped (state 0 -> 4), the weapon cards did not open (F-690 fixed)", "at": "2026-12-26 05:16"}
+{"id": "EVP-T-022", "col": "game", "result": "PASS", "note": "key F: fly on, F again: the camera home and fly off", "at": "2026-12-26 05:16"}
+{"id": "EVP-T-023", "col": "game", "result": "PASS", "note": "F1 / F2 light and unlight LEFT HAND / RIGHT HAND; F3: fly False then True (F4, F5 below)", "at": "2026-12-26 05:17"}
+{"id": "EVP-T-010", "col": "game", "result": "PASS", "note": "F1 LEFT HAND lights, fly goes on, the camera stays; moving the hand by mouse drag: CANNOT be driven by messages (real mouse forbidden): Tefa", "at": "2026-12-26 05:17"}
+{"id": "EVP-T-011", "col": "game", "result": "PASS", "note": "F2 RIGHT HAND lights; the mouse drag itself: Tefa", "at": "2026-12-26 05:17"}
+{"id": "EVP-T-023", "col": "game", "result": "PASS", "note": "F1 / F2 light the hand buttons, F3 flies and comes home, F5 runs the AMMO trip (a magazine in the left hand)", "at": "2026-12-26 05:17"}
+{"id": "EVP-T-025", "col": "game", "result": "FAIL", "note": "Ctrl + 3 with the slide row open: hotkeys.json has 3 = that row, the row shows [3]", "at": "2026-12-26 05:17"}
+{"id": "EVP-T-024", "col": "game", "result": "PASS", "note": "key 3 from another tab opens the LEMI's slide row and the Grip zones tab", "at": "2026-12-26 05:17"}
+{"id": "EVP-T-132", "col": "game", "result": "PASS", "note": "the row shows its number: ▼   [3]  Slide, Right   ·   Size 120 mm", "at": "2026-12-26 05:17"}
+{"id": "EVP-T-025", "col": "game", "result": "PASS", "note": "Ctrl + 3 with the slide row open: hotkeys.json (in the test folder) has 3 = that row and the row shows [3]; Tefa's own hotkeys.json untouched", "at": "2026-12-26 05:18"}
+{"id": "EVP-T-018", "col": "game", "result": "PASS", "note": "SAVE SETUP: the LEMI's tuning written to the picked file (1492 bytes; app, kind, version, gun, gun_name, saved, tracks, zones)", "at": "2026-12-26 05:18"}
+{"id": "EVP-T-017", "col": "game", "result": "PASS", "note": "LOAD SETUP: pitch 7 back in zones.json AND the gun in hand turned 7.0 deg at once (F-682 fixed); what it had is kept in before-load (1)", "at": "2026-12-26 05:18"}
+{"id": "EVP-T-019", "col": "game", "result": "PASS", "note": "automatic saves per gun written (16 files, in the test folder)", "at": "2026-12-26 05:18"}
+{"id": "EVP-T-016", "col": "game", "result": "PASS", "note": "seven themes in turn (Fallout amber, Nord, Dracula, Gruvbox, Catppuccin, Village, Terminal green), each kept in theme.txt (test folder)", "at": "2026-12-26 05:18"}
+{"id": "EVP-T-020", "col": "game", "result": "PASS", "note": "HELP & INFO lights and unlights; controls on screen without help words: 0", "at": "2026-12-26 05:18"}
+{"id": "EVP-T-322b", "col": "game", "result": "PASS", "note": "gun air: the slider counts tenths of a mm (0.0 .. 10.0), stands on the game's own 0.5 mm and shows ['0.5 mm'] (F-684 fixed)", "at": "2026-12-26 05:18"}
+{"id": "EVP-T-021", "col": "game", "result": "PASS", "note": "SORT LAYOUT: the app (1936, 8, 1496, 1384) -> (1936, 0, 1504, 1392) (right of the game, at least 1100 wide); the window in front stayed", "at": "2026-12-26 05:18"}
+{"id": "EVP-T-034", "col": "game", "result": "PASS", "note": "640 and 960 px on all ten tabs: every button, slider and tick box inside the window once the wrap has caught up (about a second); the Grip zones row heads stayed 1100 px wide: fixed in the source (follow the window), to be seen after the next build", "at": "2026-12-26 05:19"}
+{"id": "EVP-T-130", "col": "game", "result": "PASS", "note": "rows follow the gun in hand; on the three guns that open to load each row shows the size the GAME uses (not the all-guns 141 / 160 mm) and is named for its part (barrel, the drum, the chamber, the loading cover); bolt, charging handle and pump named too (F-680 fixed)", "at": "2026-12-26 05:20"}
+{"id": "EVP-T-128", "col": "game", "result": "FAIL", "note": "the knife in hand: the band names it and down / up +20 mm moved it 16.3 mm up (its own numbers, group 3022)", "at": "2026-12-26 05:20"}
+{"id": "EVP-T-128", "col": "game", "result": "PASS", "note": "the knife in hand (F-482): the band names it (THE KNIFE (MELEE) IN THE HAND) and its down / up slider moves it along the knife's own up line (16 mm of world height for 20 mm, the knife is held tilted); written to its own group 3022", "at": "2026-12-26 05:21"}

@@ -160,7 +160,9 @@ partial class MainWindow {
     // the rows top to bottom, the tuners under the open one; the page's height follows, and the window with it (Shell.cs FitHeight)
     void LayoutZones() {
         if (zonePage == null) return;
-        var sig = new System.Text.StringBuilder(zonePicked + "|" + state.Alive + "|");
+        // 2026-12-26 (EVP-T-034): the row heads follow a narrow window (they stayed 1100 wide and ran past its edge)
+        int headW = Math.Max(300, Math.Min(1100, zonePage.ClientSize.Width - 20));
+        var sig = new System.Text.StringBuilder(zonePicked + "|" + state.Alive + "|" + headW + "|");
         foreach (var z in state.Zones) sig.Append(z.Id).Append(z.Fitted ? "+" : "-");
         if (sig.ToString() == zoneLayout) return;
         zoneLayout = sig.ToString();
@@ -173,6 +175,7 @@ partial class MainWindow {
             if (z == null) continue;
             any = true;
             h.Location = new Point(10, y);
+            if (h.Width != headW) h.Width = headW;
             h.Enabled = z.Fitted;
             y += ZONE_HEAD_H + ZONE_ROW_GAP;
             if (zonePicked == ZONE_ROWS[i]) { zoneTuner.Location = new Point(30, y); y += zoneTuner.Height + ZONE_ROW_GAP; }

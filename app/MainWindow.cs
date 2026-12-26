@@ -393,6 +393,10 @@ partial class MainWindow : Form {
         if (!RobotStick.There) { Notice("HANDS UP: the robot's command file is not there (start the game with the EVP test icon)"); return; }
         handMode = 0; ammoStep = -1;
         foreach (var k in new[] { "lg", "rg", "lt", "rt", "a", "b", "x", "y" }) RobotStick.Button(k, 0);
+        // 2026-12-26 (EVP-T-040, F-689): the buttons were let go but LG HELD ... RT HELD stayed lit, so the next click on one did the opposite
+        for (int i = 0; i < padHeld.Length; i++) padHeld[i] = false;
+        padReleaseAt.Clear();
+        RobotPadRefresh();
         RobotStick.Left(0, 0);
         gameMenus = false;
         RobotStick.HoldGun(link.Kind == GameKind.Darkness);
