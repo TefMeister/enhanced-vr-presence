@@ -473,6 +473,7 @@ partial class MainWindow : Form {
     // ---- the tick -------------------------------------------------------------------------------------------------------
     static bool Down(Keys k) { return (GetAsyncKeyState((int)k) & 0x8000) != 0; }
     bool loggedAlive;                                   // F-483: the start-up diary's last "in play"
+    int goneReads;                                      // readings in a row without the game (F-693)
     void Tick() {
         StartLog.Tick(() => (state.Alive ? "in play" : "not in play") + ", " + (vrFace ? "VR face" : "desktop face"));   // F-483
         ticks++;
@@ -521,6 +522,18 @@ partial class MainWindow : Form {
             }
             state = link.Read();
             Zones.GunNow = state.Gun;
+            // 2026-12-26 (EVP-T-035, F-693): the game went away (closed, or back in its menus) with FLY still on: the app kept
+            // saying "fly", so the next start of the game hung its holster spots and the pouch from the head it had while
+            // loading, and they were dead until FLY was switched off and on. Three readings without the game: flying ends.
+            goneReads = state.Alive ? 0 : goneReads + 1;
+            if (goneReads == 3 && (link.Fly || cam.Flying || link.Puppet)) {
+                handMode = 0; mouseTarget = "";
+                link.Puppet = false; link.Lg = false; link.Move = ""; link.Zone = ""; link.Fire = false;
+                if (cam.Flying && !leaving) SetFly(false);           // the camera flies home first, then the switch goes off (Tick)
+                else if (!cam.Flying) link.Fly = false;
+                link.Say();
+                Notice("the game is gone: the fly camera and every hold are let go (they start again when you press them)");
+            }
             ReadKeys();
             // the move says "in the hand" but the mod has the magazine seated (it took the app for gone and let go): take it again
             PartMoveWatch();
@@ -547,7 +560,7 @@ partial class MainWindow : Form {
         else if (link.Kind == GameKind.SilentHill2) s = "Silent Hill 2, in play" + (state.Gun > 0 ? ", " + Setup.GunName(state.Gun) : ", no gun in hand") + "   |   first step: the Game tab (arms, shoulders, holsters) and Freeze";
         else if (link.Kind == GameKind.Fallout) s = "Fallout, in play" + (state.Gun != 0 ? ", " + (string.IsNullOrEmpty(state.GunName) ? Setup.GunName(state.Gun) : state.GunName) : ", nothing in hand") + "   |   fly " + (state.Fly ? "ON, the body is held where it stood" : "off") + "   |   first step: the fly camera and Freeze";
         else if (link.Kind == GameKind.Ashes) s = "Ashes 2063, in play" + (state.Gun != 0 ? ", " + (string.IsNullOrEmpty(state.GunName) ? Setup.GunName(state.Gun) : state.GunName) : ", nothing in hand") + "   |   fly " + (state.Fly ? "ON, the body stays on the head it had" : "off") + "   |   first step: the fly camera and Freeze";
-        else if (state.Gun == 0) s = dark ? "The Darkness, in play, no gun in hand." : "In play, no gun in hand: take the LEMI out.";
+        else if (state.Gun == 0) s = dark ? "The Darkness, in play, no gun in hand." : "In play, no gun in hand: take a gun out.";
         else if (dark) s = "The Darkness, in play, gun " + state.Gun + "   |   fly " + (state.Fly ? "ON" : (input.Playing && input.GameInFront() ? "off, PLAYING: W A S D walk, the mouse turns (Esc: the mouse back)" : "off")) +
                  "   |   hold " + (state.Puppet ? "ON" + (state.Zone != "" ? " (" + state.Zone + (state.Dock != 0 ? ", docked" : "") + ")" : "") : "off") + "   |   no moves yet";
         else s = "In play, " + (state.GunName != "" ? state.GunName : "gun " + state.Gun) + "   |   magazine: " + MAG[Math.Max(0, Math.Min(5, state.Mag % 10))] +

@@ -182,7 +182,7 @@ partial class MainWindow {
         }
         zoneTuner.Visible = zonePicked != "" && any;
         zoneNone.Visible = !any;
-        zoneNone.Text = !state.Alive ? "Start the game with a gun in hand: its zones show here." : "This gun has no grip zones.";
+        zoneNone.Text = !state.Alive ? "Start the game with a gun in hand: its zones show here." : state.Gun == 0 ? "No gun in hand: take one out and its zones show here." : "This weapon has no grip zones.";   // 2026-12-26: an empty hand read \"This gun has no grip zones\"
         if (!any) y = 40;
         SetPageHeight(TAB_ZONES, y + 6);
         zoneShown = null;

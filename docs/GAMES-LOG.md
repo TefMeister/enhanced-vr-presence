@@ -30,6 +30,39 @@ game must supply); what carried over unchanged from another game; what did NOT c
 
 ## The log
 
+### 2026-12-26 · Resident Evil Village (Visceral RE8 b317) · every control tested one by one, 17 faults found, 14 fixed
+
+- **What was done:** an inventory of every control with an ID (`docs/TEST-LIST.md`, EVP-T-001 ...), the app alone on a stand-in
+  folder, then every control against the running game (pretend headset, robot hands, three game starts): the number before,
+  the change, the number after, judged in the player's own right / up / ahead. 276 lines pass, 3 fail (one fault), 25 cannot
+  be done by a script. Every gun's zones (`GUN-ZONE-TABLE.md`) and what stops the hands (`COLLISION-MEASURED.md`).
+- **What the app needed from the game for it:** nothing new. The proof came from what the game part already writes: its
+  state file (the gun's, hands', magazine's, camera's and each zone's place; the docked spot; the fire and rack states), its
+  own text files, and its log. **A game part that writes its places into the state file makes every slider checkable.**
+- **New in the app, and it carries to every game:** the test hook (`--testhook <folder>`: a script reads every control and
+  presses or sets one exactly), `PUPPET_CMD` and `EVP_SIM_DIR` to point the robot's and the simulator's files elsewhere,
+  and the test scripts in `tools/`. A new game's port can be swept the same day.
+- **Faults of the kind a new game will meet again:**
+  1. **A press that is "a quarter second" for the app can be a HOLD for the game.** B PRESS opened the weapon cards (the
+     mod reads B under 0.25 s as a tap). A press button needs the game's own tap time.
+  2. **The app's numbers must be looked up the way the game looks them up.** The zone tuners showed the all-guns numbers
+     on guns the game gives none to, and zeros where the game starts from another row; the first touch made the zone jump.
+  3. **A fast file beats a slow one.** The weapon's numbers live in two files; a load wrote only the slow one and the game
+     never saw it. Whatever writes one must write both.
+  4. **A slider's last frame can end what it holds.** The held shot let go two frames before the clip's end.
+  5. **What the app said last still stands when the game comes back.** FLY left on across a game restart made the game hang
+     its holster spots from the head it had while loading. The app now lets go of everything when the game goes away.
+  6. **A slider must be able to show the game's own number.** A whole-millimetre slider could not show 0.5 mm, so one
+     touch changed it.
+  7. **A lit button must follow the thing, not the last click.** HANDS UP let the robot's buttons go and left them lit.
+  8. **Row names are per gun.** "Slide, right" on a bolt, a barrel and a drum.
+- **What did NOT pass and waits:** the Spheres tab's place sliders move a sphere along its bone's or the map's own lines,
+  not as the player sees it (F-685: Tefa's choice); the hand wall pushes the palm off three grip zones near the right hand
+  (F-691, the mod); nothing of the game's own world stops a hand or a gun yet (RE8-229).
+- **Traps for the next test run:** the scripts need the app CLOSED (both write `evp.json`); SAVE MILESTONE and SAVE COMPLETE
+  pressed by a test leave pose files that would teach wrongly: take them out again; a test shot empties the gun (the test
+  command `rounds:<n>` only fills what is carried: reload and rack); after a quick close-and-start the BeG0nE rider can stall.
+
 ### 2026-12-24 · Ashes 2063 (our GZDoom VR engine) · the Hand poses tab, and a reload under the slider (ASH-069), run on the pretend headset
 
 **What was built:** the engine's half of the Hand poses tab (`evp_poses.h` in the Ashes repo, 28 checks) and the weapon's whole

@@ -6,8 +6,11 @@ on the desktop and VR, just VR has all the window view controls and buttons that
 separately"): one tab per poser-family app (Hand Poser, Weapon Poser, Grip Zones, Holster Zones, Animation & Timing, Hand
 Freeze, Body Poser), on the same files. Each separate app is retired once its tab has passed in the headset.
 
-**Where it stands (2026-12-23): work in progress, no download yet** (it is built from source, below). It reaches Resident
-Evil Village, The Darkness, Silent Hill 2, Condemned 2 and Ashes 2063, mostly proven on the pretend headset.
+**Where it stands (2026-12-26): work in progress, no download yet** (it is built from source, below). It reaches Resident
+Evil Village, The Darkness, Silent Hill 2, Condemned 2 and Ashes 2063, mostly proven on the pretend headset. On Village
+every control was tested one by one against the running game on 2026-12-26: `docs/TEST-LIST.md` (one line and one ID per
+control, with its result), `docs/GUN-ZONE-TABLE.md` (every gun's grip zones) and `docs/COLLISION-MEASURED.md` (what stops the
+hands today).
 
 **Two faces:**
 - **Desktop face:** mouse and keys, the fly camera, the app's own left hand on a move's slider.
@@ -57,8 +60,17 @@ and `2026-12-05c-...`.
     EnhancedVRPresence.exe --game <folder>      use this game folder (Village or The Darkness) instead of looking for one
     EnhancedVRPresence.exe --quiet              open without taking the keyboard from the window in front
     EnhancedVRPresence.exe --selftest <folder>  no window: the file rules in a stand-in folder, PASS / FAIL
+    EnhancedVRPresence.exe --testhook <folder>  for a test script: read every control's state, press or set one exactly
 
 Start Village in VR mode (the OpenXR Simulator, or the headset on the desk), take the LEMI out, start the window.
+
+## Testing it
+
+`tools/evptest.py` drives the window through `--testhook` (no real mouse, no real keyboard, nothing brought to the front).
+`tools/alone_test.py <work folder>` presses every button, moves every slider and ticks every box on a stand-in game folder
+and proves by checksums that no real file was touched. `tools/live.py` and the `live_*.py` scripts measure a control
+against the running game (the number before, the change, the number after, in the player's own right / up / ahead).
+`tools/res.py` keeps each result and `tools/fill_list.py` writes them into `docs/TEST-LIST.md`.
 
 ## What comes next
 
