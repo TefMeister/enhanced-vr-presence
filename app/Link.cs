@@ -111,7 +111,7 @@ partial class Link {
     public string DataDir { get { return GameFolder == null ? null : Kind == GameKind.Fallout ? FalloutDataDir : (Kind == GameKind.Condemned2 || Kind == GameKind.SilentHill2 || Kind == GameKind.Ashes) ? Path.Combine(GameFolder, "evp")
                                                                 : Kind == GameKind.Darkness ? Path.Combine(GameFolder, "reframework", "data", "grip_zones")
                                                                                                 : Path.Combine(GameFolder, "reframework", "data", "visceral_re8"); } }
-    public static string SimDir { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OpenXR-Simulator"); } }
+    public static string SimDir { get { string named = Environment.GetEnvironmentVariable("EVP_SIM_DIR"); /* 2026-12-26: a test on a stand-in folder names its own */ return !string.IsNullOrEmpty(named) ? named : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OpenXR-Simulator"); } }
 
     // what the window says to the mod
     public bool Puppet, Fly, Lg;

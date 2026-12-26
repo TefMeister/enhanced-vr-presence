@@ -37,8 +37,11 @@ partial class MainWindow {
         new PickGun { Name = "F2 RIFLE", Item = 4186049118, Weapon = 3042 }, new PickGun { Name = "WCX", Item = 3003110346, Weapon = 3049 },
         new PickGun { Name = "DRAGOON", Item = 2146816802, Weapon = 3125 }, new PickGun { Name = "SYG-12", Item = 241847407, Weapon = 3048 },
         new PickGun { Name = "W870", Item = 738899953, Weapon = 3021 }, new PickGun { Name = "M1897", Item = 2838037082, Weapon = 3036 },
+        // 2026-12-26 (EVP-T-220..): the three guns that open to load (the mod knows them since b311; gunpick.cpp)
+        new PickGun { Name = "GM 79", Item = 2576167331, Weapon = 3023 }, new PickGun { Name = "WOLFSBANE", Item = 331140406, Weapon = 3008 },
+        new PickGun { Name = "HANDCANNON", Item = 634755339, Weapon = 3116 },
     };
-    readonly SkinButton[] pickButtons = new SkinButton[12];
+    readonly SkinButton[] pickButtons = new SkinButton[PICK_GUNS.Length];
     SkinLabel pickInfo;
     int pickAskedAt = -1000; string pickAsked = "";
     const int PICK_H = 76;   // the picker's height above the sliders
@@ -89,10 +92,10 @@ partial class MainWindow {
         pickTitle.Font = Term.Bold(10f);
         for (int i = 0; i < PICK_GUNS.Length; i++) {
             int gi = i;
-            pickButtons[i] = Small(PICK_GUNS[i].Name, 10 + (i % 6) * 150, 36 + (i / 6) * 30, 144, () => PickGunNow(gi), page,
+            pickButtons[i] = Small(PICK_GUNS[i].Name, 10 + (i % 8) * 150, 36 + (i / 8) * 30, 144, () => PickGunNow(gi), page,
                 "GUN IN HAND: the " + PICK_GUNS[i].Name + " into the hand. If it is not in the case it is put there first (this playthrough only: it is kept if you save). Lit = the gun in hand now.");
         }
-        pickInfo = Label("", 10 + 920, 40, 370, 50, Term.Dim, page);
+        pickInfo = Label("", 10 + 300, 10, 860, 20, Term.Dim, page);   // 2026-12-26: on the title's line (fifteen buttons fill the two rows now)
         pickInfo.Font = Term.F(9.5f);
         aimPanel = new SkinPanel { Location = new Point(10, 40 + PICK_H), Size = new Size(1300, 7 * AIM_ROW_H + 34), Tint = Term.BoxTint };
         page.Controls.Add(aimPanel);
@@ -239,7 +242,7 @@ partial class MainWindow {
             aimValues[i].Text = side + Math.Abs(shown).ToString(r.Step < 1 ? "0.0" : "0") + " " + r.Unit;
         }
         aimSyncing = false;
-        string who = AimGroup == "default" ? "nothing: no weapon in hand" : (state.Gun == 3046 ? "the LEMI's" : "weapon " + state.Gun + "'s") + " own numbers";
+        string who = AimGroup == "default" ? "nothing: no weapon in hand" : The(GunWords) + "'s own numbers";
         aimInfo.Text = "Setting " + who + ".   Turns and moves go along the gun itself (Visceral RE8 b235 or newer); the game takes each change within a quarter of a second.";
     }
 }

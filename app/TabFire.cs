@@ -74,7 +74,7 @@ partial class MainWindow {
     }
     // PLAY SLOW: armed the same way, the shot then runs slowed instead of held (the mod's fireclip, b222)
     double fireSlowNext;
-    void FireArmSlow() { fireSlowNext = fireSlowSpeed.Value >= 100 ? 0 : fireSlowSpeed.Value; FireArm(); }
+    void FireArmSlow() { fireSlowNext = Math.Min(99, fireSlowSpeed.Value);   /* 2026-12-26 (EVP-T-273): 100 was sent as 0 = HELD; the mod slows only under 100 */ FireArm(); }
     void FireLetGo() { link.Fire = false; link.Say(); Refresh2(); }
     void FireSet(int frame) {
         if (state.FireState != "held") return;

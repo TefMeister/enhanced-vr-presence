@@ -24,6 +24,7 @@ static class Program {
             else if (args[i] == "--quiet") quiet = true;
             else if (args[i] == "--setups" && i + 1 < args.Length) Setup.RootOverride = Path.Combine(args[++i], "setups");
             else if (args[i] == "--selftest" && i + 1 < args.Length) return SelfTest(args[++i]) ? 0 : 1;
+            else if (args[i] == "--testhook" && i + 1 < args.Length) TestHook.Begin(args[++i]);   // 2026-12-26: a test script reads and presses the controls (TestHook.cs)
             else if (args[i].EndsWith(Setup.EXT, StringComparison.OrdinalIgnoreCase)) setupArg = Path.GetFullPath(args[i]);
         }
         bool first;

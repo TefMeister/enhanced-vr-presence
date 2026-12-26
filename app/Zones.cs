@@ -66,13 +66,27 @@ static class Zones {
 
     // a number as the mod resolves it: the gun's own over "default"; NaN = neither (the mod's built-in applies)
     public static double Effective(Dictionary<string, object> all, string group, string key, string axis) {
-        foreach (var g in group == "default" ? new[] { "default" } : new[] { group, "default" }) {
-            var gr = Child(all, g, false);
-            var z = gr == null ? null : Child(gr, key, false);
+        foreach (var at in Layers(group, key)) {
+            var gr = Child(all, at[0], false);
+            var z = gr == null ? null : Child(gr, at[1], false);
             object v;
             if (z != null && z.TryGetValue(axis, out v) && v is double) return (double)v;
         }
         return double.NaN;
+    }
+    // 2026-12-26 (EVP-T-130, the reader's S2 and S3): where the MOD looks for a zone's number, nearest first (Visceral RE8
+    // leftgrip.cpp zone_of / layers), so the tuners show what the game uses and a first step never jumps the zone:
+    //   - the guns that open to load (GM 79, Wolfsbane, Handcannon) do NOT take "default" (it is tuned for a slide and a magazine)
+    //   - the big magazine starts from the magazine's numbers, its own over them
+    static readonly HashSet<string> VILLAGE_NO_DEFAULT = new HashSet<string> { "3023", "3008", "3116" };
+    public static List<string[]> Layers(string group, string key) {
+        var groups = new List<string> { group };
+        if (group != "default" && !(Link.Current == GameKind.Village && VILLAGE_NO_DEFAULT.Contains(group))) groups.Add("default");
+        var keys = new List<string> { key };
+        if (key == "mag-hc" && Link.Current == GameKind.Village) keys.Add("mag");
+        var outList = new List<string[]>();
+        foreach (var k in keys) foreach (var g in groups) outList.Add(new[] { g, k });
+        return outList;
     }
 
     // the zone's place as the window shows it: millimetres right, up, forward (right = -x)
@@ -95,9 +109,9 @@ static class Zones {
         return double.IsNaN(v) ? 0 : v * 1000;
     }
     public static string Axis(Dictionary<string, object> all, string group, string row) {
-        foreach (var g in group == "default" ? new[] { "default" } : new[] { group, "default" }) {
-            var gr = Child(all, g, false);
-            var z = gr == null ? null : Child(gr, FileKey(row), false);
+        foreach (var at in Layers(group, FileKey(row))) {
+            var gr = Child(all, at[0], false);
+            var z = gr == null ? null : Child(gr, at[1], false);
             object v;
             if (z != null && z.TryGetValue("axis", out v) && v is string && ((string)v == "x" || (string)v == "y" || (string)v == "z")) return (string)v;
         }
@@ -134,7 +148,7 @@ static class Zones {
         if (which == 3) { e.Remove("r"); return; }
         if (which == 4) { e.Remove("len"); return; }
         var p = PlaceMm(all, group, row);
-        p[which] = PlaceMm(all, "default", row)[which];
+        p[which] = Layers(group, k).Exists(at => at[0] == "default") ? PlaceMm(all, "default", row)[which] : 0;   // a gun that takes no "default": the mod's own
         e["x"] = Math.Round(-p[0] / 1000.0, 4); e["y"] = Math.Round(p[1] / 1000.0, 4); e["z"] = Math.Round(p[2] / 1000.0, 4);
     }
     // a zone's own entry for a group, as text (null = none): what UNDO / REDO put back

@@ -233,6 +233,9 @@ partial class MainWindow {
 
     // five times a second (Refresh2). The bridge's list is asked for by RefreshGame while this tab is open.
     void RefreshHolsters() {
+        // 2026-12-26 (EVP-T-252): Village keeps every spot at or below the head (the mod clamps UP to 0): the slider ends there too,
+        // so it cannot be dragged to a height the game throws away a second later
+        if (pouchSliders[1] != null) { int upMax = link.Kind == GameKind.Village ? 0 : (int)POUCH_MAX[1]; if (pouchSliders[1].Maximum != upMax) { pouchSyncing = true; pouchSliders[1].Maximum = upMax; pouchSyncing = false; } }
         if (holsterNote == null) return;
         if (bridge.Pid != 0 && bridge.Pid != holsterFoundPid && bridge.Vars.Count > 0) {   // a game just met: what it has now, for AS IT WAS
             holsterFoundPid = bridge.Pid;

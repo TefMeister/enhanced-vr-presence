@@ -248,6 +248,9 @@ static class RobotStick {
     // The Darkness (2026-12-06): its one-click start keeps the robot's command file in the game's test folder (PUPPET_CMD)
     static string Cmd { get {
         if (Link.Current == GameKind.Darkness && Link.CurrentFolder != null) return Path.Combine(Link.CurrentFolder, "puppet_cmd.json");
+        // 2026-12-26: the PUPPET_CMD environment value, the one puppet.py itself reads: a test (or another start script) names the file
+        string named = Environment.GetEnvironmentVariable("PUPPET_CMD");
+        if (!string.IsNullOrEmpty(named)) return named;
         return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "github-backups", "visceral-re8-vr", "dev-archive", "rebuild2", "tools", "sim", "puppet_cmd.json");
     } }
     public static bool There { get { return File.Exists(Cmd); } }

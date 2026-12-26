@@ -319,7 +319,7 @@ partial class MainWindow {
             zoneSliders[4].Value = (int)Math.Round(Math.Max(0, Math.Min(Zones.LEN_MAX_MM, length)));
             zoneSyncing = false;
         }
-        string gun = state.Gun == 3046 ? "the LEMI" : state.Gun > 0 ? "gun " + state.Gun : "all guns";
+        string gun = state.Gun > 0 ? The(GunWords) : "all guns";
         string hand = vrFace ? "your own hand: its sphere shows where it takes hold"   // 2026-12-09: no app hand on the VR face
                     : state.Zone != zonePicked ? "the hand is on its way" : state.Dock != 0 ? "the hand holds it as in play (its kept hold)" : "the hand at its middle (no kept hold for this part yet)";
         zoneInfo.Text = hand + ".   Setting " + gun + "'s own numbers (a row's reset: back to all guns').   Ctrl + a number: it opens this zone.";

@@ -300,7 +300,7 @@ partial class MainWindow {
         else if (IsMagTune(t))
             line = MagLine(t, now);
         else if (t == HandTarget.Weapon)
-            line = "THE SLIDERS MOVE: THE " + Setup.GunName(state.Gun).ToUpperInvariant() + " IN THE HAND (its own numbers, the same as the Weapon tab's)   ·   " +
+            line = "THE SLIDERS MOVE: " + The(GunWords).ToUpperInvariant() + " IN THE HAND (its own numbers, the same as the Weapon tab's)   ·   " +
                    now[0].ToString("0") + " / " + now[1].ToString("0") + " / " + now[2].ToString("0") + " mm   tilt " + now[3].ToString("0") + "   turn " + now[4].ToString("0") + "   roll " + now[5].ToString("0") + "°";
         else {
             string nums = "left/right " + now[0].ToString("0") + "   down/up " + now[1].ToString("0") + "   back/front " + now[2].ToString("0") + " mm";

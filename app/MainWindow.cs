@@ -210,6 +210,9 @@ partial class MainWindow : Form {
                  : "LOADED, " + Setup.GunName(gun) + " only: " + System.IO.Path.GetFileNameWithoutExtension(path) + " (what it had is kept in its before-load folder)");
             ReadKeys();
             zoneShown = null;
+            // 2026-12-26 (EVP-T-017): the game takes the weapon in hand's numbers from aim_live.json first (the fast file),
+            // and a load wrote zones.json only: the loaded aim never reached the game until a Weapon slider was touched
+            if (state.Gun > 0) { AimLive(Zones.Load(link.DataDir)); aimShown = null; weaponSeenSig = null; }
             if (gun > 0) Setup.Autosave(link.DataDir, gun);
         } catch (Exception ex) { Notice("NOT LOADED: " + ex.Message); }
     }
@@ -496,6 +499,7 @@ partial class MainWindow : Form {
         FreezeTick();
         HelpTick();
         if (ticks % 12 == 5) AutosaveTick();
+        if (TestHook.On && ticks % 4 == 1) TestHook.Tick(this, c => { string w; return helpWords.TryGetValue(c, out w) ? w : null; }, HotKey, ShowTab);   // 2026-12-26 (TestHook.cs)
         if (ticks % 60 == 11) ReflowWatch();             // RE8-191: a tab that filled itself while narrow is wrapped again
         if (ticks % 30 == 7) {                            // a second start of the app asked for something (Handoff.cs)
             string asked = Handoff.Take();
@@ -564,7 +568,7 @@ partial class MainWindow : Form {
         RefreshBody();
         RefreshGame();
         RefreshHand();
-        status.ForeColor = state.Alive && (state.Gun == 3046 || (dark && state.Gun != 0)) ? Term.Good : Term.Warn;
+        status.ForeColor = state.Alive && state.Gun != 0 ? Term.Good : Term.Warn;   // 2026-12-26: green with ANY gun in hand (was the LEMI only)
         var band = BandMove;
         bool ready = state.Alive && (band != null || state.Gun == 3046), moving = link.Puppet && link.Move != "";
         RefreshBand(band);

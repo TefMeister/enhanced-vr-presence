@@ -256,9 +256,13 @@ partial class MainWindow {
         if (ClientSize.Height != ch) ClientSize = new Size(ClientSize.Width, ch);
     }
 
+    // 2026-12-26 (EVP-T-009): the gun in hand by its name (the game sends it; else the setup name, else its number)
+    string GunWords { get { return !string.IsNullOrEmpty(state.GunName) ? state.GunName : state.Gun > 0 ? Setup.GunName(state.Gun) : "gun " + state.Gun; } }
+    // "the LEMI", and never "the the pistol" (a name that brings its own "the": Silent Hill 2's)
+    static string The(string name) { return name.StartsWith("the ", StringComparison.OrdinalIgnoreCase) ? name : "the " + name; }
     void Title() {
         if (tabTitle == null) return;
-        string gun = !state.Alive ? "no game" : state.Gun == 0 ? "no gun" : state.Gun == 3046 ? "LEMI" : "gun " + state.Gun;
+        string gun = !state.Alive ? "no game" : state.Gun == 0 ? "no gun" : GunWords.ToUpperInvariant();
         string t = TABS[tabNow].ToUpperInvariant() + "  ·  " + gun;
         if (tabTitle.Text != t) tabTitle.Text = t;
     }
