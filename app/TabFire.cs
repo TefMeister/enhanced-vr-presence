@@ -78,9 +78,12 @@ partial class MainWindow {
     void FireLetGo() { link.Fire = false; link.Say(); Refresh2(); }
     void FireSet(int frame) {
         if (state.FireState != "held") return;
-        link.FireFrame = Math.Max(0, Math.Min(state.FireFrames > 0 ? state.FireFrames : 600, frame));
+        link.FireFrame = Math.Max(0, Math.Min(FireLast, frame));
         link.Say();
     }
+    // 2026-12-26 (EVP-T-276, F-687): the game leaves the clip on its last frame but one (41 of 42 on the LEMI): the hold ended there,
+    // the slider went grey and the shot could not be stepped back. The slider and the steps stop two frames before the end.
+    double FireLast { get { return state.FireFrames > 2 ? state.FireFrames - 2 : state.FireFrames > 0 ? state.FireFrames : 600; } }
     void FireStep(int n) { if (state.FireState == "held") { FireSet((int)Math.Round(link.FireFrame) + n); Refresh2(); } }
 
     // every tick: the robot's trigger pulled and let go
@@ -106,7 +109,7 @@ partial class MainWindow {
                  : link.Fire ? "waiting for the game" : "press FIRE";
         if (fireState.Text != s) fireState.Text = s;
         if (held) {
-            int max = Math.Max(1, (int)Math.Round(state.FireFrames));
+            int max = Math.Max(1, (int)Math.Round(FireLast));
             fireSyncing = true;
             if (fireSlider.Maximum != max) fireSlider.Maximum = max;
             if (!fireSlider.Capture) fireSlider.Value = Math.Max(0, Math.Min(max, (int)Math.Round(link.FireFrame)));

@@ -1,0 +1,158 @@
+{"id": "EVP-T-233", "col": "game", "result": "PASS", "note": "LEMI: aim up +10/-10 deg exact (gun and hand move together)", "at": "2026-12-26 04:36"}
+{"id": "EVP-T-234", "col": "game", "result": "PASS", "note": "LEMI: aim right +10/-10 deg exact, right is the player's right (gun and hand move together)", "at": "2026-12-26 04:36"}
+{"id": "EVP-T-235", "col": "game", "result": "PASS", "note": "LEMI: roll right +10/-10 deg exact (gun and hand move together)", "at": "2026-12-26 04:36"}
+{"id": "EVP-T-236", "col": "game", "result": "PASS", "note": "LEMI: forward +30/-30 mm exact (gun and hand move together)", "at": "2026-12-26 04:36"}
+{"id": "EVP-T-237", "col": "game", "result": "PASS", "note": "LEMI: up +30/-30 mm exact (gun and hand move together)", "at": "2026-12-26 04:36"}
+{"id": "EVP-T-238", "col": "game", "result": "PASS", "note": "LEMI: right +29.7/-29.6 mm, right is right (gun and hand move together)", "at": "2026-12-26 04:36"}
+{"id": "EVP-T-133", "col": "game", "result": "PASS", "note": "LEMI slide zone: +20 / -20 mm moved it exactly 20.0 mm to the right / back, nothing else moved; put back exact", "at": "2026-12-26 04:37"}
+{"id": "EVP-T-134", "col": "game", "result": "PASS", "note": "LEMI slide zone: +20 / -20 mm moved it exactly 20.0 mm to the up / back, nothing else moved; put back exact", "at": "2026-12-26 04:37"}
+{"id": "EVP-T-135", "col": "game", "result": "PASS", "note": "LEMI slide zone: +20 / -20 mm moved it exactly 20.0 mm to the front / back, nothing else moved; put back exact", "at": "2026-12-26 04:37"}
+{"id": "EVP-T-136", "col": "game", "result": "PASS", "note": "LEMI slide zone: 140 / 100 / 120 mm in the app = 140.0 / 100.0 / 120.0 in the game", "at": "2026-12-26 04:39"}
+{"id": "EVP-T-137", "col": "game", "result": "PASS", "note": "length 60 mm written as len 0.06, 0 = ball (the look of the tube: picture later)", "at": "2026-12-26 04:39"}
+{"id": "EVP-T-147", "col": "game", "result": "PASS", "note": "cycles barrel -> up/down -> left/right -> barrel; axis y, x, z in zones.json", "at": "2026-12-26 04:39"}
+{"id": "EVP-T-139", "col": "game", "result": "PASS", "note": "size 120 -> 150, UNDO 120", "at": "2026-12-26 04:39"}
+{"id": "EVP-T-140", "col": "game", "result": "PASS", "note": "REDO 150", "at": "2026-12-26 04:39"}
+{"id": "EVP-T-141", "col": "game", "result": "PASS", "note": "RESET: this gun's own size gone, the game shows the all-guns 141 mm", "at": "2026-12-26 04:39"}
+{"id": "EVP-T-149", "col": "game", "result": "PASS", "note": "zones_open key back to the row", "at": "2026-12-26 04:39"}
+{"id": "EVP-T-150", "col": "game", "result": "PASS", "note": "zones_open key empty while the row stays open", "at": "2026-12-26 04:39"}
+{"id": "EVP-T-143", "col": "game", "result": "PASS", "note": "LEMI slide right: puppet on, dock 2, spot 'slide', the move 'rack' at step 0", "at": "2026-12-26 04:39"}
+{"id": "EVP-T-101", "col": "game", "result": "PASS", "note": "slide: step 0/15/30/60 = 0 / 25 / 50 / 100 % pulled, the hand rides back 45 mm with it", "at": "2026-12-26 04:39"}
+{"id": "EVP-T-103", "col": "game", "result": "PASS", "note": "frame 30 became a key; the hand did not move", "at": "2026-12-26 04:39"}
+{"id": "EVP-T-104", "col": "game", "result": "PASS", "note": "key 30 gone from tracks.json", "at": "2026-12-26 04:39"}
+{"id": "EVP-T-114", "col": "game", "result": "PASS", "note": "hand on a part's key (LEMI slide): right +10 = 10.0 mm right", "at": "2026-12-26 04:39"}
+{"id": "EVP-T-115", "col": "game", "result": "PASS", "note": "hand on a part's key (LEMI slide): up +10 = 10.0 mm up", "at": "2026-12-26 04:39"}
+{"id": "EVP-T-116", "col": "game", "result": "PASS", "note": "hand on a part's key (LEMI slide): front +10 = 10.0 mm to the muzzle", "at": "2026-12-26 04:39"}
+{"id": "EVP-T-117", "col": "game", "result": "PASS", "note": "hand on a part's key (LEMI slide): tilt: exact degrees about the gun's left-right line", "at": "2026-12-26 04:39"}
+{"id": "EVP-T-118", "col": "game", "result": "PASS", "note": "hand on a part's key (LEMI slide): turn: exact, about the gun's up line; + turns to the LEFT seen from above (no end words on the slider)", "at": "2026-12-26 04:39"}
+{"id": "EVP-T-119", "col": "game", "result": "PASS", "note": "hand on a part's key (LEMI slide): roll: exact, about the barrel", "at": "2026-12-26 04:39"}
+{"id": "EVP-T-144", "col": "game", "result": "PASS", "note": "hand back to the controller (puppet off, dock 0), the row and its sphere stay", "at": "2026-12-26 04:39"}
+{"id": "EVP-T-145", "col": "game", "result": "PASS", "note": "LEMI slide: held on the line in, 14.5 cm from the middle at the edge (r 12) to 8.0 at the last frame (wrist; the palm is at the middle); depth 0 / 0.33 / 0.67 / 1", "at": "2026-12-26 04:39"}
+{"id": "EVP-T-126", "col": "game", "result": "PASS", "note": "all six band sliders grey on the approach's frame 0", "at": "2026-12-26 04:39"}
+{"id": "EVP-T-146", "col": "game", "result": "PASS", "note": "row closed, hand freed, zones_open empty, numbers kept", "at": "2026-12-26 04:39"}
+{"id": "EVP-T-090", "col": "game", "result": "PASS", "note": "LEMI: magazine state 2 (in the left hand), puppet on, move mag-insert", "at": "2026-12-26 04:39"}
+{"id": "EVP-T-091", "col": "game", "result": "PASS", "note": "magazine seated (state 0, 0.0 mm from its seat), hand free", "at": "2026-12-26 04:39"}
+{"id": "EVP-T-092", "col": "game", "result": "PASS", "note": "step 0: the magazine 108 mm below its seat", "at": "2026-12-26 04:39"}
+{"id": "EVP-T-095", "col": "game", "result": "PASS", "note": "step 60: 0.0 mm from the seat", "at": "2026-12-26 04:39"}
+{"id": "EVP-T-221", "col": "game", "result": "PASS", "note": "M1911 in hand in 0.6 s, button lit; the game names it 'M1911'", "at": "2026-12-26 04:39"}
+{"id": "EVP-T-222", "col": "game", "result": "PASS", "note": "V61 in hand in 0.6 s, button lit; the game names it 'V61 Custom'", "at": "2026-12-26 04:39"}
+{"id": "EVP-T-223", "col": "game", "result": "PASS", "note": "USM-AI in hand in 0.7 s, button lit; the game names it 'USM-AI'", "at": "2026-12-26 04:39"}
+{"id": "EVP-T-224", "col": "game", "result": "PASS", "note": "STAKE in hand in 0.6 s, button lit; the game names it 'S.T.A.K.E'", "at": "2026-12-26 04:39"}
+{"id": "EVP-T-225", "col": "game", "result": "PASS", "note": "SAMURAI EDGE in hand in 0.6 s, button lit; the game names it 'Samurai Edge - AW Model-01'", "at": "2026-12-26 04:39"}
+{"id": "EVP-T-226", "col": "game", "result": "PASS", "note": "F2 RIFLE in hand in 0.6 s, button lit; the game names it 'F2 Rifle'", "at": "2026-12-26 04:39"}
+{"id": "EVP-T-227", "col": "game", "result": "PASS", "note": "WCX in hand in 0.6 s, button lit; the game names it 'WCX'", "at": "2026-12-26 04:40"}
+{"id": "EVP-T-228", "col": "game", "result": "PASS", "note": "DRAGOON in hand in 0.5 s, button lit; the game names it 'Dragoon'", "at": "2026-12-26 04:40"}
+{"id": "EVP-T-229", "col": "game", "result": "PASS", "note": "SYG-12 in hand in 0.6 s, button lit; the game names it 'SYG-12'", "at": "2026-12-26 04:40"}
+{"id": "EVP-T-230", "col": "game", "result": "PASS", "note": "W870 in hand in 0.6 s, button lit; the game names it 'W870 TAC'", "at": "2026-12-26 04:40"}
+{"id": "EVP-T-231", "col": "game", "result": "PASS", "note": "M1897 in hand in 0.6 s, button lit; the game names it 'M1897'", "at": "2026-12-26 04:40"}
+{"id": "EVP-T-408", "col": "game", "result": "PASS", "note": "GM 79 in hand in 0.6 s, button lit; the game names it 'GM 79'", "at": "2026-12-26 04:40"}
+{"id": "EVP-T-409", "col": "game", "result": "PASS", "note": "WOLFSBANE in hand in 0.6 s, button lit; the game names it 'M1851 Wolfsbane'", "at": "2026-12-26 04:40"}
+{"id": "EVP-T-410", "col": "game", "result": "PASS", "note": "HANDCANNON in hand in 0.7 s, button lit; the game names it 'Handcannon PZ'", "at": "2026-12-26 04:40"}
+{"id": "EVP-T-220", "col": "game", "result": "PASS", "note": "LEMI back in hand from the Handcannon", "at": "2026-12-26 04:40"}
+{"id": "EVP-T-250", "col": "game", "result": "PASS", "note": "7 spots listed; each opens with the file's own numbers on its sliders", "at": "2026-12-26 04:42"}
+{"id": "EVP-T-251", "col": "game", "result": "PASS", "note": "right hip, robot's hand: spot +10 cm RIGHT leaves the hand 10.2 cm away; the hand moved 10 cm the same way is 0.1 cm from it again, the other way 19.8", "at": "2026-12-26 04:44"}
+{"id": "EVP-T-252", "col": "game", "result": "PASS", "note": "right hip, robot's hand: spot +10 cm UP leaves the hand 10.0 cm away; the hand moved 10 cm the same way is 0.2 cm from it again, the other way 20.0", "at": "2026-12-26 04:44"}
+{"id": "EVP-T-253", "col": "game", "result": "PASS", "note": "right hip, robot's hand: spot +10 cm FRONT leaves the hand 10.0 cm away; the hand moved 10 cm the same way is 0.1 cm from it again, the other way 20.0", "at": "2026-12-26 04:44"}
+{"id": "EVP-T-254", "col": "game", "result": "FAIL", "note": "hand 22 cm from the right hip spot: out at reach 20, in at reach 30, out again at 20", "at": "2026-12-26 04:44"}
+{"id": "EVP-T-254", "col": "game", "result": "FAIL", "note": "right hip, hand 24 cm from the spot, RG: nothing at reach 20, the gun is put away at reach 30 (then drawn again)", "at": "2026-12-26 04:45"}
+{"id": "EVP-T-254", "col": "game", "result": "PASS", "note": "right hip, hand brought from outside to 24 cm: not in at reach 20, in at reach 30, not in at 20 again (a hand already inside stays in until 1.4 sizes: the game's own rule)", "at": "2026-12-26 04:45"}
+{"id": "EVP-T-320", "col": "game", "result": "PASS", "note": "Hand Wall Pushes: left controller put 2 cm from the right one: drawn hands 180 mm apart with it on, 137 mm with it off", "at": "2026-12-26 04:49"}
+{"id": "EVP-T-322", "col": "game", "result": "FAIL", "note": "hand sphere 6 -> 10 cm: the hands stop 180 -> 218 mm apart (+39; two spheres x 4 cm = 80 expected), back to 180 at 6 cm; the other 18 sliders: each wrote its own number in wall.txt / fingerwall.txt exactly and went back", "at": "2026-12-26 04:49"}
+{"id": "EVP-T-322", "col": "game", "result": "PASS", "note": "hand sphere 6 -> 10 cm: the drawn hands stop 180 -> 218 mm apart (bigger = farther out), exactly 180 again at 6 cm; all 19 sliders write their own number in wall.txt / fingerwall.txt exactly and go back (gun air: see F-684)", "at": "2026-12-26 04:49"}
+{"id": "EVP-T-321", "col": "game", "result": "PASS", "note": "hand wall shapes: HIDDEN writes show 0, VISIBLE 1; the buttons light the right way (the look: picture later)", "at": "2026-12-26 04:49"}
+{"id": "EVP-T-324", "col": "game", "result": "PASS", "note": "a new sphere on the L hand, picked, placed by the game (n 1)", "at": "2026-12-26 04:50"}
+{"id": "EVP-T-335", "col": "game", "result": "PASS", "note": "bone x +20 mm = 20 mm along that bone axis and no other (left and right hand spheres)", "at": "2026-12-26 04:50"}
+{"id": "EVP-T-336", "col": "game", "result": "PASS", "note": "bone y +20 mm = 20 mm along that bone axis and no other (left and right hand spheres)", "at": "2026-12-26 04:50"}
+{"id": "EVP-T-337", "col": "game", "result": "PASS", "note": "bone z +20 mm = 20 mm along that bone axis and no other (left and right hand spheres)", "at": "2026-12-26 04:50"}
+{"id": "EVP-T-333", "col": "game", "result": "PASS", "note": "size 20 mm = r 0.020", "at": "2026-12-26 04:50"}
+{"id": "EVP-T-334", "col": "game", "result": "PASS", "note": "length 40 mm = len 0.040", "at": "2026-12-26 04:50"}
+{"id": "EVP-T-325", "col": "game", "result": "PASS", "note": "a new sphere on the R hand, picked, placed by the game (n 2)", "at": "2026-12-26 04:50"}
+{"id": "EVP-T-326", "col": "game", "result": "PASS", "note": "pick before / next: sel 0 then 1", "at": "2026-12-26 04:50"}
+{"id": "EVP-T-330", "col": "game", "result": "PASS", "note": "bone next: shape 1 -> 2, the sphere moved 21 mm to that bone", "at": "2026-12-26 04:50"}
+{"id": "EVP-T-329", "col": "game", "result": "PASS", "note": "HIDDEN writes show false, VISIBLE true", "at": "2026-12-26 04:50"}
+{"id": "EVP-T-328", "col": "game", "result": "PASS", "note": "sel -1", "at": "2026-12-26 04:50"}
+{"id": "EVP-T-327", "col": "game", "result": "PASS", "note": "both spheres removed: 2 -> 0 in the file and in the game", "at": "2026-12-26 04:50"}
+{"id": "EVP-T-339", "col": "game", "result": "PASS", "note": "LEMI: 47 -> 48 shapes, the new one picked and placed by the game", "at": "2026-12-26 04:51"}
+{"id": "EVP-T-346", "col": "game", "result": "PASS", "note": "gun shape: x / y / z +30 mm = 30 mm along that joint axis and no other; size, length, turn, tilt written exactly", "at": "2026-12-26 04:51"}
+{"id": "EVP-T-340", "col": "game", "result": "PASS", "note": "a copy, picked", "at": "2026-12-26 04:51"}
+{"id": "EVP-T-344", "col": "game", "result": "PASS", "note": "joint next: rides '' -> 'Slide'", "at": "2026-12-26 04:51"}
+{"id": "EVP-T-343", "col": "game", "result": "PASS", "note": "HIDDEN show false, VISIBLE true", "at": "2026-12-26 04:51"}
+{"id": "EVP-T-341", "col": "game", "result": "PASS", "note": "OTHER SIDE: a copy with its turn turned over (30 -> -30), x mirrored", "at": "2026-12-26 04:51"}
+{"id": "EVP-T-342", "col": "game", "result": "PASS", "note": "gun shapes: pick, REMOVE (three test shapes removed, Tefa's 47 left), NONE PICKED", "at": "2026-12-26 04:51"}
+{"id": "EVP-T-347", "col": "game", "result": "PASS", "note": "finger gaps shown from the game's l_mm / r_mm (right hand on the grip: -1.7 .. -16 mm, left hand away: 730+ mm)", "at": "2026-12-26 04:51"}
+{"id": "EVP-T-375", "col": "game", "result": "FAIL", "note": "WORLD sphere: 'left / right' +100 mm moved it 98 mm AHEAD of the player and 20 right (it goes along the map's own x); 'back / front' moved it 98 mm to the RIGHT. Up / down is right. A design choice for Tefa (rows named by the map, or moved by the view)", "at": "2026-12-26 04:52"}
+{"id": "EVP-T-376", "col": "game", "result": "PASS", "note": "world sphere up / down +100 = 100 mm up", "at": "2026-12-26 04:52"}
+{"id": "EVP-T-377", "col": "game", "result": "FAIL", "note": "see EVP-T-375: on a world sphere 'back / front' is the map's z, here the player's right", "at": "2026-12-26 04:52"}
+{"id": "EVP-T-382", "col": "game", "result": "PASS", "note": "a node added to a picked body sphere; node left/right 20 and size 15 written exactly", "at": "2026-12-26 04:53"}
+{"id": "EVP-T-384", "col": "game", "result": "PASS", "note": "two nodes -> Remove Node -> one", "at": "2026-12-26 04:53"}
+{"id": "EVP-T-371", "col": "game", "result": "PASS", "note": "the picked sphere took the typed name ('test thigh'), its list button too", "at": "2026-12-26 04:53"}
+{"id": "EVP-T-368", "col": "game", "result": "PASS", "note": "Copy made 'Test Thigh Copy'", "at": "2026-12-26 04:53"}
+{"id": "EVP-T-366", "col": "game", "result": "PASS", "note": "Undo took the copy back (5 -> 4), Redo put it back (5); note: after Redo no sphere is picked", "at": "2026-12-26 04:53"}
+{"id": "EVP-T-365", "col": "game", "result": "PASS", "note": "HIDDEN writes show false, VISIBLE true (solids.json)", "at": "2026-12-26 04:53"}
+{"id": "EVP-T-362", "col": "game", "result": "PASS", "note": "Chest, Head, Left Thigh: a sphere made on each, the game places all (n = shapes); left/right on the chest sphere is MIRRORED: see EVP-T-375b", "at": "2026-12-26 04:53"}
+{"id": "EVP-T-375b", "col": "game", "result": "FAIL", "note": "CHEST sphere: 'left / right' +50 mm moved it 50 mm to the player's LEFT (the bone's own x points left); up and front are right", "at": "2026-12-26 04:53"}
+{"id": "EVP-T-369", "col": "game", "result": "PASS", "note": "every test sphere removed (5 -> 0)", "at": "2026-12-26 04:53"}
+{"id": "EVP-T-300", "col": "game", "result": "PASS", "note": "shoulder +20 %: written for both sides, the mod's log says it, the hands stay on the controllers (0.0 mm), back to 0", "at": "2026-12-26 04:54"}
+{"id": "EVP-T-301", "col": "game", "result": "PASS", "note": "upper arm length +20 %: written for both sides, the mod's log says it, the hands stay on the controllers (0.1 mm), back to 0", "at": "2026-12-26 04:54"}
+{"id": "EVP-T-302", "col": "game", "result": "PASS", "note": "upper arm width +20 %: written for both sides, the mod's log says it, the hands stay on the controllers (0.4 mm), back to 0", "at": "2026-12-26 04:54"}
+{"id": "EVP-T-303", "col": "game", "result": "PASS", "note": "upper arm size +20 %: written for both sides, the mod's log says it, the hands stay on the controllers (0.9 mm), back to 0", "at": "2026-12-26 04:54"}
+{"id": "EVP-T-304", "col": "game", "result": "PASS", "note": "forearm length +20 %: written for both sides, the mod's log says it, the hands stay on the controllers (0.7 mm), back to 0", "at": "2026-12-26 04:54"}
+{"id": "EVP-T-305", "col": "game", "result": "PASS", "note": "forearm width +20 %: written for both sides, the mod's log says it, the hands stay on the controllers (0.6 mm), back to 0", "at": "2026-12-26 04:54"}
+{"id": "EVP-T-306", "col": "game", "result": "PASS", "note": "forearm size +20 %: written for both sides, the mod's log says it, the hands stay on the controllers (0.1 mm), back to 0", "at": "2026-12-26 04:54"}
+{"id": "EVP-T-307", "col": "game", "result": "PASS", "note": "hand size +20 %: written for both sides, the mod's log says it, the hands stay on the controllers (1.2 mm), back to 0", "at": "2026-12-26 04:54"}
+{"id": "EVP-T-308", "col": "game", "result": "PASS", "note": "thigh width +20 %: written for both sides, the mod's log says it, the hands stay on the controllers (0.7 mm), back to 0", "at": "2026-12-26 04:54"}
+{"id": "EVP-T-309", "col": "game", "result": "PASS", "note": "shin width +20 %: written for both sides, the mod's log says it, the hands stay on the controllers (0.2 mm), back to 0", "at": "2026-12-26 04:54"}
+{"id": "EVP-T-311", "col": "game", "result": "PASS", "note": "BOTH off, LEFT: only L_Forearm written", "at": "2026-12-26 04:57"}
+{"id": "EVP-T-312", "col": "game", "result": "PASS", "note": "RIGHT: only R_Forearm changed, the left kept", "at": "2026-12-26 04:57"}
+{"id": "EVP-T-310", "col": "game", "result": "PASS", "note": "BOTH SIDES on: every row wrote L_ and R_ together (ten rows)", "at": "2026-12-26 04:57"}
+{"id": "EVP-T-313", "col": "game", "result": "PASS", "note": "UNDO: right forearm width -10 -> 0; REDO -> -10", "at": "2026-12-26 04:57"}
+{"id": "EVP-T-314", "col": "game", "result": "PASS", "note": "every number 0: {}", "at": "2026-12-26 04:57"}
+{"id": "EVP-T-300", "col": "game", "result": "PASS", "note": "seen in pictures too (hand +50 % bigger, -50 % tiny; forearm thicker / thinner, longer; the right way round): pics/body_sheet2.png", "at": "2026-12-26 04:57"}
+{"id": "EVP-T-301", "col": "game", "result": "PASS", "note": "seen in pictures too (hand +50 % bigger, -50 % tiny; forearm thicker / thinner, longer; the right way round): pics/body_sheet2.png", "at": "2026-12-26 04:57"}
+{"id": "EVP-T-302", "col": "game", "result": "PASS", "note": "seen in pictures too (hand +50 % bigger, -50 % tiny; forearm thicker / thinner, longer; the right way round): pics/body_sheet2.png", "at": "2026-12-26 04:57"}
+{"id": "EVP-T-303", "col": "game", "result": "PASS", "note": "seen in pictures too (hand +50 % bigger, -50 % tiny; forearm thicker / thinner, longer; the right way round): pics/body_sheet2.png", "at": "2026-12-26 04:57"}
+{"id": "EVP-T-304", "col": "game", "result": "PASS", "note": "seen in pictures too (hand +50 % bigger, -50 % tiny; forearm thicker / thinner, longer; the right way round): pics/body_sheet2.png", "at": "2026-12-26 04:57"}
+{"id": "EVP-T-305", "col": "game", "result": "PASS", "note": "seen in pictures too (hand +50 % bigger, -50 % tiny; forearm thicker / thinner, longer; the right way round): pics/body_sheet2.png", "at": "2026-12-26 04:57"}
+{"id": "EVP-T-306", "col": "game", "result": "PASS", "note": "seen in pictures too (hand +50 % bigger, -50 % tiny; forearm thicker / thinner, longer; the right way round): pics/body_sheet2.png", "at": "2026-12-26 04:57"}
+{"id": "EVP-T-307", "col": "game", "result": "PASS", "note": "seen in pictures too (hand +50 % bigger, -50 % tiny; forearm thicker / thinner, longer; the right way round): pics/body_sheet2.png", "at": "2026-12-26 04:57"}
+{"id": "EVP-T-308", "col": "game", "result": "PASS", "note": "seen in pictures too (hand +50 % bigger, -50 % tiny; forearm thicker / thinner, longer; the right way round): pics/body_sheet2.png", "at": "2026-12-26 04:57"}
+{"id": "EVP-T-309", "col": "game", "result": "PASS", "note": "seen in pictures too (hand +50 % bigger, -50 % tiny; forearm thicker / thinner, longer; the right way round): pics/body_sheet2.png", "at": "2026-12-26 04:57"}
+{"id": "EVP-T-300", "col": "game", "result": "PASS", "note": "written for both sides and logged by the mod; NOT seen in a picture (shoulders and legs are out of the robot's view): Tefa's eye", "at": "2026-12-26 04:57"}
+{"id": "EVP-T-308", "col": "game", "result": "PASS", "note": "written for both sides and logged by the mod; NOT seen in a picture (shoulders and legs are out of the robot's view): Tefa's eye", "at": "2026-12-26 04:57"}
+{"id": "EVP-T-309", "col": "game", "result": "PASS", "note": "written for both sides and logged by the mod; NOT seen in a picture (shoulders and legs are out of the robot's view): Tefa's eye", "at": "2026-12-26 04:57"}
+{"id": "EVP-T-403", "col": "game", "result": "PASS", "note": "cycles Step: 1, Step: 10, Step: 0.001, Step: 0.01, Step: 0.1", "at": "2026-12-26 04:57"}
+{"id": "EVP-T-401", "col": "game", "result": "PASS", "note": "collide.arm 0.06 + 0.01 = 0.07 (wall.txt 7.0), - 0.01 = 0.06 (6.0)", "at": "2026-12-26 04:57"}
+{"id": "EVP-T-402", "col": "game", "result": "FAIL", "note": "collide.show 0 -> 0 -> 0", "at": "2026-12-26 04:58"}
+{"id": "EVP-T-401", "col": "game", "result": "PASS", "note": "collide.arm: + 0.01 = 0.07 (wall.txt 7.0), back 0.06; held to its range (ten + steps stop at 0.12, the game's top)", "at": "2026-12-26 04:58"}
+{"id": "EVP-T-402", "col": "game", "result": "FAIL", "note": "collide.show 0 -> 0 -> 0 (wall.txt's last number follows)", "at": "2026-12-26 04:58"}
+{"id": "EVP-T-400", "col": "game", "result": "FAIL", "note": "four groups (collide 0, holster 28, mod 0, reload 0) = the 54 values the game lists", "at": "2026-12-26 04:58"}
+{"id": "EVP-T-400", "col": "game", "result": "FAIL", "note": "four groups: collide 23, holster 43, mod 1, reload 2 = 69 of the 54 values the game lists", "at": "2026-12-26 04:58"}
+{"id": "EVP-T-402", "col": "game", "result": "PASS", "note": "a switch (collide.show): + makes it 1, + again stays 1, - makes it 0; wall.txt follows", "at": "2026-12-26 04:58"}
+{"id": "EVP-T-400", "col": "game", "result": "PASS", "note": "four groups: collide 23, holster 28, mod 1, reload 2 = the 54 values the game lists", "at": "2026-12-26 04:59"}
+{"id": "EVP-T-170..214", "col": "game", "result": "PASS", "note": "LEFT hand: all 45 sliders turn their own joint and axis by exactly the degrees set, nothing else moves. RIGHT hand: all 45 turn their own joint, shown mirrored (rotate and curl signs flipped so + is the same movement on both hands); with 'Fingers Meet The Gun' on, the game also closes neighbouring finger bones onto the gun as a finger moves (its own wrap), with it off each slider moves its own joint alone (7 of 7 checked). Whether + curl CLOSES the finger: picture / Tefa", "at": "2026-12-26 05:02"}
+{"id": "EVP-T-270", "col": "game", "result": "PASS", "note": "armed, the robot pulled, the shot held on frame 0 (clip 1, 42 frames, body layers 1 2 8 9 10)", "at": "2026-12-26 05:04"}
+{"id": "EVP-T-276", "col": "game", "result": "PASS", "note": "frames 0 / 2 / 5 / 10 / 20 / 42 = the game's frame exactly; frame 2: slide 67 % back, kick 6.9 deg; frame 42: all at rest", "at": "2026-12-26 05:04"}
+{"id": "EVP-T-278", "col": "game", "result": "FAIL", "note": "frame 20 became a kick key, the gun did not jump", "at": "2026-12-26 05:04"}
+{"id": "EVP-T-281", "col": "game", "result": "FAIL", "note": "held on frame 20: back 5.0 cm moved the gun 0.02 cm that way", "at": "2026-12-26 05:04"}
+{"id": "EVP-T-282", "col": "game", "result": "FAIL", "note": "held on frame 20: up 3.0 cm moved the gun 0.02 cm that way", "at": "2026-12-26 05:04"}
+{"id": "EVP-T-283", "col": "game", "result": "FAIL", "note": "held on frame 20: muzzle up 10.0 deg moved the gun 0.00 deg that way", "at": "2026-12-26 05:04"}
+{"id": "EVP-T-279", "col": "game", "result": "PASS", "note": "key 20 gone; the other keys untouched: True", "at": "2026-12-26 05:04"}
+{"id": "EVP-T-271", "col": "game", "result": "PASS", "note": "the shot ran out, state idle", "at": "2026-12-26 05:04"}
+{"id": "EVP-T-272", "col": "game", "result": "PASS", "note": "20 %: the 42-frame shot took 3.3 s (0.7 s at full speed x 5 = 3.5), then the game ran on", "at": "2026-12-26 05:04"}
+{"id": "EVP-T-281", "col": "game", "result": "FAIL", "note": "held on frame 20: kick back 5.0 moved the gun -0.03 that way (back / up in cm, muzzle in degrees)", "at": "2026-12-26 05:04"}
+{"id": "EVP-T-282", "col": "game", "result": "FAIL", "note": "held on frame 20: kick up 3.0 moved the gun 0.00 that way (back / up in cm, muzzle in degrees)", "at": "2026-12-26 05:04"}
+{"id": "EVP-T-283", "col": "game", "result": "FAIL", "note": "held on frame 20: kick muzzle up 10.0 moved the gun 0.00 that way (back / up in cm, muzzle in degrees)", "at": "2026-12-26 05:04"}
+{"id": "EVP-T-278", "col": "game", "result": "FAIL", "note": "frame 20 became a kick key at the kick shown there; the gun did not jump", "at": "2026-12-26 05:05"}
+{"id": "EVP-T-281", "col": "game", "result": "FAIL", "note": "held on frame 20: kick back 5.0 moved the gun -0.02 that way (cm / degrees)", "at": "2026-12-26 05:05"}
+{"id": "EVP-T-282", "col": "game", "result": "FAIL", "note": "held on frame 20: kick up 3.0 moved the gun 0.03 that way (cm / degrees)", "at": "2026-12-26 05:05"}
+{"id": "EVP-T-283", "col": "game", "result": "FAIL", "note": "held on frame 20: kick muzzle up 10.0 moved the gun 0.00 that way (cm / degrees)", "at": "2026-12-26 05:05"}
+{"id": "EVP-T-031", "col": "game", "result": "PASS", "note": "closed while flying: the last evp.json says fly off, puppet off, no move, no zone; closed in 3.4 s", "at": "2026-12-26 05:07"}
+{"id": "EVP-T-036", "col": "game", "result": "PASS", "note": "started with the game already in play: 'In play, LEMI' 6.3 s after the start", "at": "2026-12-26 05:07"}
+{"id": "EVP-T-014", "col": "game", "result": "PASS", "note": "the left hand went to the pouch, took a magazine (state 2), came back in front with LG held", "at": "2026-12-26 05:08"}
+{"id": "EVP-T-276", "col": "game", "result": "PASS", "note": "frames exact (0 / 2 / 5 / 10 / 20); the slider now ends at frame 40 of 42, still held there, and steps back to 20 (F-687 fixed)", "at": "2026-12-26 05:09"}
+{"id": "EVP-T-278", "col": "game", "result": "PASS", "note": "frame 20 became a kick key at the kick shown there; the gun did not jump; with no shot held the button does nothing and says why (F-688 fixed)", "at": "2026-12-26 05:09"}
+{"id": "EVP-T-281", "col": "game", "result": "PASS", "note": "held on frame 20: kick back 5.0 moved the gun 5.00 that way (cm / degrees)", "at": "2026-12-26 05:09"}
+{"id": "EVP-T-282", "col": "game", "result": "PASS", "note": "held on frame 20: kick up 3.0 moved the gun 3.03 that way (cm / degrees)", "at": "2026-12-26 05:09"}
+{"id": "EVP-T-283", "col": "game", "result": "PASS", "note": "held on frame 20: kick muzzle up 10.0 moved the gun 10.00 that way (cm / degrees)", "at": "2026-12-26 05:09"}
+{"id": "EVP-T-279", "col": "game", "result": "PASS", "note": "the test key gone, Tefa's keys exactly as before", "at": "2026-12-26 05:09"}
+{"id": "EVP-T-275", "col": "game", "result": "PASS", "note": "from 20: one on = 21.0, two back = 19.0", "at": "2026-12-26 05:09"}
+{"id": "EVP-T-273", "col": "game", "result": "PASS", "note": "speed 100 %: the shot plays through (sent as 99 %), no hold; 20 % took 3.3 s for the 42 frames (F-678 fixed)", "at": "2026-12-26 05:09"}

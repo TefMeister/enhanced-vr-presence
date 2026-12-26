@@ -106,8 +106,11 @@ partial class MainWindow {
         RefreshKick();
     }
     bool KickHeld { get { return state.FireState == "held"; } }
+    // 2026-12-26 (EVP-T-278, F-688): with no shot held there is no frame to see: the kick's buttons and sliders then worked on
+    // the last held frame (frame 0 after FIRE) unseen, and REMOVE KICK KEY took the first key away
+    bool KickNoShot() { if (KickHeld) return false; Notice("THE KICK: hold a shot first (FIRE), then its frame's kick is set here"); return true; }
     void KickKeyHere() {
-        if (state.Gun <= 0) return;
+        if (state.Gun <= 0 || KickNoShot()) return;
         var all = KickLoad();
         var keys = KickEffective(all, KickGroup);
         if (keys.Exists(k => (int)Math.Round(k[0]) == KickFrame)) { KickSave(all, keys); return; }
@@ -116,12 +119,13 @@ partial class MainWindow {
         KickSave(all, keys);
     }
     void KickRemove() {
+        if (KickNoShot()) return;
         var all = KickLoad();
         var keys = KickEffective(all, KickGroup);
         if (keys.RemoveAll(k => (int)Math.Round(k[0]) == KickFrame) > 0) KickSave(all, keys);
     }
     void KickSet(int which, double v) {
-        if (state.Gun <= 0) return;
+        if (state.Gun <= 0 || KickNoShot()) return;
         var all = KickLoad();
         var keys = KickEffective(all, KickGroup);
         var key = keys.Find(k => (int)Math.Round(k[0]) == KickFrame);

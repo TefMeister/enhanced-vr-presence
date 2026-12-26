@@ -18,7 +18,24 @@ static class Zones {
     // (The Darkness's port reads it as "part", vr_zones_link.cpp)
     public static string FileKey(string row) { return row == "part" && Link.Current != GameKind.Darkness ? "slide" : row; }
 
+    // 2026-12-26 (EVP-T-130): the gun in hand (MainWindow keeps it), so a row is named for what the part IS on that gun: every
+    // gun's "part" row read "slide, right", also on a rifle's bolt, the GM 79's barrel and a revolver's drum
+    public static int GunNow;
+    static readonly HashSet<int> VILLAGE_BOLT = new HashSet<int> { 3042, 3087 }, VILLAGE_HANDLE = new HashSet<int> { 3049, 3125, 3129, 3048, 3086 },
+                                 VILLAGE_PUMP = new HashSet<int> { 3021, 3085, 3036, 3084, 3147 }, VILLAGE_DRUM = new HashSet<int> { 3008, 3116 };
+    const int VILLAGE_GM79 = 3023, VILLAGE_WOLFSBANE = 3008;
     public static string Label(string row) {
+        if (Link.Current == GameKind.Village) {
+            if (row == "part") {
+                if (VILLAGE_BOLT.Contains(GunNow)) return "bolt";
+                if (VILLAGE_HANDLE.Contains(GunNow)) return "charging handle";
+                if (GunNow == VILLAGE_GM79) return "barrel";
+                if (VILLAGE_DRUM.Contains(GunNow)) return "the drum";
+            }
+            if (row == "grip" && VILLAGE_PUMP.Contains(GunNow)) return "pump";
+            if (row == "well" && GunNow == VILLAGE_GM79) return "the chamber";
+            if (row == "well" && GunNow == VILLAGE_WOLFSBANE) return "the loading cover";
+        }
         switch (row) {
             case "mag": return "magazine";
             case "mag-hc": return "big magazine";

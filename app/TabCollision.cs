@@ -27,6 +27,13 @@ partial class MainWindow {
     // 2026-12-17 (RE8-164 stage 2): a FINE row (a length whose whole range is under WALL_FINE_M: the finger shapes' radii
     // and airs) is shown in mm and steps 1 mm (Shift 5); the rest stay in cm, 0.5 a step
     readonly List<bool> wallSliderFine = new List<bool>();
+    // 2026-12-26 (EVP-T-322, F-684 "gun air"): a VERY fine row (its whole range 1 cm or less: the gun's air, 0 .. 10 mm, whose own
+    // number is 0.5 mm) counts in TENTHS of a millimetre, so the slider can show and keep the game's own number; a touch used
+    // to make it 0 or 1
+    const double WALL_VERY_FINE_M = 0.0101;
+    readonly List<bool> wallSliderTenth = new List<bool>();
+    double WallPerRow(int row) { return WallPer(wallSliderDeg[row]) * (wallSliderTenth[row] ? 10 : 1); }
+    string WallShowRow(int row, double v) { return wallSliderTenth[row] ? (v * 1000).ToString("0.0", CultureInfo.InvariantCulture) + " mm" : WallShow(wallSliderDeg[row], v, wallSliderFine[row]); }
     const double WALL_FINE_M = 0.065;
     const int WALL_UNITS_PER_DEG = 1;
     // the slider's units per value: metres -> tenths of a cm (as before), degrees -> whole degrees
@@ -63,7 +70,7 @@ partial class MainWindow {
         if (sig == wallBuilt) return;
         wallBuilt = sig;
         wallPanel.Controls.Clear();
-        wallSliders.Clear(); wallValues.Clear(); wallSliderVars.Clear(); wallSwitchVars.Clear(); wallSwitches.Clear(); wallSliderDeg.Clear(); wallSliderFine.Clear();
+        wallSliders.Clear(); wallValues.Clear(); wallSliderVars.Clear(); wallSwitchVars.Clear(); wallSwitches.Clear(); wallSliderDeg.Clear(); wallSliderFine.Clear(); wallSliderTenth.Clear();
         var ticks = new List<SkinCheckBox>();
         int x = 8, y = 8;
         foreach (var v in vars.FindAll(q => q.IsSwitch)) {
@@ -88,21 +95,21 @@ partial class MainWindow {
             wallPanel.Controls.Add(tick);
             Say(tick, "TICK: Q / E step " + v.Title + " by 0.5 cm (Shift: 2.5 cm; held: over and over). In the headset: the right stick.");
             ticks.Add(tick);
-            bool deg = v.IsDegrees, fine = !deg && v.Hi - v.Lo <= WALL_FINE_M;
-            string stepWords = deg ? "1 degree (Shift: 5)." : fine ? "1 mm (Shift: 5 mm)." : "0.5 cm (Shift: 2.5 cm).";
+            bool deg = v.IsDegrees, fine = !deg && v.Hi - v.Lo <= WALL_FINE_M, tenth = !deg && v.Hi - v.Lo <= WALL_VERY_FINE_M;
+            string stepWords = deg ? "1 degree (Shift: 5)." : tenth ? "0.5 mm (Shift: 2.5 mm)." : fine ? "1 mm (Shift: 5 mm)." : "0.5 cm (Shift: 2.5 cm).";
             int lx = x0 + 34, mx = lx + labelW + 2, sx = mx + 40, px = sx + sliderW + 4, vx = px + 42;
             Label(v.Title, lx, y0 + 9, labelW, 22, Term.Ink, wallPanel).Font = Term.Bold(cols == 3 ? 9f : 10f);
             Small("−", mx, y0 + 4, 36, () => WallStep(row, -1), wallPanel, stepWords);
-            double unitsPer = WallPer(deg);
-            var s = new FancySlider { Location = new Point(sx, y0), Size = new Size(sliderW, 44), Minimum = (int)Math.Round(v.Lo * unitsPer), Maximum = (int)Math.Round(v.Hi * unitsPer), SmallChange = deg || fine ? 1 : 5, LargeChange = deg || fine ? 5 : 25, Signed = v.Lo < 0 };
-            s.LeftText = WallShow(deg, v.Lo, fine); s.RightText = WallShow(deg, v.Hi, fine);
+            double unitsPer = WallPer(deg) * (tenth ? 10 : 1);
+            var s = new FancySlider { Location = new Point(sx, y0), Size = new Size(sliderW, 44), Minimum = (int)Math.Round(v.Lo * unitsPer), Maximum = (int)Math.Round(v.Hi * unitsPer), SmallChange = tenth ? 5 : deg || fine ? 1 : 5, LargeChange = tenth ? 25 : deg || fine ? 5 : 25, Signed = v.Lo < 0 };
+            s.LeftText = tenth ? (v.Lo * 1000).ToString("0.0", CultureInfo.InvariantCulture) + " mm" : WallShow(deg, v.Lo, fine); s.RightText = tenth ? (v.Hi * 1000).ToString("0.0", CultureInfo.InvariantCulture) + " mm" : WallShow(deg, v.Hi, fine);
             s.ValueChanged += (o, e) => { if (!wallSyncing) WallSendSlider(row); };
             wallPanel.Controls.Add(s);
             Say(s, "Drag: " + v.Plain + " The mouse wheel or the arrow keys on it: " + stepWords);
             Small("+", px, y0 + 4, 36, () => WallStep(row, +1), wallPanel, stepWords);
             var val = Label("", vx, y0 + 9, cols == 3 ? 76 : 100, 22, Term.Ink, wallPanel);
             val.Font = Term.F(10f);
-            wallSliders.Add(s); wallValues.Add(val); wallSliderVars.Add(v.Name); wallSliderDeg.Add(deg); wallSliderFine.Add(fine);
+            wallSliders.Add(s); wallValues.Add(val); wallSliderVars.Add(v.Name); wallSliderDeg.Add(deg); wallSliderFine.Add(fine); wallSliderTenth.Add(tenth);
         }
         wallTicks = ticks.ToArray();
         wallPanel.Height = top + Math.Max(1, per) * WALL_ROW_H + 4;
@@ -122,15 +129,15 @@ partial class MainWindow {
     void WallSendSlider(int row) {
         if (row >= wallSliders.Count) return;
         bool deg = wallSliderDeg[row];
-        double v = wallSliders[row].Value / WallPer(deg);
-        WallSet(wallSliderVars[row], Math.Round(v, 4).ToString(CultureInfo.InvariantCulture));
-        wallValues[row].Text = WallShow(deg, v, wallSliderFine[row]);
+        double v = wallSliders[row].Value / WallPerRow(row);
+        WallSet(wallSliderVars[row], Math.Round(v, 5).ToString(CultureInfo.InvariantCulture));
+        wallValues[row].Text = WallShowRow(row, v);
     }
     void WallStep(int row, int sign) { WallStepBy(row, sign * (Down(Keys.ShiftKey) ? WALL_BIG_STEP_CM : WALL_STEP_CM)); }
     void WallStepBy(int row, double cm) {
         if (row >= wallSliders.Count) return;
         var s = wallSliders[row];
-        int units = wallSliderDeg[row] || wallSliderFine[row] ? (int)Math.Round(cm * 2) : (int)Math.Round(cm * WALL_UNITS_PER_CM);   // a degrees or fine row: 1 a step (0.5 * 2), Shift 5
+        int units = wallSliderTenth[row] ? (int)Math.Round(cm * 10) : wallSliderDeg[row] || wallSliderFine[row] ? (int)Math.Round(cm * 2) : (int)Math.Round(cm * WALL_UNITS_PER_CM);   // a degrees or fine row: 1 a step (0.5 * 2), Shift 5
         s.Value = Math.Max(s.Minimum, Math.Min(s.Maximum, s.Value + units));   // ValueChanged sends it
     }
 
@@ -158,8 +165,8 @@ partial class MainWindow {
             var v = bridge.Vars.Find(x => x.Name == wallSliderVars[i]);
             double m;
             if (v == null || !double.TryParse(v.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out m)) continue;
-            wallSliders[i].Value = Math.Max(wallSliders[i].Minimum, Math.Min(wallSliders[i].Maximum, (int)Math.Round(m * WallPer(wallSliderDeg[i]))));
-            wallValues[i].Text = WallShow(wallSliderDeg[i], m, wallSliderFine[i]);
+            wallSliders[i].Value = Math.Max(wallSliders[i].Minimum, Math.Min(wallSliders[i].Maximum, (int)Math.Round(m * WallPerRow(i))));
+            wallValues[i].Text = WallShowRow(i, m);
         }
         wallSyncing = false;
     }

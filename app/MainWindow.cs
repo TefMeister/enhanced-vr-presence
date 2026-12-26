@@ -499,7 +499,7 @@ partial class MainWindow : Form {
         FreezeTick();
         HelpTick();
         if (ticks % 12 == 5) AutosaveTick();
-        if (TestHook.On && ticks % 4 == 1) TestHook.Tick(this, c => { string w; return helpWords.TryGetValue(c, out w) ? w : null; }, HotKey, ShowTab);   // 2026-12-26 (TestHook.cs)
+        if (TestHook.On && ticks % 4 == 1) TestHook.Tick(this, c => { string w; return helpWords.TryGetValue(c, out w) ? w : null; }, HotKey, ShowTab, c => link.Command(c));   // 2026-12-26 (TestHook.cs)
         if (ticks % 60 == 11) ReflowWatch();             // RE8-191: a tab that filled itself while narrow is wrapped again
         if (ticks % 30 == 7) {                            // a second start of the app asked for something (Handoff.cs)
             string asked = Handoff.Take();
@@ -516,6 +516,7 @@ partial class MainWindow : Form {
                 if (running != null && running != link.GameFolder) { link.Use(running); link.EnsureTracks(); Notice("Now with " + link.GameName); }
             }
             state = link.Read();
+            Zones.GunNow = state.Gun;
             ReadKeys();
             // the move says "in the hand" but the mod has the magazine seated (it took the app for gone and let go): take it again
             PartMoveWatch();

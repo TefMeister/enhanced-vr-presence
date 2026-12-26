@@ -15,6 +15,7 @@
 //   text <id> <words>    a text box's words
 //   key <vk> [ctrl]      the window's own hot key (F = 70, F1..F5 = 112..116, 1..0 = 49..57, 48)
 //   tab <n>              that tab opened
+//   cmd <text>           a command sent to the game's part as the app sends one (the test's "rounds:<n>", "gun:<item id>")
 //   size <w> <h>         the window's client size (the narrow-window test)
 // An id is only good for the dump it came from: rows are built from what the game lists. A script dumps, acts, dumps again.
 // A test on a stand-in game folder touches nothing real when it also names the two files that live outside the game folder,
@@ -63,7 +64,7 @@ static class TestHook {
         return b.ToString();
     }
 
-    public static void Tick(Form form, Func<Control, string> helpOf, Action<int, bool> hotKey, Action<int> showTab) {
+    public static void Tick(Form form, Func<Control, string> helpOf, Action<int, bool> hotKey, Action<int> showTab, Action<string> command) {
         if (!On) return;
         string ask = Path.Combine(Folder, "ask.txt");
         string[] lines;
@@ -118,6 +119,7 @@ static class TestHook {
                         break;
                     }
                     case "key": hotKey(int.Parse(p[1]), p.Length > 2 && p[2].Trim() == "ctrl"); break;
+                    case "cmd": command(line.Substring(4).Trim()); break;
                     case "tab": showTab(int.Parse(p[1])); break;
                     case "size": form.ClientSize = new Size(int.Parse(p[1]), int.Parse(p[2])); break;
                     default: result = "unknown request"; break;
