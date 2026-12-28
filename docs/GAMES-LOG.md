@@ -22,13 +22,22 @@ game must supply); what carried over unchanged from another game; what did NOT c
 | Moves on a slider | the part's joint writable each frame; whether the game puts it back by itself | keys on HOW FAR a part is pulled, not on time; tracks.json | joint names, travel line and length |
 | Hand poses | finger joints by name, their angle order | pose files per weapon and spot, blended between keys | the angle order (Village: y, then x, then z) |
 | **The hand band** (six sliders, 2026-12-16) | nothing new: it writes the same keys | all of it | nothing |
-| Timings (FIRE, PLAY SLOW, kick) | the gun's animation layer: its clip, frame and speed; the game's time scale | the keys, the panel | how a shot is recognised |
+| Timings (FIRE, PLAY SLOW, kick) | the moment a shot leaves. Then either the gun's animation layer (its clip, frame and speed; the game's time scale: Village), or nothing more when the mod draws the gun in the hand itself: a clock of its own (The Darkness) | the keys, the panel, kick.json's reading | how a shot is recognised; whether shots follow the drawn barrel (then the kick is taken out at the shot) |
 | Body, Collision, Holsters | widths and a hand's size: locals writable after the hand is placed (no solve needed); lengths: bone lengths writable before the arm solve; body-space spots | the tabs build their rows from what the game lists | the list |
 | Game tab | the MCP Game Bridge in the game | everything | nothing |
 | The state file only while the app is there (2026-12-22) | nothing | the game part writes only while `evp.json` is fresh | nothing |
 | The link as one plain header (2026-12-22, Ashes) | an engine or port we build ourselves | `evp_link.h`: the two files, the freshness rule, a pose into seven numbers, a number from a weapon's name; its own test | where the head enters the game, where the picture is made |
 
 ## The log
+
+### 2026-12-28 (later) · The Darkness (b118 run, b119, b120) · spheres and body run; the Timings tab built and run
+
+- **Run:** hand spheres and body widths pass on the simulator. **Built and run:** Timings (`PORTING.md` step 16). All ten tabs answer now.
+- **Needed from the game:** the moment a shot leaves, and the muzzle's matrix at that moment. Nothing about its animations.
+- **Carried over from Village unchanged:** `kick.json`, its built-in kick, the straight lines between keys, the app's panel.
+- **Did not carry over:** holding the gun's firing clip (Village), because the port's own clock does it; slowing the whole game.
+- **Traps:** the in-game bridge's table of values was full and silent: 96 values did not exist and the tabs that need them looked broken. The game's
+  own fire animation already moves most guns' slides: fill in, never add. Compare hands against the camera, not in the world.
 
 ### 2026-12-28 · The Darkness (our own port, b117 and b118) · the Spheres tab's hand spheres and the Body tab's widths, built, not run
 

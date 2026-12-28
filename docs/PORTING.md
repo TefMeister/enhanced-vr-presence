@@ -368,6 +368,33 @@ counts across only, and the app's info line says so.
 Item 40: *a part of the game that changes a body proves it by reading the drawn bone back, not by trusting its write.*
 Item 41: *a tab's file belongs to any game that lists the tab, never to one game by name.*
 
+**Run (2026-12-28, the OpenXR Simulator, port b118 / b119):** steps 14 and 15 pass. A hand asked at 1.25 is drawn at 1.250, so the
+engine's composer takes a scaled bone; the ball sits on its hand and the other hand's fingers bend out of it. Not worn.
+
+## Step 16 (2026-12-28, run the same day): the Timings tab: FIRE held on a frame, PLAY SLOW, the recoil kick; two small app changes
+
+**What it is:** the port (b120: `vr_shot_clock_logic.*`, `vr_shot_clock.*`; number tests 35 of 35) answers `fire`, `fire_seq`, `fire_frame` and
+`fire_slow`, reads `kick.json`, and lists `"timings"`.
+
+**No clip needed.** In Village a shot's frames are the gun's own firing clip. Here the gun's place in the hand is drawn by the port, so a
+frame is 1/60 s of a clock started by the shot (20 frames, or two past the last kick key). The app needs nothing else: `clip` 0,
+`frames`, `frame`, `body` "none".
+
+**Where the kick goes:** on the right controller's place and axes, after the aim and the two-hand turn, before the body touch and the
+dock. Everything drawn from there on rides it: the gun, its hand, a docked left hand.
+
+**The shot's line is not moved (Tefa: "only the gun as in village").** In a game whose shot leaves along the DRAWN barrel, a second round
+fired during the first one's kick would bend. So the port keeps the gun's place with and without the kick and takes the kick out of the
+muzzle's place and barrel at the shot: an 18-round burst, 0.00 degrees left.
+
+**PLAY SLOW** slows the kick and the slide only; the game's own part (the flash) runs on. The app says so.
+
+**The app:** `TabFire.cs` and `TabKick.cs` gave the tab and `kick.json` to Village alone; now to any game that lists `"timings"`. Self-test 164 of
+164. **Proven:** `dk_kick.py <build folder> g15` (also g4 --burst, g3, g1): FAILS=0 on each `[verified-live 2026-12-28, simulator]`.
+**For the universal list:** item 42: *a shot's frames can be the game part's own clock when it draws the gun itself.*
+Item 43: *a kick is for the eye: when shots follow the drawn barrel, take it out again at the shot, and prove it with a burst.*
+Item 44: *a bridge with a fixed table says when it is full; a missing value looks exactly like a missing feature.*
+
 ## The robot's gun hold, one for every game (2026-12-11, Tefa)
 
 Tefa: *"please have the darkness robot also hold guns like re8 does, closer to player"* and *"make this sort of gun
@@ -415,7 +442,7 @@ by one picture with the barrel pointing ahead.*
    Village's mod needs no change (it already reads any gun and move from tracks.json); the app's fixed words are
    Tracks.cs GUN / MOVE, Link.cs STEPS and EnsureTracks, and a few MainWindow / Shell lines; a state without "moves"
    keeps Village exactly as today. In the port only the three pistols have a live magazine well.
-4. (2026-12-28: steps 14 and 15 are BUILT, not run: hand spheres, and the body's widths and hand size.) Left, in order:
+4. (2026-12-28: steps 14 to 16 are BUILT AND RUN on the simulator, not worn; Timings' own half is step 16: hand spheres, and the body's widths and hand size.) Left, in order:
    the run of both (`dk_spheres.py`, `dk_limbs.py`), then the gun's shapes and the body's spheres (builds 2 and 3 of the
    spheres plan), the body's LENGTHS (the game's arm solve read first), Timings (FIRE held on a frame, PLAY SLOW, the
    kick), and the spheres drawn in the picture. Each is sized in `the-darkness-vr`

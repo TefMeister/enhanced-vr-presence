@@ -61,10 +61,13 @@ partial class MainWindow {
         SetPageHeight(TAB_TIMINGS, kickPanel.Bottom + 8);
     }
 
-    bool FireReady { get { return link.Kind == GameKind.Village && state.Alive && state.Gun > 0 && state.FireState != ""; } }
+    // 2026-12-28 (docs/PORTING.md step 16, DRK-039): no longer Village's alone. A game whose part lists "timings" answers the same
+    // words (The Darkness, port b120: there a shot's frames are the port's own clock, 60 a second; the slide and the kick are on it).
+    bool TimingsAnswered { get { return link.Kind == GameKind.Village || (state.Tabs != null && state.Tabs.Contains("timings")); } }
+    bool FireReady { get { return TimingsAnswered && state.Alive && state.Gun > 0 && state.FireState != ""; } }
 
     void FireArm() {
-        if (!FireReady) { Notice("FIRE: Village in play with a gun in hand, and the mod b216 or newer"); return; }
+        if (!FireReady) { Notice(link.Kind == GameKind.Village ? "FIRE: Village in play with a gun in hand, and the mod b216 or newer" : "FIRE: a game in play that answers this tab, with a gun in hand"); return; }
         link.Fire = true; link.FireSeq++; link.FireFrame = 0;
         link.FireSlow = fireSlowNext; fireSlowNext = 0;
         link.Say();
@@ -92,6 +95,9 @@ partial class MainWindow {
         if (fireReleaseAt >= 0 && ticks >= fireReleaseAt) { fireReleaseAt = -1; RobotStick.Trigger(0); }
     }
 
+    // a shot's frames: the gun's own firing clip in Village, a clock of the port's own elsewhere
+    string FireWhat { get { return link.Kind == GameKind.Village ? "the gun's clip " + state.FireClip : "the shot"; } }
+
     void RefreshFire() {
         if (firePanel == null) return;
         RefreshKick();
@@ -102,10 +108,10 @@ partial class MainWindow {
         fireLetGo.Enabled = link.Fire;
         fireSlider.Enabled = fireBack.Enabled = fireOn.Enabled = held;
         fireButton.BackColor = link.Fire ? Term.Lit : Term.ButtonBack;
-        string s = !state.Alive ? "start Village with a gun in hand" : state.FireState == "" ? "this mod has no FIRE yet (b216 or newer)"
+        string s = !state.Alive ? "start the game with a gun in hand" : state.FireState == "" ? (link.Kind == GameKind.Village ? "this mod has no FIRE yet (b216 or newer)" : link.GameName + "'s part has no FIRE yet")
                  : state.FireState == "armed" ? (link.FireSlow > 0 ? "ARMED: the next shot plays at " + link.FireSlow + " %" : "ARMED: the next shot is held on its first frame") + (vrFace ? ": pull the trigger" : "")
-                 : state.FireState == "slow" ? "PLAYING SLOW at " + link.FireSlow + " %: the gun's clip " + state.FireClip + ", frame " + state.FireFrame.ToString("0") + " / " + state.FireFrames.ToString("0")
-                 : held ? "HOLDING THE SHOT: the gun's clip " + state.FireClip + ", " + state.FireFrames.ToString("0") + " frames"
+                 : state.FireState == "slow" ? "PLAYING SLOW at " + link.FireSlow + " %: " + FireWhat + ", frame " + state.FireFrame.ToString("0") + " / " + state.FireFrames.ToString("0")
+                 : held ? "HOLDING THE SHOT: " + FireWhat + ", " + state.FireFrames.ToString("0") + " frames"
                  : link.Fire ? "waiting for the game" : "press FIRE";
         if (fireState.Text != s) fireState.Text = s;
         if (held) {
@@ -117,7 +123,8 @@ partial class MainWindow {
         }
         string f = held ? "frame " + link.FireFrame.ToString("0") + " / " + state.FireFrames.ToString("0") : "";
         if (fireFrameLabel.Text != f) fireFrameLabel.Text = f;
-        string info = held ? "held with it: the body's layers " + state.FireBody + "   ·   LET GO lets the shot run out" : "";
+        string info = !held ? "" : link.Kind == GameKind.Village ? "held with it: the body's layers " + state.FireBody + "   ·   LET GO lets the shot run out"
+                    : "held: the gun's place in the hand and its slide. " + link.GameName + "'s own part of the shot (the flash) runs on; PLAY SLOW slows the kick and the slide only   ·   LET GO lets the shot run out";
         if (fireInfo.Text != info) fireInfo.Text = info;
     }
 }

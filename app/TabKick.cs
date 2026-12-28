@@ -59,7 +59,7 @@ partial class MainWindow {
         Say(kickInfo, "The kick's keys for this weapon: frame: back / up / muzzle.");
     }
 
-    string KickPath { get { return link.DataDir == null || link.Kind != GameKind.Village ? null : Path.Combine(link.DataDir, "kick.json"); } }
+    string KickPath { get { return link.DataDir == null || !TimingsAnswered /* 2026-12-28: any game that lists "timings" (TabFire.cs) */ ? null : Path.Combine(link.DataDir, "kick.json"); } }
     string KickGroup { get { return state.Gun <= 0 ? "default" : state.Gun.ToString(); } }
     int KickFrame { get { return (int)Math.Round(link.FireFrame); } }
     Dictionary<string, object> KickLoad() {
