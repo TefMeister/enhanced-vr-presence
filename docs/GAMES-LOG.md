@@ -30,6 +30,18 @@ game must supply); what carried over unchanged from another game; what did NOT c
 
 ## The log
 
+### 2026-12-28 (evening) · The Darkness (b121 to b126) · the gun's shapes, lengths, solids and the held shot, built and run
+
+- **Built and run on the pretend headset, not worn:** the gun's shapes, the body's lengths and shoulder, spheres on the body and in the world, a
+  shot held on a frame with its slide, the whole game slowed. `PORTING.md` step 17.
+- **Needed from the game:** the level's name (to keep a world sphere with its level); where the arm solve measures the arm; the gun's fire
+  animation as a curve of its slide; the game's own time scale.
+- **Carried over unchanged:** the files' formats and limits, the finger sums, the app (one info line changed).
+- **Did not carry over:** Village holds the gun's firing clip and everything on it stands still, flash included. Here slide, wisps and bright
+  burst are three things on three clocks; the burst is not held yet.
+- **Traps:** the gun ran dry during the checks and every number after it was wrong (a check looks at the rounds first). The game's own fire animation
+  was there all along: the port's stroke came on top. A counter said the flash was drawn on the held frame; the picture showed only its wisps.
+
 ### 2026-12-28 (later) · The Darkness (b118 run, b119, b120) · spheres and body run; the Timings tab built and run
 
 - **Run:** hand spheres and body widths pass on the simulator. **Built and run:** Timings (`PORTING.md` step 16). All ten tabs answer now.

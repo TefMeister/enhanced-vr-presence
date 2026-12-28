@@ -395,6 +395,33 @@ muzzle's place and barrel at the shot: an 18-round burst, 0.00 degrees left.
 Item 43: *a kick is for the eye: when shots follow the drawn barrel, take it out again at the shot, and prove it with a burst.*
 Item 44: *a bridge with a fixed table says when it is full; a missing value looks exactly like a missing feature.*
 
+## Step 17 (2026-12-28, run the same day): the gun's shapes, the body's lengths, the body's and the world's spheres, the held shot
+
+Four builds of The Darkness's port, one after the other, each run on the pretend headset before the next. Nothing has been worn by Tefa.
+
+- **The gun's shapes (`gunshapes.json`, port b121).** Balls and long shapes on the gun that the fingers of the other hand bend out of. The
+  app needed nothing.
+- **The body's lengths and the shoulder (`body.json`, port b122).** The arm solve is the game's own; it measures the arm from the bones at
+  every call, so lengths written into the bones BEFORE it are known to it. Cured on the way: a bigger hand no longer puts the grip off the
+  controller.
+- **The body's and the world's spheres (`solids.json`, port b123).** A ball left in the world is kept with the level's name and a place in the
+  room, in a file of the port's own, and is found again after a new start 0.0 mm off `[measured 2026-12-28, simulator, n=1]`. Only places
+  within 8 m are looked at.
+- **FIRE held on a frame, the game's half (ports b124 and b126).** An ordinary shot's slide is left to the game: its own fire animation moves it,
+  and the port's stroke on top made two (a fault, found by tracing the slide draw by draw). Only a HELD frame puts the slide where the gun's
+  own files say it is on that frame. The slide starts 1 to 4 frames ahead of the moment the port hears the shot, by gun, so each gun has a
+  measured lead. **PLAY SLOW now slows the whole game** (0.2 = 6.6 of 30 game ticks a second).
+- **Not done:** the bright burst at the muzzle is not held, only the thin wisps beside the slide are; PLAY SLOW does show the burst. The spheres
+  are not drawn in the picture.
+
+**The one app change:** the Body tab's info line says which port build does what.
+
+**Proven:** `dk_gunshapes.py`, `dk_limbs.py`, `dk_solids.py`, `dk_slide_trace.py` (six guns, one stroke each), `dk_kick.py` (.50, SO2, SMG): FAILS=0
+`[verified-live 2026-12-28, simulator, n=1 to 2 a gun]`.
+**For the universal list:** item 45: *look for the game's own motion before adding one: trace a part draw by draw through one shot.*
+Item 46: *a check of something held needs a picture beside its counter: "drawn 20 times" was true of the wisps and false of the flash.*
+Item 47: *a sphere fixed in the world finds out whether the head's own movement is in the picture: here it was not.*
+
 ## The robot's gun hold, one for every game (2026-12-11, Tefa)
 
 Tefa: *"please have the darkness robot also hold guns like re8 does, closer to player"* and *"make this sort of gun

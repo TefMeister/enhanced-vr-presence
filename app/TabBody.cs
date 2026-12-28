@@ -93,7 +93,7 @@ partial class MainWindow {
     }
 
     // 2026-12-28 (docs/PORTING.md step 15, DRK-039): no longer Village's alone. A game whose part lists "body" in its tabs reads
-    // the same body.json in its own data folder (The Darkness, port b118: widths and the hand's size; lengths to come).
+    // the same body.json in its own data folder (The Darkness, port b118: widths and the hand's size; port b122: lengths and shoulders).
     bool BodyAnswered { get { return link.Kind == GameKind.Village || (state.Tabs != null && state.Tabs.Contains("body")); } }
     string BodyPath { get { return link.DataDir == null || !BodyAnswered ? null : Path.Combine(link.DataDir, "body.json"); } }
     Dictionary<string, object> BodyLoad() {
@@ -189,6 +189,6 @@ partial class MainWindow {
         bodySyncing = false;
         bodyInfo.Text = "Setting " + (bodyBoth.Checked ? "both sides" : bodyRightSide ? "the right side" : "the left side") +
                         (link.Kind == GameKind.Village ? ". One body for every weapon. The game takes each change within a quarter of a second (Visceral RE8 b223 or newer); lengths stand in play, not in cutscenes."
-                                                       : ". One body for every weapon. " + link.GameName + " takes WIDTH and the HAND'S SIZE at once; LENGTH and SHOULDER are saved but not built into its part yet (a limb's SIZE counts across only).");
+                                                       : ". One body for every weapon. " + link.GameName + " takes each change at once: WIDTH and the HAND'S SIZE from port b118, LENGTH and SHOULDER from port b122 (a limb's SIZE counts across and along).");
     }
 }
