@@ -23,12 +23,32 @@ game must supply); what carried over unchanged from another game; what did NOT c
 | Hand poses | finger joints by name, their angle order | pose files per weapon and spot, blended between keys | the angle order (Village: y, then x, then z) |
 | **The hand band** (six sliders, 2026-12-16) | nothing new: it writes the same keys | all of it | nothing |
 | Timings (FIRE, PLAY SLOW, kick) | the gun's animation layer: its clip, frame and speed; the game's time scale | the keys, the panel | how a shot is recognised |
-| Body, Collision, Holsters | bone lengths writable before the arm solve; body-space spots | the tabs build their rows from what the game lists | the list |
+| Body, Collision, Holsters | widths and a hand's size: locals writable after the hand is placed (no solve needed); lengths: bone lengths writable before the arm solve; body-space spots | the tabs build their rows from what the game lists | the list |
 | Game tab | the MCP Game Bridge in the game | everything | nothing |
 | The state file only while the app is there (2026-12-22) | nothing | the game part writes only while `evp.json` is fresh | nothing |
 | The link as one plain header (2026-12-22, Ashes) | an engine or port we build ourselves | `evp_link.h`: the two files, the freshness rule, a pose into seven numbers, a number from a weapon's name; its own test | where the head enters the game, where the picture is made |
 
 ## The log
+
+### 2026-12-28 · The Darkness (our own port, b117 and b118) · the Spheres tab's hand spheres and the Body tab's widths, built, not run
+
+- **Built:** the port reads `handzones.json` (hand spheres the other hand's fingers bend out of) and `body.json` (a limb's
+  width, a hand's size). The port answered 7 of the app's 10 tabs before; now it lists `spheres` and `body` too. Left:
+  Timings, the body's lengths, the gun's and the body's spheres, the spheres in the picture. `PORTING.md` steps 14, 15.
+- **Needed from the game:** for spheres, each finger bone's two joints and the finger's bending line in the world (the
+  finger collision already had both). For widths and a hand's size, the bones' local matrices writable after the hand is
+  placed, their bind pivots, and a call that composes a limb again from one bone.
+- **Carried over unchanged:** the two files' formats and limits; Village's finger sums (`fingermath.h`, copied whole
+  again: it had grown `Arm::extra`); the rule "a file caught half-written keeps what was read"; the app, for spheres.
+- **Did NOT carry over:** Village places a sphere in the joint's own axes; another engine's bone axes mean something
+  else, so the port builds the frame from the hand's shape (along the bone, the bending line). Village lengthens a bone
+  and lets the game's arm solve work with it; here the solve is the game's own and unread, so lengths wait.
+  The Body tab's file was Village's by name in the app (`TabBody.cs`): now any game that lists the tab gets it.
+- **Traps:** (1) a name taken twice: the port already had a `dkbody` namespace and `body.*` bridge values (the body's
+  turn), the linker found it; the new piece is `dklimbs` / `limbs.*`. Look before naming. (2) A blanket rename of
+  `body.` also renamed the FILE's name in the code: caught by reading the result, would have been a silent "no file".
+  (3) Village's TILT turns a sphere's line about the joint's x, which IS the bone's line on a finger: likely no effect
+  there until TURN is not 0 (filed for Village, not checked live).
 
 ### 2026-12-26 · Resident Evil Village (Visceral RE8 b317) · every control tested one by one, 17 faults found, 14 fixed
 

@@ -92,7 +92,10 @@ partial class MainWindow {
         bodyRight.BackColor = !both && bodyRightSide ? Term.Lit : Term.ButtonBack;
     }
 
-    string BodyPath { get { return link.DataDir == null || link.Kind != GameKind.Village ? null : Path.Combine(link.DataDir, "body.json"); } }
+    // 2026-12-28 (docs/PORTING.md step 15, DRK-039): no longer Village's alone. A game whose part lists "body" in its tabs reads
+    // the same body.json in its own data folder (The Darkness, port b118: widths and the hand's size; lengths to come).
+    bool BodyAnswered { get { return link.Kind == GameKind.Village || (state.Tabs != null && state.Tabs.Contains("body")); } }
+    string BodyPath { get { return link.DataDir == null || !BodyAnswered ? null : Path.Combine(link.DataDir, "body.json"); } }
     Dictionary<string, object> BodyLoad() {
         try {
             string p = BodyPath;
@@ -173,7 +176,7 @@ partial class MainWindow {
         string sig = (p == null ? "none" : p + "|" + (File.Exists(p) ? File.GetLastWriteTimeUtc(p).Ticks : 0)) + "|" + BodyShownSide + bodyBoth.Checked;
         if (sig == bodyShown) return;
         bodyShown = sig;
-        if (p == null) { bodyInfo.Text = "The body is Village's (Visceral RE8): start it to tune here."; return; }
+        if (p == null) { bodyInfo.Text = "The body needs a game whose part answers this tab (Village, The Darkness): start it to tune here."; return; }
         var all = BodyLoad();
         bool dragging = false;
         foreach (var s in bodySliders) if (s.Capture) dragging = true;
@@ -185,6 +188,7 @@ partial class MainWindow {
         }
         bodySyncing = false;
         bodyInfo.Text = "Setting " + (bodyBoth.Checked ? "both sides" : bodyRightSide ? "the right side" : "the left side") +
-                        ". One body for every weapon. The game takes each change within a quarter of a second (Visceral RE8 b223 or newer); lengths stand in play, not in cutscenes.";
+                        (link.Kind == GameKind.Village ? ". One body for every weapon. The game takes each change within a quarter of a second (Visceral RE8 b223 or newer); lengths stand in play, not in cutscenes."
+                                                       : ". One body for every weapon. " + link.GameName + " takes WIDTH and the HAND'S SIZE at once; LENGTH and SHOULDER are saved but not built into its part yet (a limb's SIZE counts across only).");
     }
 }

@@ -306,6 +306,68 @@ as a turn in the game's OWN angle order for that joint, which need not be the or
 (`"partmoves"` `"spot"`), and reports the same word as `"lspot"` while the hand is there; the app compares the two
 letter for letter.*
 
+## Step 14 (2026-12-28, no game run): the Spheres tab's hand spheres, with NO change to the app
+
+**What it is:** the Spheres tab writes `handzones.json` into the game's data folder; each sphere rides one of an arm's 17
+shapes (a finger bone, the palm, the forearm) and is one more shape of that arm, so the OTHER hand's fingers bend out of
+it. The Darkness's port now reads that file (port b117: `vr_spheres_logic.*`, `vr_spheres.cpp`; number tests 38 of 38).
+The plan it follows: `the-darkness-vr` engine-research/2026-12-25-spheres-tab-plan.md, build 1 of 3.
+
+**The one hard part, and how it was settled:** in Village a sphere's numbers are in its bone joint's OWN axes. Another
+engine's bones have other axes, so the same number would mean another direction. The port does not use the engine's bone
+axes at all: it builds each sphere's frame from the hand's SHAPE, with the meaning Village's joints have (measured there on
+2026-11-08: x twists = x runs along the bone, z bends = z is the bending line, y is what is left): origin = the bone's
+first joint, x = along the bone, z = the finger's bending line made square to x, y = z cross x. Which END of each axis is
+"+" on each hand cannot be read (Village's hands are mirror images): six live values, set once by a look.
+TURN and TILT: turn about y, tilt about z. (Village tilts about x, which is the bone's own line there: on a finger that
+turns the line about itself, so TILT may do nothing in Village until TURN is not 0. Filed for Village as a fault to check.)
+
+**What the state file says:** `"handzones":{"n","sel","sel_ok","sel_at","sel_q"}` and `"spheres"` in `"tabs"`. This port
+gives every place in the ROOM (its `cam_w` is the room's head), so `sel_at` is the sphere's world place carried through
+the inverse of the sum the hands are placed with; tested against that sum itself.
+
+**Not drawn:** the port cannot draw a shape at a world place, so the file's `show` does nothing here; the app's own 3D
+view shows the picked sphere on its bone.
+
+**Proven:** `[compile-verified 2026-12-28]`, `[verified-numerically 2026-12-28, 38 checks]`. Not run. The one command
+after a start: `dk_spheres.py <build folder> put`, then `check` (PASS / FAIL per line), then `clear` and `check`.
+**Not in this step:** the gun's shapes (`gunshapes.json`), the body's and the world's (`solids.json`), a sphere made in
+Village carried over (the shapes differ per game).
+**For the universal list:** item 37: *a sphere's place is given in axes with a MEANING (along the bone, the bending line,
+off the back of the hand); a game whose bones have other axes builds that frame from the limb's shape, and offers the
+signs as settings.* Item 38: *a game that gives its places in the room gives the picked sphere's place in the room too.*
+
+## Step 15 (2026-12-28, no game run): the Body tab's widths and hand size; one line in the app
+
+**What it is:** the Body tab writes `body.json` (percent per part). The port now reads it (port b118: `vr_body_logic.*`,
+`vr_body.cpp`; number tests 21 of 21) and does the half that needs nothing from the game's arm solve: a limb's WIDTH
+(upper arm, forearm, thigh, shin: thicker across the bone, the bone as long as it was) and a HAND'S SIZE (the whole hand
+with its fingers; the weapon's bone keeps its own size and rides the bigger hand).
+
+**How, on an engine whose bones are turned about a bind pivot:** a scale laid BEFORE a bone's local scales that bone's own
+points about its pivot; its children would inherit it, so each child's local is followed by the inverse. Scaling only
+ACROSS the line to the next joint leaves that joint where it was, so nothing below a part moves and the hand stays on the
+controller. It is written after the game's hand placement, as the last writer of the arm's joints, and the limb is
+composed again from its first bone.
+
+**It proves its own effect:** after the compose the hand bones' size as drawn is read back from the composed matrices
+(`limbs.left_hand`, `limbs.right_hand`) beside what was asked. If the engine's composer does not take a local that is no
+pure turn, the two differ and the run says so before anyone tunes.
+
+**The one app change:** `TabBody.cs` gave the file to Village alone. Now a game whose part lists `"body"` in its tabs
+gets the same file in its own data folder, and the tab's info line says what that game does not do yet.
+
+**NOT in this step: LENGTH and the SHOULDER.** A longer bone has to be known to the arm solve BEFORE it runs, or the hand
+leaves the controller. Here the solve is the game's own (`sub_821EE4E0`); where it takes its bone lengths from is not read
+yet. The plan: `the-darkness-vr` engine-research/2026-12-28-body-length-and-timings-plan.md. Until then a limb's SIZE
+counts across only, and the app's info line says so.
+
+**Proven:** `[compile-verified 2026-12-28]`, `[verified-numerically 2026-12-28, 21 checks]`; the app built, its self-test
+164 of 164. Not run. The one command after a start: `dk_limbs.py <build folder> put`, then `check`.
+**For the universal list:** item 39: *width and a hand's size need no arm solve: a game can offer them before lengths.*
+Item 40: *a part of the game that changes a body proves it by reading the drawn bone back, not by trusting its write.*
+Item 41: *a tab's file belongs to any game that lists the tab, never to one game by name.*
+
 ## The robot's gun hold, one for every game (2026-12-11, Tefa)
 
 Tefa: *"please have the darkness robot also hold guns like re8 does, closer to player"* and *"make this sort of gun
@@ -353,7 +415,11 @@ by one picture with the barrel pointing ahead.*
    Village's mod needs no change (it already reads any gun and move from tracks.json); the app's fixed words are
    Tracks.cs GUN / MOVE, Link.cs STEPS and EnsureTracks, and a few MainWindow / Shell lines; a state without "moves"
    keeps Village exactly as today. In the port only the three pistols have a live magazine well.
-4. Body, then Timings.
+4. (2026-12-28: steps 14 and 15 are BUILT, not run: hand spheres, and the body's widths and hand size.) Left, in order:
+   the run of both (`dk_spheres.py`, `dk_limbs.py`), then the gun's shapes and the body's spheres (builds 2 and 3 of the
+   spheres plan), the body's LENGTHS (the game's arm solve read first), Timings (FIRE held on a frame, PLAY SLOW, the
+   kick), and the spheres drawn in the picture. Each is sized in `the-darkness-vr`
+   engine-research/2026-12-28-body-length-and-timings-plan.md.
 
 ## Fallout (TTW VR): step 1 (2026-12-22, no game run): the link and the fly camera on someone else's VR mod
 
