@@ -411,7 +411,7 @@ Four builds of The Darkness's port, one after the other, each run on the pretend
   and the port's stroke on top made two (a fault, found by tracing the slide draw by draw). Only a HELD frame puts the slide where the gun's
   own files say it is on that frame. The slide starts 1 to 4 frames ahead of the moment the port hears the shot, by gun, so each gun has a
   measured lead. **PLAY SLOW now slows the whole game** (0.2 = 6.6 of 30 game ticks a second).
-- **Not done:** the bright burst at the muzzle is not held, only the thin wisps beside the slide are; PLAY SLOW does show the burst. The spheres
+- **The bright burst** is held too since port b128 (its clock is the effect's own start, not the shot's time). **Not done:** the spheres
   are not drawn in the picture.
 
 **The one app change:** the Body tab's info line says which port build does what.
