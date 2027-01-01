@@ -336,7 +336,8 @@ partial class MainWindow {
     // for a game on the shared half, and (2027-01-01, step D) for VILLAGE once its plugin takes the shapes. Village's plugin runs on
     // its own code; from the build that lifted the shape maths in it says where each row stands (zones[].at), and that is the sign:
     // an older build (no "at") takes no nodes, so the window draws none for it and says so in the node row.
-    bool ZoneShapesTold { get { return link.Kind == GameKind.Shared || (link.Kind == GameKind.Village && state.Zones.Exists(z => z.At != null)); } }
+    // 2027-01-01 (step E): THE DARKNESS the same way: its port took the shape maths from b156 on and says "at" per row.
+    bool ZoneShapesTold { get { return link.Kind == GameKind.Shared || ((link.Kind == GameKind.Village || link.Kind == GameKind.Darkness) && state.Zones.Exists(z => z.At != null)); } }
     bool ZonePicOn { get { return ZoneShapesTold; } }
     int ZonePicPageNeed { get { return 30 + 1300 + ZONE_PIC_GAP + ZonePicture.W + 2; } }   // the page's width with the picture beside the tuners
     // the window's own width for that: the page's margins, and a scrollbar's width always counted (a tall page brings one, and

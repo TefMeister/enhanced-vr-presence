@@ -81,6 +81,9 @@ partial class MainWindow {
         string own;
         // 2027-01-01: the game's own spot word (the row's NAME in the window may be another: "slide, right" on the spot "slide")
         if (Link.Current == GameKind.Shared && Zones.GameSpots.TryGetValue(row, out own) && own != "") return "ready at " + own;
+        // 2027-01-01 (step E): The Darkness says each row's spot word too (zones[].spot: "pump", "bolt", "magazine well" ...)
+        // from the build that takes an approach; an older build says none and stays on the list below
+        if (Link.Current == GameKind.Darkness && Zones.GameSpots.TryGetValue(row, out own) && own != "") return "ready at " + own;
         if (Link.Current == GameKind.Shared && Zones.GameLabels.TryGetValue(row, out own) && own != "") return "ready at " + own;
         return part == null ? "" : "ready at " + part;
     }

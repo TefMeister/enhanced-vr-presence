@@ -527,6 +527,7 @@ partial class MainWindow : Form {
             state = link.Read();
             Zones.GunNow = state.Gun;
             if (link.Kind == GameKind.Shared) { Zones.GameLabels.Clear(); foreach (var zs in state.Zones) Zones.GameLabels[zs.Id] = zs.Label; Zones.GameSpots.Clear(); foreach (var zs in state.Zones) Zones.GameSpots[zs.Id] = SharedSpot(zs); }   // 2027-01-01: its rows by its own words
+            else if (link.Kind == GameKind.Darkness) { Zones.GameSpots.Clear(); foreach (var zs in state.Zones) Zones.GameSpots[zs.Id] = zs.Spot; }   // step E: only what the port says itself
             // 2026-12-26 (EVP-T-035, F-693): the game went away (closed, or back in its menus) with FLY still on: the app kept
             // saying "fly", so the next start of the game hung its holster spots and the pouch from the head it had while
             // loading, and they were dead until FLY was switched off and on. Three readings without the game: flying ends.
