@@ -154,6 +154,7 @@ int main(int argc, char** argv)
 	if (!game.ownGame) half.SetFileKey("part", "slide");
 	else if (std::getenv("EVP_GAMES_DIR")) std::printf("[pretend] announced: %s\n", half.Announce("Pretend Game", "pretend_game", 0) ? "yes" : "NO");
 	half.UseDock(true);
+	if (std::getenv("PRETEND_FILE_THREAD")) { half.UseFileThread(true); std::printf("[pretend] the files are read and written from the half's own threads\n"); }
 	half.UseShotClock(true);
 	std::error_code ec;
 	fs::remove(game.dir / "stop", ec);
