@@ -45,7 +45,8 @@ Each copy had its own small differences, and each difference was a fault waiting
 `gamehalf/evp_half.h` (plain C++17, no engine types, no Windows types) is the left side of the old game parts, once:
 the link, freshness, the tabs list, zones, the app's hand on a row, moves and their keys, the pose files, the state file.
 `evp_half_files.h` is its small json and file rules, `evp_half_read.h` its readers, `evp_half_shapes.h` a zone's shape
-(section 3), `evp_half_shot.h` a shot's clock and the kick; a game includes `evp_half.h` and gets all five. A game writes ONE class:
+(section 3), `evp_half_shot.h` a shot's clock and the kick, `evp_half_body.h`, `evp_half_spheres.h`, `evp_half_fingermath.h` and
+`evp_half_collide.h` the Body and Spheres tabs (section 6); a game includes `evp_half.h` and gets them all. A game writes ONE class:
 
 | The game fills in | What for | Needed for |
 |---|---|---|
@@ -121,8 +122,10 @@ measured meaning) and each game converts at its own edge, inside its `Game` clas
   window then takes a row's spot from `partmoves[]`, else its name.
 - *The gun hand's own rows:* `HoldHand(Right, ...)` on the gun that hangs on that hand chases itself. A game places it only after taking the gun off the hand (Silent Hill 2: the rifle locked to the left controller for as long as the app holds the row).
 
-**Not built yet:** `body.json`, `handzones.json`, `solids.json` (Body, Spheres; collision comes last, Tefa 2027-01-01);
-`"cmd"` (the magazine's let-go) and `magtune`. The Darkness's `vr_*_logic` files are the tested models to lift.
+**Added in the afternoon (2027-01-01, step F):** `body.json`, `handzones.json`, `solids.json`: section 6.
+
+**Not built yet:** `gunshapes.json` wired in (read and placed, not yet asked of a game); `"cmd"` (the magazine's let-go) and
+`magtune`. The Darkness's `vr_*_logic` files are the tested models to lift, by `tools/lift_collision.py`'s way.
 
 ## 3. Shapes with nodes, and the grip animation zone (RE8-370, RE8-369)
 
@@ -201,8 +204,9 @@ and the window draws no picture and says "this game's part does not take it yet"
 ## 4. The proof with no game
 
 `gamehalf/pretend_game.cpp` fills the list in with one pistol made of numbers (Village's LEMI and its six rows).
-- `gamehalf/run_test.bat`: 40 number checks of the headers, and The Darkness's 33 of the shot clock.
-  `[verified-numerically 2027-01-01, 73 of 73, both compilers on this PC]`
+- `gamehalf/run_test.bat`: 46 number checks of the headers, The Darkness's 33 of the shot clock, its 32 of the body and its 57 of
+  the spheres, and a compile-only check with Windows' macros there. `[verified-numerically 2027-01-01, 168 of 168]`
+- `python tools/half_test.py <work folder> --app` as it stands after step F: 159 of 159, plain and with the file thread.
 - `python tools/half_test.py <work folder>`: the app's words spoken by the test, the state read back: 61 lines (the link,
   the app's hand, moves and key poses, "free", the gun hand, a real hand coming in, gripping and pulling the slide,
   HAND APPROACH, a shot held and slowed, the kick, the aim). `[verified-live 2027-01-01, the pretend game, n=2 full passes]`
@@ -216,7 +220,7 @@ No game's own half was swapped. Village's stays as it is until the others run on
 
 | Game | State on 2027-01-01 | The step |
 |---|---|---|
-| The Darkness | all ten tabs, on its own copy | nothing must change before February. Lift its tested readers (kick, body, spheres) into the half; swap its link later |
+| The Darkness | all ten tabs, on its own copy | its link is not swapped before February. Its tested readers (kick, body, spheres) are in the half since step F; next it takes zones shaped with nodes the way Village did (step E) |
 | Silent Hill 2 | **on the shared half since 2027-01-01 (b264; its copy of the header is one step behind the window's picture and spot list: take `gamehalf/` in again at its next build)**: link, Game, Holsters, fly, Grip zones (a fixed hand angle per row; the gun hand on the rifle's bolt), Hand poses, Timings (b263), a part's pull on every gun (b264); six guns, seventeen rows | nothing owed to the half; next is the app's own step (a picture of a row's nodes) and Tefa's poses |
 | Fallout | link and fly hold | the same class in the add-on; first FO-120 (any gun in the hand on demand); the hand belongs to TTWVR, so `HoldHand` is the hard one |
 | Hard Reset Redux | nothing; **not in the headset yet** | see below |
@@ -243,3 +247,32 @@ game's camera; our hands drawn (the 2011 game's glove models and bone names carr
 7. `Fire`: a clock of our own, as in The Darkness (we draw the gun ourselves).
 
 Sizes: 2 to 7 are days once the port's own list is done; the port's own list is the open question for 21 January.
+
+## 6. The Body tab and the Spheres tab in the half (step F, 2027-01-01)
+
+`body.json`, `handzones.json` and `solids.json` are read by the half for every game (`gamehalf/evp_half_collide.h`). The sums are
+The Darkness's, LIFTED by `tools/lift_collision.py` with their tests (`evp_half_body.h`, `evp_half_spheres.h`, `evp_half_fingermath.h`);
+`python tools/lift_collision.py <the-darkness-vr repo> --check` says whether they still are what a lift gives.
+
+| The game fills in | What for | File |
+|---|---|---|
+| `Body` | the Body tab's numbers, told when the file changes (null = the game's own body). `limbs::ArmOf` / `LegOf` give a limb's factors. An arm's LENGTHS are shown to the arm solve BEFORE it (`limbs::MovesOf`); widths and a hand's size are laid on AFTER the hand is placed (`limbs::ScaleChain`, `limbs::KeepSize`) | body.json |
+| `ArmShapes` | an arm's 17 shapes and each finger's bending line, in the room; the signs of a sphere's axes on that hand | handzones.json |
+| `HandSpheres` | that arm's added spheres this frame, in the room: the other hand's fingers meet them (`fm::measure`) | handzones.json |
+| `BodyJoint` | one of the app's fifteen body parts: its place and its right, up and front | solids.json |
+| `RoomInWorld`, `Level` | where the room stands in the game's world, and the level's name ("" = not known: no world sphere placed). Not filled in = the room is the world | solids.json |
+| `PushHand` | a free hand's target moved out of the deepest shape (room metres), before the game's arm solve; null = not pushed | solids.json |
+
+**Decided, with the reason:**
+- *The half tells, the game lays on.* Only the game knows its bones and when its arm solve runs, so the half hands over numbers and ready
+  sums and never writes a bone.
+- *The push is the last step* of a Tick (after a row's hold and a nudge), and a hand held on a row is not pushed: it is where the gun is.
+- *A world sphere is kept in the world:* its place and the room's axes of the moment it was first seen go to `solids_world.txt` beside the
+  app's files, under the level's name. Only places within 8 m of the head are looked at.
+- *What stayed in The Darkness:* the sums through its view buffer and its gun's place in the hand. The half asks `RoomInWorld` instead.
+- *The gun's own shapes (`gunshapes.json`)* are read and placed by the lifted code (`spheres::GunShapesFrom`, `PlaceGunShape`) but NOT
+  wired into the half yet: which way each game's gun parts turn their axes needs a look in a game.
+
+The state file says `"body"` (`file`, `not_yet`, each arm's six factors, each leg's two), `"handzones"` and `"solids"` (The Darkness's own
+pieces, letter for letter). **Proven on the pretend game only** `[verified-live 2027-01-01, the pretend game, n=2]`; no real game has
+taken it. Each game takes it in its own window, at its own next build.

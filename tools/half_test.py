@@ -2,6 +2,8 @@
 
     python tools/half_test.py <work folder> [--app]
 
+Part E (step F, 2027-01-01) writes the Body and Spheres tabs' files (body.json, handzones.json, solids.json) as the app
+does and reads back what the half made of them and what the pretend game was told.
 Part A speaks the app's own words (evp.json, zones.json, zones_open.json, tracks.json, the pose files) into a stand-in
 folder and reads evp_state.json back, as dk_moves.py did for The Darkness. Part B (--app) starts the real window on the
 same folder through its test hook (tools/evptest.py: no real mouse, no real keyboard, nothing brought forward) and looks
@@ -102,7 +104,7 @@ def part_a(data):
 
     s = until(data, lambda s: s["gun"] == 3046)
     check(s is not None and s["gun"] == 3046 and s["gunname"] == "LEMI" and s["game"] == "pretend", "the app there: the state names the game and the gun", s and (s.get("gun"), s.get("gunname")))
-    check(s["tabs"] == ["zones", "poses", "weapon", "timings", "freeze"], "the tabs are the ones the game says it answers", s["tabs"])
+    check(s["tabs"] == ["zones", "poses", "weapon", "timings", "freeze", "body", "spheres"], "the tabs are the ones the game says it answers", s["tabs"])
     check([z["id"] for z in s["zones"]] == ["mag", "well", "part", "slide-left", "grip", "mag-hc"], "six rows, in the game's order")
     check([(m["row"], m["move"], m["spot"]) for m in s["partmoves"]] == [("part", "slide-rack", "slide"), ("slide-left", "slide-rack", "slide from the left")], "the two rows with a move, each with its spot word")
     check(s["lspot"] == "free" and s["rspot"] == "grip", "the left hand in no zone is at the spot 'free', the right on the grip", (s["lspot"], s["rspot"]))
@@ -312,6 +314,152 @@ def part_a(data):
     log = open(out_path).read()
     check("the app is gone: everything given back" in log and "fly off" in log, "and the game was told: fly off, everything given back", log[-300:])
     return game.returncode == 0
+
+
+def part_e(work):
+    print("\n--- E: the Body and Spheres tabs' files, written by this test (body.json, handzones.json, solids.json) ---")
+    data = os.path.join(work, "e", "data")
+    shutil.rmtree(os.path.join(work, "e"), ignore_errors=True)
+    os.makedirs(data)
+    out_path = os.path.join(work, "e", "pretend_out.txt")
+    cmd = {"gun": 3046}
+
+    def start():
+        return subprocess.Popen([EXE, data], stdout=open(out_path, "a"), env=dict(os.environ, PRETEND_AS_VILLAGE="1"))
+
+    def steer(**kw):
+        cmd.update(kw)
+        write(data, "pretend_cmd.json", cmd)
+
+    def stop(game):
+        open(os.path.join(data, "stop"), "w").close()
+        try: game.wait(5)
+        except subprocess.TimeoutExpired: game.kill()
+
+    def dist(a, b): return sum((x - y) ** 2 for x, y in zip(a, b)) ** 0.5
+
+    game = start()
+    w = Words(data); w.start()
+    steer()
+    try:
+        s = until(data, lambda s: s["gun"] == 3046 and "body" in s)
+        check(s is not None and "body" in s["tabs"] and "spheres" in s["tabs"], "the game answers the Body and Spheres tabs", s and s.get("tabs"))
+        check(s["body"]["file"] is False and s["body"]["arm_l"] == [1, 1, 1, 1, 1, 1] and s["handzones"]["n"] == 0 and s["solids"]["n"] == 0 and s["solids"]["push_mm"] == [0, 0],
+              "no file of the three: the game's own body, no sphere, no push", (s["body"], s["handzones"], s["solids"]))
+
+        # ---- body.json ----
+        write(data, "body.json", {"joints": {"L_UpperArm": {"length": 10, "width": -5, "size": 20}, "R_Hand": {"size": 80}, "L_Thigh": {"width": 12, "size": 40}, "R_Shoulder": {"length": -7}}})
+        s = until(data, lambda s: s["body"]["file"])
+        b, f = s["body"], s["pretend_f"]
+        check(near(b["arm_l"][1], 1.32) and near(b["arm_l"][2], 1.14) and near(b["arm_r"][5], 1.5) and near(b["arm_r"][0], 0.93) and near(b["leg_l"][0], 1.12),
+              "body.json: the left upper arm 1.32 long and 1.14 thick, the right hand held to 1.5, the right shoulder 0.93, the left thigh 1.12 thick (Village's sums)", b)
+        check(b["not_yet"] == 1, "... and one number no build does is counted (a leg's size)", b["not_yet"])
+        check(f["body_told"] and near(f["arm_l_along"], 1.32) and near(f["arm_l_across"], 1.14) and near(f["arm_r_hand"], 1.5) and near(f["leg_l_across"], 1.12) and f["arm_l_lengths"],
+              "the game was told: the same factors, and that the left arm's joints move (its arm solve must know first)", f)
+        calls = f["body_calls"]
+        with open(os.path.join(data, "body.json"), "w") as fh: fh.write('{"joints": {"L_UpperArm": {"length": 40, "wid')
+        time.sleep(0.7)
+        s = state(data)
+        check(near(s["body"]["arm_l"][1], 1.32) and s["pretend_f"]["body_calls"] == calls, "a body.json caught half-written changes nothing and tells the game nothing", (s["body"]["arm_l"], s["pretend_f"]["body_calls"]))
+        write(data, "body.json", {"joints": {"L_Forearm": {"length": -20}}})
+        s = until(data, lambda s: near(s["body"]["arm_l"][3], 0.8))
+        check(near(s["body"]["arm_l"][3], 0.8) and near(s["body"]["arm_l"][1], 1.0) and s["body"]["not_yet"] == 0, "the file written again: the forearm 0.8 long, the upper arm its own again", s["body"])
+        os.remove(os.path.join(data, "body.json"))
+        s = until(data, lambda s: not s["body"]["file"])
+        check(not s["body"]["file"] and not s["pretend_f"]["body_told"] and s["body"]["arm_l"] == [1, 1, 1, 1, 1, 1], "body.json gone: the game is told, the body is its own again", (s["body"], s["pretend_f"]["body_told"]))
+
+        # ---- handzones.json: the left controller at -0.15 1.25 -0.30, its index finger's tip bone starts at -0.18 1.25 -0.455 and runs ahead (-z)
+        ball = {"arm": "L", "shape": 2, "x": 0.016, "y": 0, "z": 0, "len": 0, "r": 0.03}
+        palm = {"arm": "R", "shape": 15, "r": 0.02, "nodes": [{"x": 0, "y": 0.01, "z": 0, "r": 0.004}]}
+        write(data, "handzones.json", {"show": True, "sel": 0, "node": -1, "zones": [ball, palm]})
+        s = until(data, lambda s: s["handzones"]["n"] == 3)
+        hz, f = s["handzones"], s["pretend_f"]
+        check(hz["n"] == 3 and hz["sel"] == 0 and hz["sel_ok"], "handzones.json: a ball on the left index tip and a sphere with a node on the right palm make three shapes; the picked one is placed", hz)
+        check(dist(hz["sel_at"], [-0.18, 1.25, -0.471]) < 0.002, "the picked ball sits 16 mm along the tip bone, in the room", hz["sel_at"])
+        check(f["spheres_l"] == 1 and f["spheres_r"] == 2 and dist(f["sphere_l_at"], [-0.18, 1.25, -0.471]) < 0.002 and near(f["sphere_l_r"], 0.03),
+              "the game was handed them per arm: one on the left (where the state says, 3 cm), two on the right", f)
+        steer(lhand=[-0.25, 1.35, -0.30])
+        s = until(data, lambda s: dist(s["handzones"]["sel_at"], [-0.28, 1.35, -0.471]) < 0.002)
+        check(dist(s["handzones"]["sel_at"], [-0.28, 1.35, -0.471]) < 0.002, "the hand moved 10 cm left and up: the ball went with its finger", s["handzones"]["sel_at"])
+        steer(lhand=[-0.15, 1.25, -0.30])
+        ball2 = dict(ball, yaw=0, pitch=90, len=0.04)
+        write(data, "handzones.json", {"show": True, "sel": 0, "node": -1, "zones": [ball2]})
+        s = until(data, lambda s: s["handzones"]["n"] == 1 and s["pretend_f"]["spheres_r"] == 0)
+        check(s["handzones"]["n"] == 1 and s["pretend_f"]["spheres_r"] == 0, "the right palm's sphere taken out of the file: the game is told its right arm has none", (s["handzones"], s["pretend_f"]["spheres_r"]))
+        write(data, "handzones.json", {"show": True, "sel": -1, "node": -1, "zones": []})
+        s = until(data, lambda s: s["handzones"]["n"] == 0 and s["pretend_f"]["spheres_l"] == 0)
+        check(s["handzones"]["n"] == 0 and not s["handzones"]["sel_ok"] and s["pretend_f"]["spheres_l"] == 0, "an empty list: no sphere on either hand, nothing picked", (s["handzones"], s["pretend_f"]))
+
+        # ---- solids.json: the pretend chest is 40 cm under the head (0 1.3 0), its front is the room's -z
+        chest = {"name": "chest 1", "on": "Spine_2", "x": 0, "y": 0, "z": 0.10, "len": 0, "r": 0.10, "yaw": 0, "pitch": 0}
+        write(data, "solids.json", {"show": True, "sel": 0, "node": -1, "spheres": [chest]})
+        s = until(data, lambda s: s["solids"]["n"] == 1)
+        so = s["solids"]
+        check(so["n"] == 1 and so["shapes"] == 1 and so["sel_ok"] and dist(so["sel_at"], [0, 1.3, -0.10]) < 0.002, "solids.json: a 10 cm ball 10 cm in front of the chest stands there in the room", so)
+        check(so["push_mm"] == [0, 0] and not s["pretend_f"]["pushed_l"], "both hands are clear of it: nothing pushed", (so["push_mm"], s["pretend_f"]))
+        steer(lhand=[0, 1.30, -0.20])               # 10 cm from the ball's middle: the hand's 3.5 cm ball is 3.5 cm inside
+        s = until(data, lambda s: s["solids"]["push_mm"][0] > 1)
+        f = s["pretend_f"]
+        check(near(s["solids"]["push_mm"][0], 35, 1.0) and s["solids"]["push_mm"][1] == 0, "the left hand put 3.5 cm into it: pushed 35 mm, the right hand not", s["solids"]["push_mm"])
+        check(f["pushed_l"] and dist(f["push_l"], [0, 0, -0.035]) < 0.002 and not f["pushed_r"], "the game was told which way: 3.5 cm straight out, ahead", f)
+        check(dist(s["lhand_w"][:3], [0, 1.30, -0.235]) < 0.002, "the state draws the hand where the two only touch", s["lhand_w"][:3])
+        w.say.update(puppet=True, zone="grip")       # HAND ON: the app holds the left hand on the front grip
+        s = until(data, lambda s: s["pretend"]["held"] and s["solids"]["push_mm"][0] == 0)
+        check(s["pretend"]["held"] and s["solids"]["push_mm"][0] == 0 and not s["pretend_f"]["pushed_l"], "a hand held on a row is not pushed (its controller still inside the ball): the game is told the push is over",
+              (s["pretend"]["held"], s["solids"]["push_mm"], s["pretend_f"]["pushed_l"]))
+        w.say.update(puppet=False, zone="")
+        s = until(data, lambda s: not s["pretend"]["held"] and s["solids"]["push_mm"][0] > 1)
+        check(s["solids"]["push_mm"][0] > 1 and s["pretend_f"]["pushed_l"], "let go: pushed again")
+        steer(lhand=[-0.15, 1.25, -0.30])
+        s = until(data, lambda s: s["solids"]["push_mm"][0] == 0 and not s["pretend_f"]["pushed_l"])
+        check(s["solids"]["push_mm"][0] == 0 and not s["pretend_f"]["pushed_l"], "the hand taken out: no push, and the game told so")
+
+        # ---- a sphere in the world, a player who walks, a new start
+        wall = {"name": "wall", "on": "world", "wx": 0.5, "wy": 1.2, "wz": -0.5, "x": 0, "y": 0, "z": 0, "len": 0, "r": 0.05}
+        write(data, "solids.json", {"show": True, "sel": 1, "node": -1, "spheres": [chest, wall]})
+        s = until(data, lambda s: s["solids"]["shapes"] == 2 and s["solids"]["sel_ok"])
+        so = s["solids"]
+        check(so["n"] == 2 and so["world_near"] == 1 and dist(so["sel_at"], [0.5, 1.2, -0.5]) < 0.002, "a sphere made in the world at a room place stands at that place", so)
+        kept = os.path.join(data, "solids_world.txt")
+        for _ in range(40):
+            if os.path.exists(kept): break
+            time.sleep(0.05)
+        lines = open(kept).read().splitlines() if os.path.exists(kept) else []
+        check(len(lines) == 1 and lines[0].startswith("world\t0.5000 1.2000 -0.5000\t"), "its world place is kept in solids_world.txt, under the level's name and the place it was made at", lines)
+        steer(rhand=[0.5, 1.2, -0.45])              # 5 cm from its middle: 3.5 cm inside
+        s = until(data, lambda s: s["solids"]["push_mm"][1] > 1)
+        check(near(s["solids"]["push_mm"][1], 35, 1.0) and dist(s["pretend_f"]["push_r"], [0, 0, 0.035]) < 0.002, "the right hand put into it is pushed out 35 mm, back toward the player", (s["solids"]["push_mm"], s["pretend_f"]["push_r"]))
+        steer(room=[1, 0, 0, 0])                    # the player walked a metre to the world's +x: the room went with him
+        s = until(data, lambda s: dist(s["solids"]["sel_at"], [-0.5, 1.2, -0.5]) < 0.002)
+        check(dist(s["solids"]["sel_at"], [-0.5, 1.2, -0.5]) < 0.002 and s["solids"]["push_mm"][1] == 0, "the player walked a metre: the sphere stayed on its wall (a metre further left in the room), the hand is free of it",
+              (s["solids"]["sel_at"], s["solids"]["push_mm"]))
+        steer(room=[0, 0, 0, 90])                   # ... and turned a quarter to the left where he first stood
+        s = until(data, lambda s: dist(s["solids"]["sel_at"], [0.5, 1.2, 0.5]) < 0.002)
+        check(dist(s["solids"]["sel_at"], [0.5, 1.2, 0.5]) < 0.002, "the room turned a quarter: the sphere is where the world has it, now behind the player's right", s["solids"]["sel_at"])
+        steer(level="")
+        s = until(data, lambda s: s["solids"]["world_near"] == 0)
+        check(s["solids"]["world_near"] == 0 and s["solids"]["n"] == 1, "the level not known yet: no world sphere is placed, the chest's still is", s["solids"])
+        steer(level="world", room=[30, 0, 0, 0])
+        s = until(data, lambda s: s["solids"]["n"] == 1 and s["solids"]["world_near"] == 0 and not s["solids"]["sel_ok"], wait=3.0)
+        check(s["solids"]["world_near"] == 0 and not s["solids"]["sel_ok"], "thirty metres away it is not looked at (only places within 8 m count)", s["solids"])
+
+        # a new start of the game, the player standing a metre on: the sphere comes back from the kept file, not from the room place
+        steer(room=[1, 0, 0, 0])
+        stop(game)
+        time.sleep(0.5)
+        os.remove(os.path.join(data, "evp_state.json"))
+        game = start()
+        s = until(data, lambda s: s["solids"]["sel_ok"], wait=6.0)
+        check(s is not None and s["solids"]["sel_ok"] and dist(s["solids"]["sel_at"], [-0.5, 1.2, -0.5]) < 0.002, "after a new start it is on its wall again, from the kept place (not made anew where the room now is)", s and s["solids"])
+        lines = open(kept).read().splitlines()
+        check(len(lines) == 1, "and the kept file still has the one line", lines)
+    except (KeyError, TypeError, IndexError) as e:
+        check(False, "part E: the state file did not have what was asked", repr(e))
+    finally:
+        w.on = False
+        stop(game)
+    log = open(out_path).read()
+    check("body.json read" in log and "body.json is gone" in log and "a world shape made at 0.5000 1.2000 -0.5000 in world" in log, "the game's own log says what was read and made", log[-400:])
 
 
 # the shape's picture (ZonePicture.cs): what it says it drew, from its tag; None = no picture shown
@@ -555,6 +703,48 @@ def part_c(work):
         app.click(max(T.many(app.dump(), kind="button", text="Left Hand"), key=lambda c: c["y"]))   # the tab's own, not LOOK AT's; time.sleep(0.3)
         app.tab(0); time.sleep(0.4)
         press("Close")
+
+        # ---- step F: the real window's Body and Spheres tabs write the files the half reads ----
+        app.tab(6); time.sleep(0.8)
+        rows = [c for c in app.dump() if c["kind"] == "slider" and c["shown"] and c["enabled"] and c.get("right") in ("WIDER", "LONGER", "THICKER", "BIGGER")]
+        check(len(rows) == 10, "the Body tab is open for this game (it says it answers it): its ten sliders", len(rows))
+        if len(rows) == 10:
+            longer = sorted((c for c in rows if c["right"] == "LONGER"), key=lambda c: (c["x"], c["y"]))
+            bigger = sorted((c for c in rows if c["right"] == "BIGGER"), key=lambda c: (c["x"], c["y"]))
+            app.set(longer[0], 20); time.sleep(0.3)    # upper arm length (the forearm's is below it)
+            app.set(bigger[-1], -10)                   # hand size (the last of the three sizes)
+            s = until(data, lambda s: s["body"]["file"] and near(max(s["body"]["arm_l"][1], s["body"]["arm_r"][1]), 1.2) and near(min(s["body"]["arm_l"][5], s["body"]["arm_r"][5]), 0.9))
+            check(s["body"]["file"] and near(max(s["body"]["arm_l"][1], s["body"]["arm_r"][1]), 1.2) and near(min(s["body"]["arm_l"][5], s["body"]["arm_r"][5]), 0.9),
+                  "the Body tab's sliders (upper arm 20 % longer, hand 10 % smaller) reach the half through body.json", s["body"])
+            check(s["pretend_f"]["body_told"] and (near(s["pretend_f"]["arm_l_along"], 1.2) or near(s["body"]["arm_r"][1], 1.2)), "... and the game is told", s["pretend_f"])
+            press("Reset The Body"); time.sleep(0.3)
+            s = until(data, lambda s: s["body"]["arm_l"] == [1, 1, 1, 1, 1, 1] and s["body"]["arm_r"] == [1, 1, 1, 1, 1, 1])
+            check(s["body"]["arm_l"] == [1, 1, 1, 1, 1, 1] and s["body"]["arm_r"] == [1, 1, 1, 1, 1, 1], "RESET THE BODY: the game's own body again", s["body"])
+        app.tab(9); time.sleep(0.8)
+        press("Index Finger"); press("Create Sphere")
+        s = until(data, lambda s: s["handzones"]["n"] == 1 and s["handzones"]["sel_ok"])
+        f = s["pretend_f"]
+        check(s["handzones"]["n"] == 1 and s["handzones"]["sel_ok"] and f["spheres_l"] + f["spheres_r"] == 1, "the Spheres tab: CREATE SPHERE on the index finger puts one sphere on a hand of the game, picked", (s["handzones"], f))
+        press("Chest"); press("Create Sphere")
+        s = until(data, lambda s: s["solids"]["n"] == 1 and s["solids"]["sel_ok"])
+        at = s["solids"]["sel_at"]
+        check(s["solids"]["n"] == 1 and s["solids"]["sel_ok"] and abs(at[0]) < 0.01 and near(at[1], 1.3, 0.01), "... on the chest: one shape both hands stop at, standing on the pretend chest", s["solids"])
+        press("World"); press("Create Sphere")
+        s = until(data, lambda s: s["solids"]["world_near"] == 1 and s["solids"]["sel_ok"] and s["solids"]["n"] == 2)
+        rh, at = s["rhand_w"][:3], s["solids"]["sel_at"]
+        check(s["solids"]["world_near"] == 1 and s["solids"]["n"] == 2 and max(abs(a - b) for a, b in zip(rh, at)) < 0.002 and s["solids"]["push_mm"][1] == 0,
+              "... in the world: it is made where the right hand is (a hand dead in its middle has no way out to choose and is left alone)", (s["solids"], rh))
+        write(data, "pretend_cmd.json", {"gun": 3046, "rhand": [rh[0] + 0.03, rh[1], rh[2]]})
+        s = until(data, lambda s: s["solids"]["push_mm"][1] > 1)
+        check(near(s["solids"]["push_mm"][1], 65, 1.5) and s["pretend_f"]["pushed_r"], "the right hand 3 cm off its middle: pushed out the 6.5 cm to its surface", (s["solids"]["push_mm"], s["pretend_f"]))
+        write(data, "pretend_cmd.json", {"gun": 3046, "rhand": rh})
+        check(os.path.exists(os.path.join(data, "solids_world.txt")), "... and its world place is kept beside the app's files")
+        for name in ("handzones.json", "solids.json", "body.json"):       # taken away again: the lines below this are about other things
+            try: os.remove(os.path.join(data, name))
+            except OSError: pass
+        s = until(data, lambda s: s["solids"]["n"] == 0 and s["handzones"]["n"] == 0)
+        check(s["solids"]["n"] == 0 and s["handzones"]["n"] == 0 and s["solids"]["push_mm"] == [0, 0], "the files taken away: no sphere, no push", (s["solids"], s["handzones"]))
+        app.tab(0); time.sleep(0.4)
         behind_file = os.path.join(setups, "behind.txt")   # --setups X keeps the window's own files in X, never in Documents
         app.click(T.one(app.dump(), kind="button", text="Stay Behind")); time.sleep(0.8)
         texts = " | ".join(c["text"] for c in app.dump() if c["shown"])
@@ -614,6 +804,7 @@ def main():
     if not os.path.exists(EXE):
         print("build first: gamehalf\\build.bat"); return 2
     part_a(data)
+    part_e(work)
     if "--app" in sys.argv:
         part_b(work)
         part_c(work)

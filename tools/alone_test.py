@@ -106,6 +106,7 @@ class Run:
         with open(os.path.join(self.stand, "re8.exe"), "w") as f: f.write("stand-in")
         self.cmd = os.path.join(self.stand, "puppet_cmd.json")
         with open(self.cmd, "w") as f: json.dump({"right": [0.2, 1.4, -0.4, 0, 0], "left": [-0.2, 1.2, -0.3, 0, 0], "lstick": [0, 0], "stop": 0}, f)
+        self.robot = os.path.join(self.stand, "robot_started.txt")     # F-822: what the app would have started, never the real robot hands
         self.mod = T.FakeMod(self.data); self.mod.start()
         self.app = T.App(os.path.join(self.stand, "hook"))
         self.log = open(os.path.join(self.work, "alone_log.jsonl"), "w", encoding="utf-8")
@@ -116,7 +117,7 @@ class Run:
 
     def start(self):
         exe = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "dist", "EnhancedVRPresence.exe")
-        self.app.start(os.path.abspath(exe), game=self.stand, setups=self.stand, env={"EVP_SIM_DIR": os.path.join(self.stand, "sim"), "PUPPET_CMD": self.cmd})
+        self.app.start(os.path.abspath(exe), game=self.stand, setups=self.stand, env={"EVP_SIM_DIR": os.path.join(self.stand, "sim"), "PUPPET_CMD": self.cmd, "EVP_ROBOT_STANDIN": self.robot})
         time.sleep(1.2)
 
     def alive(self): return self.app.proc.poll() is None
@@ -253,12 +254,21 @@ if __name__ == "__main__":
     only = [int(x) for x in sys.argv[sys.argv.index("--only") + 1].split(",")] if "--only" in sys.argv else range(len(TABS))
     r = Run(work); r.start()
     ok = True
-    for n in only:
-        if not ok: break
-        r.app.tab(n); time.sleep(0.5)
-        ok = r.sweep("tab %d %s" % (n, TABS[n]), skip_buttons=SKIP if "--contexts" in sys.argv else ("Sort Layout",), kinds=("slider", "tick") if "--contexts" in sys.argv else ("slider", "tick", "button"))
-    if "--only" not in sys.argv and ok: ok = contexts(r)
-    closed, after = r.finish()
+    # F-822: whatever ends the sweep (its end, an error, Ctrl+C), the app is closed; stopped from outside, the job the app
+    # was started in (evptest.end_with_me) closes it and anything it started
+    try:
+        for n in only:
+            if not ok: break
+            r.app.tab(n); time.sleep(0.5)
+            ok = r.sweep("tab %d %s" % (n, TABS[n]), skip_buttons=SKIP if "--contexts" in sys.argv else ("Sort Layout",), kinds=("slider", "tick") if "--contexts" in sys.argv else ("slider", "tick", "button"))
+        if "--only" not in sys.argv and ok: ok = contexts(r)
+    finally:
+        closed, after = r.finish()
+        if not closed and r.alive(): r.app.proc.kill()
+    try:
+        with open(r.robot) as f: asked = [l.strip() for l in f if l.strip()]
+    except OSError: asked = []
+    print("robot hands asked for %d time(s), started 0 (a stand-in: %s)" % (len(asked), ", ".join(sorted(set(asked))) or "never asked"))
     print("pressed: %(button)d buttons, %(slider)d sliders (4 values each), %(tick)d tick boxes" % r.count)
     print("closed by its own close:", closed)
     for k in REAL: print("real %-10s %s" % (k, "UNTOUCHED" if r.before[k] == after[k] else "CHANGED  %s -> %s" % (r.before[k], after[k])))

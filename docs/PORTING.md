@@ -895,3 +895,23 @@ rule differs from the half's (nearest by line instead of by middle; which point 
 written down beside the half's.* Item 81: *before a live run, count the helper processes (one set of robot hands); a window test that
 presses every button may have started its own.* Item 82: *a live test that lets the real window write into a real game's tuned file copies
 the file away first, puts it back in a `finally`, and prints the hashes of the folder before and after.*
+
+## Step 29 (2027-01-01, no game run): the Body tab's file and the Spheres tab's two in the shared half
+
+**What was written:** `tools/lift_collision.py`; by it `gamehalf/evp_half_body.h`, `evp_half_spheres.h`, `evp_half_fingermath.h`,
+`evp_half_body_test.cpp`, `evp_half_spheres_test.cpp` (The Darkness's, lifted); by hand `gamehalf/evp_half_collide.h`, seven answers in
+`struct Game`, the pretend game's side, part E and nine window lines in `tools/half_test.py`, `gamehalf/evp_half_macro_test.cpp`.
+In the app only `EVP_ROBOT_STANDIN` (`app/Input.cs`, F-822). No game's own part was changed.
+**Proven:** docs/GAMES-LOG.md, the entry of this date.
+**What a game on the half does for each file:**
+- `body.json`: answer `Body` (keep the pointer's numbers); before its arm solve show the arm the longer bones (`limbs::MovesOf`), after
+  the hand is placed scale the chain (`limbs::ScaleChain`) and keep the weapon's size (`limbs::KeepSize`). Say `CapBody`.
+- `handzones.json`: answer `ArmShapes` (17 shapes and five bending lines, in the room) and take `HandSpheres`; measure the OTHER hand's
+  fingers against them (`fm::measure`). Say `CapSpheres`. Which end of an axis is "+" on each hand is the game's `Signs`, set by a look.
+- `solids.json`: answer `BodyJoint` (the fifteen parts: place, right, up, front), `RoomInWorld` and `Level` where the player walks, and add
+  `PushHand`'s shift to the hand's target before the arm solve. A game's own switch goes to `Half::UseSolids`.
+**For the universal list:** item 81: *a rule set proven in one game reaches the half by a lift script that fails when the source moved, and
+brings the game's own tests; it is never retyped.* Item 82: *a sphere in the world is kept in the WORLD (level, the place it was made at,
+its axes), in a file beside the app's; the room's place in the world is the one question the half asks.* Item 83: *the push out of a shape
+is the LAST thing done to a free hand's target, and a hand held on a row is not pushed.* Item 84: *a test starts the app inside a job that
+ends it with the test, and anything that would drive real hardware gets a stand-in by an environment value.*

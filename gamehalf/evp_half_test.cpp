@@ -128,6 +128,24 @@ int main()
 		check(near(back.x, 0) && near(back.y, 0) && near(back.z, 1), "and back in again is the same point");
 	}
 
+	// ---- the room in the world (evp_half_collide.h: a world sphere stays on its wall when the player walks) ----
+	{
+		Pose room;
+		room.ok = true; room.p = { 10, 0, -4 };
+		const double h = std::sqrt(0.5);
+		room.q[0] = 0; room.q[1] = h; room.q[2] = 0; room.q[3] = h;		// the room turned a quarter about up
+		const spheres::Frame made = RoomAxesAt({ 0.5f, 1.2f, -0.5f });
+		check(near(made.x.x, 1) && near(made.y.y, 1) && near(made.z.z, -1), "a world sphere's axes when first seen: the room's right, up and front (-z is ahead)");
+		const spheres::Frame w = FrameToWorld(made, room);
+		check(near(w.o.x, 10 - 0.5) && near(w.o.y, 1.2) && near(w.o.z, -4 - 0.5) && near(w.y.y, 1) && near(w.x.z, -1), "a room place in a room that stands elsewhere, turned: its world place and axes");
+		const spheres::Frame back = FrameToRoom(w, room);
+		check(near(back.o.x, 0.5) && near(back.o.y, 1.2) && near(back.o.z, -0.5) && near(back.x.x, 1) && near(back.z.z, -1), "and back into the room is the place it was made at");
+		Pose walked = room;
+		walked.p = { 11, 0, -4 };
+		const spheres::Frame later = FrameToRoom(w, walked);
+		check(near(Length(ToD(later.o) - ToD(back.o)), 1.0) && near(later.o.y, 1.2), "the player a metre on: the sphere is a metre away from where it was in the room, at the same height");
+	}
+
 	std::printf("\n%d PASS, %d FAIL\n", g_pass, g_fail);
 	return g_fail ? 1 : 0;
 }

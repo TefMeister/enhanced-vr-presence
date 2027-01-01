@@ -15,6 +15,13 @@ cl /nologo /EHsc /W3 /std:c++17 /Fo"%OUT%\\" /Fe"%OUT%\pretend_game.exe" "%HERE%
 if errorlevel 1 exit /b 1
 cl /nologo /EHsc /W3 /std:c++17 /Fo"%OUT%\\" /Fe"%OUT%\evp_half_shot_test.exe" "%HERE%evp_half_shot_test.cpp"
 if errorlevel 1 exit /b 1
+cl /nologo /EHsc /W3 /std:c++17 /Fo"%OUT%\\" /Fe"%OUT%\evp_half_body_test.exe" "%HERE%evp_half_body_test.cpp"
+if errorlevel 1 exit /b 1
+cl /nologo /EHsc /W3 /std:c++17 /Fo"%OUT%\\" /Fe"%OUT%\evp_half_spheres_test.exe" "%HERE%evp_half_spheres_test.cpp"
+if errorlevel 1 exit /b 1
+rem compile-only: the half where Windows' macros near, far and small are there (a plugin)
+cl /nologo /EHsc /W3 /std:c++17 /Zs "%HERE%evp_half_macro_test.cpp"
+if errorlevel 1 exit /b 1
 goto run
 :gnu
 g++ -std=c++17 -O1 -Wall -static -o "%OUT%\evp_half_test.exe" "%HERE%evp_half_test.cpp"
@@ -23,7 +30,18 @@ g++ -std=c++17 -O1 -Wall -static -o "%OUT%\pretend_game.exe" "%HERE%pretend_game
 if errorlevel 1 exit /b 1
 g++ -std=c++17 -O1 -Wall -static -o "%OUT%\evp_half_shot_test.exe" "%HERE%evp_half_shot_test.cpp"
 if errorlevel 1 exit /b 1
+g++ -std=c++17 -O1 -Wall -static -o "%OUT%\evp_half_body_test.exe" "%HERE%evp_half_body_test.cpp"
+if errorlevel 1 exit /b 1
+g++ -std=c++17 -O1 -Wall -static -o "%OUT%\evp_half_spheres_test.exe" "%HERE%evp_half_spheres_test.cpp"
+if errorlevel 1 exit /b 1
+rem compile-only: the half where Windows' macros near, far and small are there (a plugin)
+g++ -std=c++17 -fsyntax-only -Wall "%HERE%evp_half_macro_test.cpp"
+if errorlevel 1 exit /b 1
 :run
 "%OUT%\evp_half_test.exe"
 if errorlevel 1 exit /b 1
 "%OUT%\evp_half_shot_test.exe"
+if errorlevel 1 exit /b 1
+"%OUT%\evp_half_body_test.exe"
+if errorlevel 1 exit /b 1
+"%OUT%\evp_half_spheres_test.exe"

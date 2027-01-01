@@ -33,6 +33,8 @@
 #include "evp_half_files.h"
 #include "evp_half_shapes.h"
 #include "evp_half_shot.h"
+#include "evp_half_body.h"
+#include "evp_half_spheres.h"
 
 namespace evph
 {
@@ -135,6 +137,14 @@ namespace evph
 		virtual void Aim(const double* seven) {}				// the Weapon tab: pitch yaw roll (degrees), x y z (cm, z forward), size (percent); null = none
 		virtual void Fire(const FireSay& say) {}				// the app's FIRE words, for a game that holds its own firing clip
 		virtual void KickNow(const ShotNow& now) {}			// the half's own shot clock (Half::UseShotClock): the kick to lay on the gun this frame
+		// the Body tab and the Spheres tab (evp_half_collide.h says what each is for)
+		virtual void Body(const limbs::Body* body) {}			// body.json as last read, told when it changes; null = no file: the game's own body
+		virtual bool ArmShapes(int side, fm::Arm* arm, fm::V axis[fm::FINGERS], spheres::Signs* signs) { return false; }	// an arm's 17 shapes and each finger's bending line, in the room
+		virtual void HandSpheres(int side, const fm::Tube* tubes, const int* zoneOf, int n) {}	// that arm's added spheres this frame, in the room (zoneOf = each one's number in the file)
+		virtual bool BodyJoint(int joint, spheres::Frame* room) { return false; }	// a spheres::BodyJoint: its place; x = its right, y = up, z = front
+		virtual bool RoomInWorld(Pose* room) { return false; }	// where the room stands in the game's world; false = the room is the world
+		virtual std::string Level() { return "world"; }			// a world sphere counts in the level it was made in; "" = not known yet
+		virtual void PushHand(int side, const Vec3* push) {}	// a hand's target moved out of a shape by this (room metres), before the arm solve; null = not pushed
 		virtual std::string MoreState() { return ""; }			// extra keys for the state file, ready as json ("key":value, ...,)
 		virtual void Log(const std::string& line) {}
 	};
@@ -142,6 +152,7 @@ namespace evph
 }
 
 #include "evp_half_read.h"
+#include "evp_half_collide.h"
 
 namespace evph
 {
@@ -199,7 +210,12 @@ namespace evph
 		// Every file read and the state file written from threads of the half's own, never inside the game's frame (a game
 		// whose frame is tight). Call once, before the first Tick.
 		void UseFileThread(bool on) { lateWrites_ = on; files_.UseThread(on); }
-		void SetSlideFrames(float frames) { slideFrames_ = frames; }		// the gun in hand's own slide is home after this many frames
+		void SetSlideFrames(float frames) { slideFrames_ = frames; }
+		// The Body and Spheres tabs' side (evp_half_collide.h): a game's own switch for the body's and the world's shapes, a
+		// hand's ball, and body.json as last read (null = none) for a game that would rather ask than be told.
+		void UseSolids(bool on) { collide_.UseSolids(on); }
+		void SetHandBall(float metres) { collide_.SetHandBall(metres); }
+		const limbs::Body* Body() const { return collide_.Body(); }		// the gun in hand's own slide is home after this many frames
 
 		bool AppHere() const { return here_; }
 		bool Fly() const { return fly_; }
@@ -233,11 +249,13 @@ namespace evph
 				if (kickFile_.Look(files_, dir_ / "kick.json")) { kickGuns_.clear(); if (kickFile_.root()) KickFrom(*kickFile_.root(), &kickGuns_); }
 				if (gunChanged_) poses_.clear(); else RefreshPoses();
 				ReadOpen();
+				collide_.Look(g_, files_, dir_);
 			}
 			else if (gunChanged_) { MergeZones(); ReadAim(); keysBy_.clear(); poses_.clear(); }
 			Mark(2);
 			StepShot(now);
 			PlaceHands();
+			PushHands();
 			Mark(3);
 			PickPoses(now);
 			EaseFingers(now);
@@ -311,6 +329,7 @@ namespace evph
 				for (int i = 0; i < 45; ++i) { std::snprintf(s, sizeof(s), "%s%.1f", i ? "," : "", a[i]); out += s; }
 				out += "],";
 			}
+			out += collide_.StateJson(g_.Caps());
 			out += g_.MoreState();
 			// the zones
 			out += "\"zones\":[";
@@ -391,6 +410,7 @@ namespace evph
 		bool aimOn_ = false;
 		double aim_[7] = {};
 		// the shot
+		Collide collide_;
 		ShotClock clock_;
 		KickGuns kickGuns_;
 		ShotNow shot_;
@@ -437,7 +457,12 @@ namespace evph
 			{
 				std::string text;
 				if (files_.Read(file, &text)) n = Parse(text);
-				if (!n) { files_.Again(file); if (!here_) here_ = true; return; }		// not yet: keep what was said
+				if (!n)		// not yet: keep what was said
+				{
+					files_.Again(file);
+					if (!here_) { here_ = true; g_.Log("[EVP] the app is there"); }		// said here too: the first look may catch the file half-written
+					return;
+				}
 			}
 			const bool flyWas = fly_, hereWas = here_;
 			here_ = here;
@@ -710,6 +735,15 @@ namespace evph
 				if (!showSpot_.empty() && ((showHand_ == "l" && side == Left) || (showHand_ == "r" && side == Right))) spot = showSpot_;
 				spot_[side] = spot;
 			}
+		}
+
+		// The hands' spheres placed, and each free hand moved out of the body's and the world's shapes (the last step: after the
+		// holds and the nudges). A hand on a row is not pushed.
+		void PushHands()
+		{
+			const bool held[2] = { holding_[Left] || now_[Left].kind == kHandDocked, holding_[Right] || now_[Right].kind == kHandDocked };
+			collide_.Step(g_, hand_, held, headKept_);
+			for (int side = 0; side < 2; ++side) if (drawn_[side].ok) drawn_[side].p = drawn_[side].p + collide_.Push(side);
 		}
 
 		// The row whose shape holds the point; of several, the one whose middle is nearest (the nearest-zone rule).

@@ -31,6 +31,53 @@ game must supply); what carried over unchanged from another game; what did NOT c
 
 ## The log
 
+### 2027-01-01 (step F, afternoon) · every game on the shared half (no game run) · the Body tab's file and the Spheres tab's two: body.json, handzones.json, solids.json; the app-alone sweep can no longer start the robot hands (F-822)
+
+**Why:** the last three files every game still wrote its own reader for. Collision is last in Tefa's order, so nothing in any game was
+changed for it: the half learned the files, the pretend game answers them. Step F of the January plan.
+
+**What was done, and how much of it was new code:**
+- **The sums: none.** `tools/lift_collision.py <the-darkness-vr repo>` reads The Darkness's tested `vr_body_logic.*`, `vr_spheres_logic.*`
+  and `fingermath.h` and writes `gamehalf/evp_half_body.h`, `evp_half_spheres.h`, `evp_half_fingermath.h` and the two test files. Every
+  change is a replacement that must be found exactly once (the json reader, the namespace), so a port file that moves on stops the lift.
+  `--check` says whether `gamehalf/` still is what a lift gives. The port's own tests came along: body 32 of 32, spheres 57 of 57.
+- **Left behind in the port, on purpose:** its view buffer's world-to-room sums and its gun's place in the hand (`GunFrame`), and the
+  test blocks about them and about its fingers' bending. The half asks the game where the room stands instead.
+- **New, about 230 lines: `gamehalf/evp_half_collide.h`.** What every game wrote around the sums: the three files read by the half's file
+  rules, seven new answers in `struct Game` (all with a "does nothing" default), the state file's `"body"`, `"handzones"`, `"solids"`.
+- **The pretend game** has a flat hand of 17 shapes on each controller, a body under the head, a room that can stand elsewhere in a
+  pretend world, and says back what it was told (`"pretend_f"`).
+
+**What a game fills in** (`docs/SHARED-HALF.md` section 6): `Body` (told when body.json changes; an arm's lengths go to the arm solve
+BEFORE it, widths and a hand's size AFTER the hand is placed: The Darkness's two steps, `limbs::MovesOf` and `limbs::ScaleChain`),
+`ArmShapes` and `HandSpheres` (the hands' added spheres), `BodyJoint`, `RoomInWorld`, `Level` and `PushHand` (the body's and the world's).
+
+**Proven:**
+- `gamehalf\run_test.bat`: 168 number checks (the half's own 46, the shot clock's 33, the body's 32, the spheres' 57), and a compile-only
+  check that the half builds where Windows' macros `near`, `far` and `small` are there. `[verified-numerically 2027-01-01, 168 of 168]`
+- `python tools/half_test.py <work> --app`: 159 of 159, plain and with `PRETEND_FILE_THREAD=1`. New: part E, 33 lines with the files
+  written by the test (a body's factors and a half-written file; a ball that rides its finger; a hand pushed 35 mm out of a chest ball and
+  not pushed while held on a row; a world sphere that stays on its wall when the player walks a metre and turns a quarter, is not looked at
+  30 m away, and is back from `solids_world.txt` after a new start), and 9 lines where the REAL window's Body and Spheres tabs do it.
+  `[verified-live 2027-01-01, the pretend game, n=2]`
+- **No real game has taken it.** Silent Hill 2's copy of `gamehalf/` is now two steps behind; it takes the folder at its next build.
+
+**Traps:**
+- **A hand dead in the middle of a sphere is not pushed** (Village's rule: there is no way out to choose). The app makes a world sphere
+  exactly where the right hand is, so "CREATE SPHERE pushes the hand at once" is a wrong test; 3 cm off the middle it is pushed.
+- **A name the lifted code uses may already mean something in the half:** The Darkness's spheres have a `Node` of their own (a sphere's
+  node), and the half's json is `Node` too. The lift names the json `evph::Node` outright.
+- **The words near, far and small are macros in a Windows plugin.** The lifted headers are renamed by the lift (code only, comments kept),
+  and `run_test.bat` now compiles the whole half with those macros there. (`in` and `out` are NOT macros: the half has always used `out`.)
+- **The half's log missed "the app is there"** when its first look at evp.json caught the file half-written (one run in many; found by
+  `half_test.py`'s own line). Said in that branch too now.
+- **F-822:** the app-alone sweep pressed its way to the button that starts the REAL robot hands. `EVP_ROBOT_STANDIN` (a file) makes the app
+  write a line instead of starting `puppet.py`; `tools/evptest.py` sets it for every test and starts the app in a Windows job, so the app
+  and anything it starts end when the test ends, however it ends (a sweep stopped hard after 45 s left nothing running).
+
+**Carries over:** a tested rule set that lives in one game is brought into the half by a SCRIPT, with its tests, never by retyping; what
+ties a sum to that game stays there and the half asks the game a question instead.
+
 ### 2027-01-01 (step D, mid-afternoon) · Village (our REFramework plugin, b330) · the plugin takes the shape maths WITHOUT taking the half: nodes, the grip animation zone, the picture (RE8-370, RE8-369)
 
 **Why:** Village is the one game that stays on its own game part (`docs/SHARED-HALF.md` section 5), so what the shared half learned on

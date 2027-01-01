@@ -63,6 +63,41 @@ def many(cs, text=None, kind=None, shown=True, starts=None, has=None, tag=None):
     return out
 
 
+def end_with_me(proc):
+    """F-822: the started program and everything IT starts end when this test ends, however it ends (finished, an error,
+    stopped from outside): a Windows job that closes its programs when its last handle goes. Returns the job's handle
+    (keep it for as long as the program may live), or None where it could not be made."""
+    try:
+        from ctypes import wintypes
+        k = ctypes.WinDLL("kernel32", use_last_error=True)
+
+        class BASIC(ctypes.Structure):
+            _fields_ = [("PerProcessUserTimeLimit", ctypes.c_longlong), ("PerJobUserTimeLimit", ctypes.c_longlong), ("LimitFlags", wintypes.DWORD),
+                        ("MinimumWorkingSetSize", ctypes.c_size_t), ("MaximumWorkingSetSize", ctypes.c_size_t), ("ActiveProcessLimit", wintypes.DWORD),
+                        ("Affinity", ctypes.c_size_t), ("PriorityClass", wintypes.DWORD), ("SchedulingClass", wintypes.DWORD)]
+
+        class IO(ctypes.Structure):
+            _fields_ = [(n, ctypes.c_ulonglong) for n in ("a", "b", "c", "d", "e", "f")]
+
+        class EXT(ctypes.Structure):
+            _fields_ = [("Basic", BASIC), ("Io", IO), ("ProcessMemoryLimit", ctypes.c_size_t), ("JobMemoryLimit", ctypes.c_size_t),
+                        ("PeakProcessMemoryUsed", ctypes.c_size_t), ("PeakJobMemoryUsed", ctypes.c_size_t)]
+
+        k.CreateJobObjectW.restype = wintypes.HANDLE
+        k.CreateJobObjectW.argtypes = [ctypes.c_void_p, wintypes.LPCWSTR]
+        k.SetInformationJobObject.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
+        k.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
+        job = k.CreateJobObjectW(None, None)
+        if not job: return None
+        info = EXT()
+        info.Basic.LimitFlags = 0x2000                   # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+        if not k.SetInformationJobObject(job, 9, ctypes.byref(info), ctypes.sizeof(info)): return None
+        if not k.AssignProcessToJobObject(job, wintypes.HANDLE(int(proc._handle))): return None
+        return job
+    except Exception:
+        return None
+
+
 class App:
     def __init__(self, hook):
         self.hook = os.path.abspath(hook)
@@ -70,7 +105,7 @@ class App:
         self.proc = None
         self.asked = 0
 
-    def start(self, exe, game=None, setups=None, env=None, extra=()):
+    def start(self, exe, game=None, setups=None, env=None, extra=(), robot=False):
         for n in ("ask.txt", "done.txt", "controls.json"):
             try: os.remove(os.path.join(self.hook, n))
             except OSError: pass
@@ -79,7 +114,12 @@ class App:
         if setups: args += ["--setups", setups]
         e = dict(os.environ)
         e.update(env or {})
+        # F-822: a test never starts the REAL robot hands (the app writes a line into this file instead, app/Input.cs StandIn);
+        # a test on a real game that wants the app's own robot start says robot=True
+        if not robot: e.setdefault("EVP_ROBOT_STANDIN", os.path.join(self.hook, "robot_standin.txt"))
+        else: e.pop("EVP_ROBOT_STANDIN", None)
         self.proc = subprocess.Popen(args + list(extra), env=e)
+        self.job = end_with_me(self.proc)
         self.asked = 0
         for _ in range(100):
             try:

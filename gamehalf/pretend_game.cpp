@@ -8,6 +8,10 @@
 // half's own dock and the half's own shot clock. A test steers it through pretend_cmd.json in the same folder:
 //   { "gun": 0 | 3046, "lhand": [x, y, z], "trigger": 0..1, "lgrip": true, "pull": 0..1, "shot": <a new number = a shot>,
 //     "docked": "<row>" (the game's OWN dock says so) }
+//     "rhand": [x, y, z], "room": [x, y, z, yaw degrees] (where the room stands in the pretend world: a player who walked),
+//     "level": "<name>" ("" = not known yet) }
+// Step F: it has a flat hand of 17 shapes on each controller and a body standing under the head, so the Body and Spheres
+// tabs' files have something to land on; what it was told is under "pretend_f".
 // What it shows back, in the state file under "pretend": how often a hand was held and given back and where, the part's
 // pull, the zone shown and its nodes, the last nudge, the aim, the kick.
 #include "evp_half.h"
@@ -33,6 +37,14 @@ struct Pretend : Game
 	std::string docked, heldRow, shownRow;
 	FireSay lastFire;
 	ShotNow kick;
+	// step F: what the half told it from body.json, handzones.json and solids.json
+	bool bodyTold = false, roomMoves = false, pushed[2] = { false, false };
+	int bodyCalls = 0, handSpheres[2] = { 0, 0 }, pushes = 0;
+	limbs::Factors arm[2], leg[2];
+	fm::Tube firstSphere[2] = {};
+	Pose room;
+	std::string level = "world";
+	Vec3 push[2];
 
 	Pretend()
 	{
@@ -55,12 +67,79 @@ struct Pretend : Game
 		if (shot != shotSeq) { shotSeq = shot; shotAsked = true; }
 		double p[3];
 		if (Numbers(r->Kid("lhand"), 3, p)) lhand.p = { p[0], p[1], p[2] };
+		if (Numbers(r->Kid("rhand"), 3, p)) rhand.p = { p[0], p[1], p[2] };
+		double w[4];
+		if (Numbers(r->Kid("room"), 4, w))
+		{
+			const double half = w[3] * 3.14159265358979 / 360.0;
+			roomMoves = true; room.ok = true; room.p = { w[0], w[1], w[2] };
+			room.q[0] = 0; room.q[1] = std::sin(half); room.q[2] = 0; room.q[3] = std::cos(half);		// turned about up
+		}
+		const Node* lv = r->Kid("level");
+		if (lv != nullptr && lv->kind == Node::Str) level = lv->str;
 	}
 	double Pull() const { return pulling ? appPull : ownPull; }
 
 	const char* Id() const override { return "pretend"; }
 	const char* Engine() const override { return "none"; }
-	unsigned Caps() const override { return CapZones | CapPoses | CapWeapon | CapTimings | CapFreeze; }
+	unsigned Caps() const override { return CapZones | CapPoses | CapWeapon | CapTimings | CapFreeze | CapBody | CapSpheres; }
+	// ---- step F ----
+	void Body(const limbs::Body* body) override
+	{
+		bodyCalls++;
+		bodyTold = body != nullptr;
+		for (int side = 0; side < 2; ++side)
+		{
+			arm[side] = body ? limbs::ArmOf(body->t[side]) : limbs::Factors();
+			leg[side] = body ? limbs::LegOf(body->t[side]) : limbs::Factors();
+		}
+	}
+	// a flat hand on the controller: fingers ahead (the room's -z), side by side along +x, bending about +x
+	bool ArmShapes(int side, fm::Arm* armOut, fm::V axis[fm::FINGERS], spheres::Signs*) override
+	{
+		const Pose& h = side == Left ? lhand : rhand;
+		const fm::V w = ToF(h.p), dir = { 0, 0, -1 }, across = { 1, 0, 0 };
+		const float bone[3] = { 0.04f, 0.025f, 0.02f };
+		fm::V finger[fm::FINGERS][fm::BONES];
+		for (int f = 0; f < fm::FINGERS; ++f)
+		{
+			fm::V at = w + dir * (f == 4 ? 0.03f : 0.09f) + across * (f == 4 ? -0.035f : 0.02f * f - 0.03f);
+			axis[f] = across;
+			for (int j = 0; j < fm::BONES; ++j) { finger[f][j] = at; at = at + dir * bone[j]; }
+		}
+		*armOut = fm::build(finger, w, w - dir * 0.25f, fm::Sizes{ 0.009f, 0.008f, 0.007f, 0.010f, 0.035f, 0.035f });
+		return true;
+	}
+	void HandSpheres(int side, const fm::Tube* tubes, const int*, int n) override
+	{
+		handSpheres[side] = n;
+		firstSphere[side] = n > 0 ? tubes[0] : fm::Tube{};
+	}
+	// a body standing under the head: the chest 40 cm below it, the stomach and the hips below that; right +x, up +y, front -z
+	bool BodyJoint(int joint, spheres::Frame* f) override
+	{
+		const float down = joint == spheres::kHead ? 0.0f : joint == spheres::kNeck ? 0.15f : joint == spheres::kChest ? 0.40f : joint == spheres::kStomach ? 0.55f : 0.70f;
+		*f = { ToF(head.p) + fm::V{ 0, -down, 0 }, { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, -1 } };
+		return true;
+	}
+	bool RoomInWorld(Pose* where) override { if (!roomMoves) return false; *where = room; return true; }
+	std::string Level() override { return level; }
+	void PushHand(int side, const Vec3* by) override
+	{
+		if (by != nullptr && !pushed[side]) pushes++;
+		pushed[side] = by != nullptr;
+		push[side] = by ? *by : Vec3();
+	}
+	std::string StepF()
+	{
+		char s[700];
+		std::snprintf(s, sizeof(s), "\"pretend_f\":{\"body_told\":%s,\"body_calls\":%d,\"arm_l_along\":%.3f,\"arm_l_across\":%.3f,\"arm_r_hand\":%.3f,\"leg_l_across\":%.3f,\"arm_l_lengths\":%s,"
+			"\"spheres_l\":%d,\"spheres_r\":%d,\"sphere_l_at\":[%.4f,%.4f,%.4f],\"sphere_l_r\":%.4f,\"pushed_l\":%s,\"pushed_r\":%s,\"push_l\":[%.4f,%.4f,%.4f],\"push_r\":[%.4f,%.4f,%.4f],\"pushes\":%d},",
+			bodyTold ? "true" : "false", bodyCalls, arm[Left].along_root, arm[Left].across_root, arm[Right].end_size, leg[Left].across_root, arm[Left].Lengths() ? "true" : "false",
+			handSpheres[Left], handSpheres[Right], firstSphere[Left].a.x, firstSphere[Left].a.y, firstSphere[Left].a.z, firstSphere[Left].r, pushed[Left] ? "true" : "false", pushed[Right] ? "true" : "false",
+			push[Left].x, push[Left].y, push[Left].z, push[Right].x, push[Right].y, push[Right].z, pushes);
+		return s;
+	}
 	bool Head(Pose* kept, Pose* real) override { *kept = head; *real = head; return true; }
 	bool Gun(unsigned* number, std::string* name, Pose* room) override
 	{
@@ -137,7 +216,7 @@ struct Pretend : Game
 			shownRow.c_str(), shownNodes, flying ? "true" : "false", fires, fingersSet[Left] ? "true" : "false", fingersSet[Right] ? "true" : "false",
 			nudged ? "true" : "false", nudges, nudge.x, nudge.y, nudge.z, aimOn ? "true" : "false", aim[0], aim[6], kicks, kick.kick.back, kick.kick.pitch,
 			kick.in_shot ? "true" : "false");
-		return s;
+		return s + StepF();
 	}
 	void Log(const std::string& line) override { std::printf("%s\n", line.c_str()); std::fflush(stdout); }
 };

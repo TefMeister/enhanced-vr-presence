@@ -295,7 +295,16 @@ static class RobotStick {
     }
     // RE8-143 (2026-12-13, AMMO): the robot's hand where it is now, and put somewhere (right, height, forward-minus, yaw, pitch)
     // RE8-145 (2026-12-14): the robot's hands started again after GAME MENUS: puppet.py run, minimised, on the same command file
+    // F-822 (2027-01-01): a test names a stand-in (EVP_ROBOT_STANDIN = a file): the robot's hands are then NEVER started, a line
+    // in that file says what would have been. The app-alone sweep pressed its way to a real puppet.py that fought a game's own robot.
+    static bool StandIn(string what) {
+        string named = Environment.GetEnvironmentVariable("EVP_ROBOT_STANDIN");
+        if (string.IsNullOrEmpty(named)) return false;
+        try { File.AppendAllText(named, what + "\n"); } catch (Exception) { }
+        return true;
+    }
     public static void Start() {
+        if (StandIn("run")) { Put("stop", 0); return; }
         try {
             string sim = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "github-backups", "visceral-re8-vr", "dev-archive", "rebuild2", "tools", "sim");
             Put("stop", 0);
@@ -320,6 +329,7 @@ static class RobotStick {
     }
     // HANDS UP: THE gun hold (puppet.py hold <game>, the one place its numbers live), the robot's hands started if they are not running
     public static void HoldGun(bool darkness) {
+        if (StandIn("hold " + (darkness ? "the-darkness" : "village"))) { Put("stop", 0); return; }
         try {
             string sim = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "github-backups", "visceral-re8-vr", "dev-archive", "rebuild2", "tools", "sim");
             Put("stop", 0);
