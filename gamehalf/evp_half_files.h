@@ -154,6 +154,21 @@ namespace evph
 
 	// ---- files -----------------------------------------------------------------------------------------------------------
 	namespace fs = std::filesystem;
+	// A path from UTF-8 text and back, the same in C++17 and C++20 (a plugin built as C++20 has char8_t: u8path is
+	// deprecated there and u8string() is another type).
+	inline fs::path PathOf(const std::string& utf8)
+	{
+#if defined(__cpp_char8_t)
+		return fs::path(std::u8string(utf8.begin(), utf8.end()));
+#else
+		return fs::u8path(utf8);
+#endif
+	}
+	inline std::string Utf8(const fs::path& p)
+	{
+		const auto s = p.u8string();
+		return std::string(s.begin(), s.end());
+	}
 	inline double AgeSec(const fs::path& file)		// < 0 = not there
 	{
 		std::error_code ec;

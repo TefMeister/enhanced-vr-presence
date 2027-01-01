@@ -145,7 +145,7 @@ int main(int argc, char** argv)
 	if (argc < 2) { std::printf("pretend_game <data folder> [seconds]\n"); return 2; }
 	const double runFor = argc > 2 ? std::atof(argv[2]) : 0;
 	Pretend game;
-	game.dir = fs::u8path(argv[1]);
+	game.dir = PathOf(argv[1]);
 	Half half(game);
 	half.SetFolder(argv[1]);
 	// standing in for Village's plugin (the tests' stand-in Village folder): its key for the slide's row in zones.json.

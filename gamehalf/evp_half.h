@@ -38,6 +38,7 @@ namespace evph
 {
 	// ---- the settings table --------------------------------------------------------------------------------------------
 	const double kPollSec = 0.05;		// how often the app's files are looked at
+	const double kAwayPollSec = 1.0;	// ... while the app is NOT there (a play session: the saved zones, moves and poses still count, a second late is soon enough)
 	const double kStateSec = 0.25;		// how often evp_state.json is written
 	const double kStaleSec = 2.0;		// an evp.json older than this = the app is gone: everything is given back
 	const double kOpenStaleSec = 3.0;	// zones_open.json older than this = no row open
@@ -166,7 +167,7 @@ namespace evph
 		void SetFolder(const std::string& utf8)
 		{
 			std::error_code ec;
-			dir_ = fs::u8path(utf8);
+			dir_ = PathOf(utf8);
 			fs::create_directories(dir_, ec);
 		}
 		// Tell the app this game exists (app/Games.cs): one small file in %LOCALAPPDATA%\EnhancedVRPresence\games, so the window
@@ -176,12 +177,12 @@ namespace evph
 		{
 			if (dir_.empty()) return false;
 			fs::path games;
-			if (const char* named = std::getenv("EVP_GAMES_DIR")) games = fs::u8path(named);		// a test names its own
-			else if (const char* local = std::getenv("LOCALAPPDATA")) games = fs::u8path(local) / "EnhancedVRPresence" / "games";
+			if (const char* named = std::getenv("EVP_GAMES_DIR")) games = PathOf(named);		// a test names its own
+			else if (const char* local = std::getenv("LOCALAPPDATA")) games = PathOf(local) / "EnhancedVRPresence" / "games";
 			else return false;
 			std::error_code ec;
 			fs::create_directories(games, ec);
-			const std::string folder = fs::absolute(dir_, ec).u8string();
+			const std::string folder = Utf8(fs::absolute(dir_, ec));
 			const std::string text = "{\"id\":\"" + Escaped(g_.Id()) + "\",\"name\":\"" + Escaped(name) + "\",\"exe\":\"" + Escaped(program) + "\",\"pid\":" + std::to_string(pid) +
 				",\"folder\":\"" + Escaped(folder) + "\"}\n";
 			return WriteWhole(games / (SafeName(g_.Id()) + ".json"), text);
@@ -211,7 +212,7 @@ namespace evph
 		void Tick(double now)
 		{
 			if (dir_.empty()) return;
-			const bool look = now - lastPoll_ >= kPollSec;
+			const bool look = now - lastPoll_ >= (here_ ? kPollSec : kAwayPollSec);
 			if (look)
 			{
 				lastPoll_ = now;
@@ -555,7 +556,7 @@ namespace evph
 						const double edge = shape.Edge(nearDirSaid_);
 						const Key k = AtStep(KeysOf(move_), h.frame);
 						hold.inGun = mid + nearDirSaid_ * (edge * (1 - h.depth)) + Vec3{ k.pos[0], k.pos[1], k.pos[2] };
-						for (int i = 0; i < 3; ++i) hold.turnDeg[i] = k.rot[i];
+						for (int i = 0; i < 3; ++i) hold.turnDeg[i] = z.turn[i] + k.rot[i];
 						hold.depth = h.depth;
 						hold.spot = std::string("ready at ") + z.def.spot;
 						nearWrote_ = true; nearShift_ = { k.pos[0], k.pos[1], k.pos[2] }; nearDir_ = nearDirSaid_;
@@ -568,7 +569,7 @@ namespace evph
 						if (!pull.empty()) g_.PullPart(pull, true, pull01);		// before the middle is asked: the row rides the part
 						const Key k = !move_.empty() ? AtStep(KeysOf(move_), h.frame) : Key();
 						hold.inGun = Middle(z) + Vec3{ k.pos[0], k.pos[1], k.pos[2] };
-						for (int i = 0; i < 3; ++i) hold.turnDeg[i] = k.rot[i];
+						for (int i = 0; i < 3; ++i) hold.turnDeg[i] = z.turn[i] + k.rot[i];
 					}
 					wantHold = true;
 					dockRow_[side] = -1;
@@ -597,7 +598,7 @@ namespace evph
 							hold.row = z.def.row; hold.spot = z.def.spot; hold.grip = true;
 							const Key k = !h.move.empty() ? AtStep(KeysOf(h.move), h.frame) : Key();
 							hold.inGun = Middle(z) + Vec3{ k.pos[0], k.pos[1], k.pos[2] };
-							for (int i = 0; i < 3; ++i) hold.turnDeg[i] = k.rot[i];
+							for (int i = 0; i < 3; ++i) hold.turnDeg[i] = z.turn[i] + k.rot[i];
 							wantHold = true;
 						}
 					}

@@ -44,6 +44,7 @@ namespace evph
 		Shape shape;			// the grip zone's shape about `at` (one node = the plain sphere)
 		bool hasAnim = false;
 		Shape anim;				// the grip animation zone about the part's middle
+		double turn[3] = { 0, 0, 0 };	// the held hand's own turn on this row, degrees about the gun's x y z (zones.json "tx" "ty" "tz"), over the game's built-in turn
 	};
 
 	inline ZoneNow Merged(const ZoneDef& def, const Node* zonesRoot, unsigned gun, const std::string& fileKey)
@@ -64,6 +65,7 @@ namespace evph
 			if (l == nullptr || l->kind != Node::Obj) continue;
 			if (l->Kid("x") || l->Kid("y") || l->Kid("z")) { z.at = { l->Number("x", 0), l->Number("y", 0), l->Number("z", 0) }; z.tuned = true; }
 			if (l->Kid("r")) { z.r = std::max(0.005, l->Number("r", z.r)); z.tuned = true; }
+			if (l->Kid("tx") || l->Kid("ty") || l->Kid("tz")) { z.turn[0] = l->Number("tx", 0); z.turn[1] = l->Number("ty", 0); z.turn[2] = l->Number("tz", 0); }
 			Shape s;
 			if (ReadShape(l, "nodes", "links", &s)) { z.shape = s; shaped = true; z.tuned = true; }
 			if (ReadShape(l, "anim", "anim_links", &s)) { z.anim = s; z.hasAnim = true; }

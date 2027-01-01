@@ -16,6 +16,7 @@
 //
 // Plain C++17, nothing else. Tested by evp_half_test.cpp.
 #pragma once
+// (no variable here is named near, far, in, out or small: a Windows plugin has those as macros)
 
 #include <cmath>
 #include <vector>
@@ -64,22 +65,22 @@ namespace evph
 		double Edge(const Vec3& dir, const Vec3& middle = Vec3()) const
 		{
 			if (nodes.empty()) return 0;
-			const double far = Length(middle) + Reach() + 0.001;
-			double out = far, in = -1;
+			const double farOut = Length(middle) + Reach() + 0.001;
+			double outer = farOut, inner = -1;
 			const int kMarch = 48;
 			for (int i = 1; i <= kMarch; ++i)			// from far out toward the middle: the first inside sample
 			{
-				const double s = far - far * i / kMarch;
-				if (Distance(middle + dir * s) <= 0) { in = s; break; }
-				out = s;
+				const double s = farOut - farOut * i / kMarch;
+				if (Distance(middle + dir * s) <= 0) { inner = s; break; }
+				outer = s;
 			}
-			if (in < 0) return 0;
+			if (inner < 0) return 0;
 			for (int i = 0; i < 16; ++i)				// then halve onto the edge
 			{
-				const double mid = (in + out) / 2;
-				if (Distance(middle + dir * mid) <= 0) in = mid; else out = mid;
+				const double mid = (inner + outer) / 2;
+				if (Distance(middle + dir * mid) <= 0) inner = mid; else outer = mid;
 			}
-			return in;
+			return inner;
 		}
 
 		// How far in: 0 at the outer edge (and outside), 1 at `middle`: along the line from the middle through the point,
