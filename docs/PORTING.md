@@ -797,3 +797,13 @@ depth), `evp_half_shot.h` (The Darkness's shot clock and kick, lifted with its t
 **For the universal list:** item 50: *files are looked at a few times a second, hands are worked out every frame.* Item 51: *the game
 part is asked for the controller's place; the drawn hand is the answer, never the question.* Item 52: *a game with no hand code of its
 own gets the hold from the shared half: inside the zone and the grip button held = on the row until the button is let go.*
+
+## Step 20 (2027-01-01, no game run): a game announces itself; the window lists games and can stay behind (RE8-371)
+
+**What the app needed:** to know a game it was never told about, and to be used while the game keeps the front.
+**What was written:** `Half::Announce` (one small file per game in `%LOCALAPPDATA%\EnhancedVRPresence\games`), `app/Games.cs`
+(`GameKind.Shared`, the GAME list, STAY BEHIND), two lines in `Input.cs` (the camera's keys while the game is in front).
+**Proven:** `[verified-live 2027-01-01, the pretend game and the real window, n=1]` for the list and the announced game;
+`[compile-verified]` only for the keys with a game in front.
+**For the universal list:** item 53: *a game part announces itself (name, program, shared folder); the app needs no line per game.*
+Item 54: *every key the app needs must work with the GAME in front; taking the front is a choice the person can switch off.*

@@ -97,18 +97,19 @@ class GameState {
 // 2026-12-22 (ASH-066, Tefa: "is it possible to port EVP over to Ashes as well?"): Ashes 2063 on our own GZDoom VR engine
 // (gzdoomvr.exe; the game part is in the engine itself, evp_link.h): the fly camera and Freeze first; its data folder is
 // "evp" beside the program, made by the engine at its start.
-enum GameKind { Village, Darkness, Condemned2, SilentHill2, Fallout, Ashes }
+// 2027-01-01 (RE8-371, Games.cs): Shared = a game whose part is built on the shared game half and announced itself; nothing
+// about it is written into this app: its folder, name and tabs come from its own files.
+enum GameKind { Village, Darkness, Condemned2, SilentHill2, Fallout, Ashes, Shared }
 
 partial class Link {
     public const double STALE_SEC = 3.0;
-    public static readonly string[] PROCESSES = { "re8", "darknessrecomp", "condemned2recomp", "SHProto-Win64-Shipping", "FalloutNV", "gzdoomvr" };   // the games' programs (window placing, keys)
     public string GameFolder { get; private set; }
     public GameKind Kind { get; private set; }
     public static GameKind Current = GameKind.Village;   // the game in use, for the static helpers (Zones, Setup)
     public static string CurrentFolder;                 // its folder (the robot's stick file for The Darkness, Input.cs)
-    public string GameName { get { return Kind == GameKind.Darkness ? "The Darkness" : Kind == GameKind.Condemned2 ? "Condemned 2" : Kind == GameKind.SilentHill2 ? "Silent Hill 2" : Kind == GameKind.Fallout ? "Fallout" : Kind == GameKind.Ashes ? "Ashes 2063" : "Village"; } }
+    public string GameName { get { return Kind == GameKind.Shared && Shared != null ? Shared.Name : Kind == GameKind.Darkness ? "The Darkness" : Kind == GameKind.Condemned2 ? "Condemned 2" : Kind == GameKind.SilentHill2 ? "Silent Hill 2" : Kind == GameKind.Fallout ? "Fallout" : Kind == GameKind.Ashes ? "Ashes 2063" : "Village"; } }
     public static string FalloutDataDir { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "My Games", "FalloutNV", "EVP"); } }
-    public string DataDir { get { return GameFolder == null ? null : Kind == GameKind.Fallout ? FalloutDataDir : (Kind == GameKind.Condemned2 || Kind == GameKind.SilentHill2 || Kind == GameKind.Ashes) ? Path.Combine(GameFolder, "evp")
+    public string DataDir { get { return GameFolder == null ? null : Kind == GameKind.Shared ? GameFolder : Kind == GameKind.Fallout ? FalloutDataDir : (Kind == GameKind.Condemned2 || Kind == GameKind.SilentHill2 || Kind == GameKind.Ashes) ? Path.Combine(GameFolder, "evp")
                                                                 : Kind == GameKind.Darkness ? Path.Combine(GameFolder, "reframework", "data", "grip_zones")
                                                                                                 : Path.Combine(GameFolder, "reframework", "data", "visceral_re8"); } }
     public static string SimDir { get { string named = Environment.GetEnvironmentVariable("EVP_SIM_DIR"); /* 2026-12-26: a test on a stand-in folder names its own */ return !string.IsNullOrEmpty(named) ? named : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OpenXR-Simulator"); } }
@@ -135,7 +136,8 @@ partial class Link {
 
     public void Use(string folder) {
         GameFolder = folder;
-        Kind = LooksLikeDarkness(folder) ? GameKind.Darkness : LooksLikeCondemned2(folder) ? GameKind.Condemned2 : LooksLikeSilentHill2(folder) ? GameKind.SilentHill2 : LooksLikeFallout(folder) ? GameKind.Fallout : LooksLikeAshes(folder) ? GameKind.Ashes : GameKind.Village;
+        Shared = LooksLikeShared(folder) ? AnnouncedAt(folder) : null;
+        Kind = Shared != null ? GameKind.Shared : LooksLikeDarkness(folder) ? GameKind.Darkness : LooksLikeCondemned2(folder) ? GameKind.Condemned2 : LooksLikeSilentHill2(folder) ? GameKind.SilentHill2 : LooksLikeFallout(folder) ? GameKind.Fallout : LooksLikeAshes(folder) ? GameKind.Ashes : GameKind.Village;
         Current = Kind;
         CurrentFolder = folder;
     }
@@ -148,15 +150,15 @@ partial class Link {
     public static bool LooksLikeSilentHill2(string folder) { return folder != null && File.Exists(Path.Combine(folder, "SHProto-Win64-Shipping.exe")); }
     public static bool LooksLikeFallout(string folder) { return folder != null && File.Exists(Path.Combine(folder, "FalloutNV.exe")); }
     public static bool LooksLikeAshes(string folder) { return folder != null && File.Exists(Path.Combine(folder, "gzdoomvr.exe")); }
-    public static bool LooksLikeGame(string folder) { return LooksLikeVillage(folder) || LooksLikeDarkness(folder) || LooksLikeCondemned2(folder) || LooksLikeSilentHill2(folder) || LooksLikeFallout(folder) || LooksLikeAshes(folder); }
+    public static bool LooksLikeGame(string folder) { return LooksLikeShared(folder) || LooksLikeVillage(folder) || LooksLikeDarkness(folder) || LooksLikeCondemned2(folder) || LooksLikeSilentHill2(folder) || LooksLikeFallout(folder) || LooksLikeAshes(folder); }
 
     // a game running now (Village or The Darkness), else null
     public static string FindRunning() {
-        foreach (string name in PROCESSES)
+        foreach (string name in BUILT_IN)
             foreach (var p in Process.GetProcessesByName(name)) {
                 try { string d = Path.GetDirectoryName(p.MainModule.FileName); if (LooksLikeGame(d)) return d; } catch (Exception) { }
             }
-        return null;
+        return FindRunningShared();   // 2027-01-01: then a running game that announced itself (Games.cs)
     }
     // the running game first, then Village where Steam keeps it
     public static string FindGame() { return FindRunning() ?? FindVillage(); }

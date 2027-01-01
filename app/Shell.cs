@@ -130,6 +130,12 @@ partial class MainWindow {
         // 2026-12-06 (Tefa: "different colour themes for the app ... and a button for it next to load setup")
         themeButton = Small("THEME", loadButton.Left - 6 - 70, FLY_Y, 70, NextTheme, root, "THEME: the window's colours (now: " + Term.Now.Name + "). Each click: the next theme (Terminal green, Fallout amber, Nord, Dracula, Gruvbox, Catppuccin, Village), kept for next time.\nAll are well-known dark palettes made to be easy on the eyes; pick by feel.");
         themeButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        // 2027-01-01 (RE8-371, Games.cs; Tefa: "choose the game from the list or it recognizes the game that is running, and works in
+        // the background with using hotkeys if needed")
+        gameButton = Small("GAME: none", themeButton.Left - 6 - 190, FLY_Y, 190, PickGame, root, "GAME: the game this window works with. Click: every game found, the running ones marked; pick one, or 'Follow the running game' to let the window take whichever runs (its old habit).\n\nA game built on the shared game half announces itself and shows here with nothing written into this app for it.");
+        gameButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        behindButton = Small("Stay Behind", gameButton.Left - 6 - 104, FLY_Y, 104, ToggleBehind, root, "STAY BEHIND: lit = this window never takes the front from the game (for a headset, and for a game that pauses or goes quiet when it loses the front).\n\nWith the game in front everything still answers by key: F flies the camera, W A S D Z X move it, 1..0 open the gun's zones (Ctrl + a number sets one), Q / E step the ticked sliders, F1..F5 press the top row.\n\nWhat it costs: a flat game in front reads the mouse itself while the camera flies. Unlit, the window takes the front while flying, as before.");
+        behindButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         // 2026-12-18 (Tefa: "please rename this to Sort Layout - which then places the game window to the left and this to the right")
         arrangeButton = Small("Sort Layout", CW - 10 - 150, FLY_Y, 150, Arrange, root, "SORT LAYOUT: the game's window to the left edge, this window right of it and as wide as the room there, the simulator's preview under it. Nothing is brought to the front.");
         arrangeButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;

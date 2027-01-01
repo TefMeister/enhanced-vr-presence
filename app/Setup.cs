@@ -45,6 +45,7 @@ static class Setup {
         {3116, "Handcannon PZ"},
     };
     public static string GunName(int gun) {
+        if (Link.Current == GameKind.Shared) return "weapon " + gun;   // its plain name comes in the state file (gunname)
         if (Link.Current == GameKind.Darkness) return "The Darkness gun " + gun;   // its model numbers, not Village's
         if (Link.Current == GameKind.Condemned2) return "Condemned 2 weapon " + gun;
         if (Link.Current == GameKind.Fallout) return "Fallout weapon " + gun.ToString("X8");   // the weapon's form id; its plain name comes in the state file (gunname)

@@ -85,7 +85,8 @@ partial class MainWindow : Form {
         input.Pan = MouseLeft;
         input.Slide = MouseRight;
         input.Wheel = MouseWheelZoom;
-        input.Touched = TakeFront;
+        input.Touched = TakeFrontIfMay;   // 2027-01-01 (RE8-371): not while STAY BEHIND is on
+        LoadBehind();
         input.HotKey = HotKey;
         input.Release = () => { TakeFront(); Notice("the mouse is yours again: click into the game to play on"); };
         // (step 2d's left click picking a part is off: Tefa, 2026-12-06: "it's making things worse ... changes things when i
@@ -481,14 +482,17 @@ partial class MainWindow : Form {
         AmmoTick();
         TargetTick();                                    // RE8-182: a drag on a zone or zone sphere, written
         if (cam.Flying) {
-            if (!leaving && !gameMenus && GetForegroundWindow() == Handle && !slider.Focused) {
-                int f = (Down(Keys.W) ? 1 : 0) - (Down(Keys.S) ? 1 : 0), r = (Down(Keys.D) ? 1 : 0) - (Down(Keys.A) ? 1 : 0), u = (Down(Keys.X) ? 1 : 0) - (Down(Keys.Z) ? 1 : 0);   // 2026-12-06 (Tefa): Z lower, X higher; Q / E step the ticked sliders
+            // 2027-01-01 (RE8-371, STAY BEHIND): with the game in front the camera's keys come from the key watch (Input.cs)
+            bool mine = GetForegroundWindow() == Handle && !slider.Focused, theirs = behind && input.GameInFront();
+            if (!leaving && !gameMenus && (mine || theirs)) {
+                Func<Keys, bool> key = k => mine ? Down(k) : input.IsHeld((uint)k);
+                int f = (key(Keys.W) ? 1 : 0) - (key(Keys.S) ? 1 : 0), r = (key(Keys.D) ? 1 : 0) - (key(Keys.A) ? 1 : 0), u = (key(Keys.X) ? 1 : 0) - (key(Keys.Z) ? 1 : 0);   // 2026-12-06 (Tefa): Z lower, X higher; Q / E step the ticked sliders
                 cam.Move(f, r, u, Down(Keys.ShiftKey), Down(Keys.ControlKey), TICK_MS / 1000.0);
             }
             int pdx, pdy;
             if (!leaving && !gameMenus && input.PollLook(out pdx, out pdy)) cam.Look(pdx, pdy);   // the right-drag without the hook (Input.PollLook)
             cam.Tick();
-            if (!leaving && !gameMenus && ticks % 6 == 0 && input.IsGame(GetForegroundWindow())) TakeFront();
+            if (!behind && !leaving && !gameMenus && ticks % 6 == 0 && input.IsGame(GetForegroundWindow())) TakeFront();
             if (leaving && cam.AtHome) { leaving = false; cam.Stop(); link.Fly = false; link.Say(); Refresh2(); }
         }
         if (letGoAt >= 0 && ticks >= letGoAt) {
@@ -554,8 +558,12 @@ partial class MainWindow : Form {
         if (status == null) return;
         string s;
         bool dark = link.Kind == GameKind.Darkness;
-        if (link.GameFolder == null) s = "No game found (Village, The Darkness, Condemned 2, Silent Hill 2, Fallout or Ashes 2063): start one; this window waits.";
+        RefreshGameButtons();
+        if (link.GameFolder == null) s = "No game found (Village, The Darkness, Condemned 2, Silent Hill 2, Fallout, Ashes 2063, or a game that announces itself): start one, or pick it under GAME; this window waits.";
         else if (!state.Alive) s = link.GameName + " is not in play with the mod (start the game; this window waits).";
+        else if (link.Kind == GameKind.Shared) s = link.GameName + ", in play" + (state.Gun != 0 ? ", " + (string.IsNullOrEmpty(state.GunName) ? Setup.GunName(state.Gun) : state.GunName) : ", nothing in hand") +
+                 (state.PartOk ? "   |   " + state.PartJoint.ToLowerInvariant() + " " + (state.PartP * 100).ToString("0") + " % pulled" : "") +
+                 "   |   hold " + (state.Puppet ? "ON" + (state.Zone != "" ? " (" + state.Zone + ")" : "") : "off") + "   |   fly " + (state.Fly ? "ON" : "off") + (behind ? "   |   staying behind the game" : "");
         else if (link.Kind == GameKind.Condemned2) s = "Condemned 2, in play   |   fly " + (state.Fly ? "ON" : "off") + "   |   first step: the fly camera and the Game tab";
         else if (link.Kind == GameKind.SilentHill2) s = "Silent Hill 2, in play" + (state.Gun > 0 ? ", " + Setup.GunName(state.Gun) : ", no gun in hand") + "   |   first step: the Game tab (arms, shoulders, holsters) and Freeze";
         else if (link.Kind == GameKind.Fallout) s = "Fallout, in play" + (state.Gun != 0 ? ", " + (string.IsNullOrEmpty(state.GunName) ? Setup.GunName(state.Gun) : state.GunName) : ", nothing in hand") + "   |   fly " + (state.Fly ? "ON, the body is held where it stood" : "off") + "   |   first step: the fly camera and Freeze";

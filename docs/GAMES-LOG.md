@@ -31,6 +31,25 @@ game must supply); what carried over unchanged from another game; what did NOT c
 
 ## The log
 
+### 2027-01-01 (night) · the app, every game · a game list, games that announce themselves, STAY BEHIND (RE8-371)
+
+- Tefa: *"one ting evp needs is to work on the background, without focus"*; *"so it's possible to choose the game from the list or it
+  recognizes the game that is running, and works in the background with using hotkeys if needed"*.
+- **Built (`app/Games.cs`, `Half::Announce`):** a game part on the shared half writes one small file when it starts
+  (`%LOCALAPPDATA%\EnhancedVRPresence\games\<id>.json`: id, name, program, folder); the window lists such games beside the six written
+  in (GAME button: the running ones marked, "Follow the running game"), and uses one as `GameKind.Shared` with nothing written into the
+  app for it: its folder is the data folder, its tabs and gun names come from its state file, its rows keep their own names in
+  zones.json. STAY BEHIND (top row, kept in `behind.txt`): the window never takes the front; with the game in front the camera's keys
+  (W A S D Z X) are read by the key watch and kept from the game, beside F, 1..0, Q / E and F1..F5, which already worked that way.
+- **Run:** the window's self-test (3 new lines); the real window on the pretend game announced as a game of its own: named, rows
+  opened, HAND ON held, STAY BEHIND kept and said (`tools/half_test.py --app` part C; 76 of 76 in all); a picture of the window taken
+  without bringing it forward (`tools/look_window.py`).
+- **NOT run:** STAY BEHIND's keys with a real game in front (no game may be started in this lane, and the keys are a person's).
+- **Needed from a game:** one call, `Announce(name, program, pid)`.
+- **Traps:** (1) the window follows whichever known game RUNS: a test that starts it without `--game` on a PC where a real game is up
+  would write into that game's folder. Every test names its folder. (2) Why the window took the front at all: a flat game in front
+  reads the mouse itself while the camera flies (Village, 2026-12-06). STAY BEHIND gives that up on purpose; it is said in its help.
+
 ### 2027-01-01 (later) · every game (no game run) · the shared half's own dock, a hand coming in by depth, the shot clock, the aim
 
 - **Built and run on the pretend game (68 of 68, the real window included):** `Half::UseDock` (a game with no hand-on-gun code gets grip

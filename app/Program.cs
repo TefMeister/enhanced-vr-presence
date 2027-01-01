@@ -393,6 +393,20 @@ static class Program {
         string ash = Path.Combine(folder, "ashes");
         Directory.CreateDirectory(ash);
         File.WriteAllText(Path.Combine(ash, "gzdoomvr.exe"), "stand-in");
+        // 2027-01-01 (RE8-371, Games.cs): a game that announces itself is known with nothing written in for it
+        string gamesDir = Path.Combine(folder, "games"), sharedData = Path.Combine(folder, "shared game", "evp");
+        Directory.CreateDirectory(gamesDir); Directory.CreateDirectory(sharedData);
+        string oldGames = Environment.GetEnvironmentVariable("EVP_GAMES_DIR");
+        Environment.SetEnvironmentVariable("EVP_GAMES_DIR", gamesDir);
+        File.WriteAllText(Path.Combine(gamesDir, "my-game.json"), "{\"id\":\"my-game\",\"name\":\"My Game\",\"exe\":\"no-such-program-evp\",\"pid\":1,\"folder\":" + Json.Write(sharedData) + "}");
+        File.WriteAllText(Path.Combine(gamesDir, "broken.json"), "{\"id\":\"half");
+        check(Link.Announced(true).Count == 1 && Link.LooksLikeShared(sharedData) && Link.LooksLikeGame(sharedData) && !Link.LooksLikeShared(ash), "a game that announced itself is known by its shared folder; a broken announce file is stepped over");
+        clink.Use(sharedData);
+        check(clink.Kind == GameKind.Shared && clink.GameName == "My Game" && clink.DataDir == sharedData && Zones.FileKey("part") == "part" && Setup.GunName(7) == "weapon 7",
+              "an announced game: its own name, its shared folder is the data folder, its rows keep their own names in zones.json");
+        check(Link.Known().Exists(k => k.Name == "My Game" && !k.Running) && Link.PROCESSES.Contains("no-such-program-evp") && Link.PROCESSES.Contains("re8"), "the game list has it (not running), and its program is among the ones watched");
+        Environment.SetEnvironmentVariable("EVP_GAMES_DIR", oldGames);
+        Link.Announced(true);
         clink.Use(ash);
         check(clink.Kind == GameKind.Ashes && clink.GameName == "Ashes 2063" && clink.DataDir == Path.Combine(ash, "evp") && Setup.GunName(0x1A2B) == "Ashes weapon 00001A2B",
               "Ashes 2063: known by its program, its data folder is evp beside it, its weapons by a number from their name");

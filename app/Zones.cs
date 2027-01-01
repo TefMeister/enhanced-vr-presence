@@ -16,7 +16,7 @@ using System.IO;
 static class Zones {
     // the row's name to the key zones.json uses for it
     // (The Darkness's port reads it as "part", vr_zones_link.cpp)
-    public static string FileKey(string row) { return row == "part" && Link.Current != GameKind.Darkness ? "slide" : row; }
+    public static string FileKey(string row) { return row == "part" && Link.Current != GameKind.Darkness && Link.Current != GameKind.Shared ? "slide" : row; }   // a shared-half game: the row's own name
 
     // 2026-12-26 (EVP-T-130): the gun in hand (MainWindow keeps it), so a row is named for what the part IS on that gun: every
     // gun's "part" row read "slide, right", also on a rifle's bolt, the GM 79's barrel and a revolver's drum

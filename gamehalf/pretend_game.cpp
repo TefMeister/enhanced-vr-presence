@@ -146,7 +146,10 @@ int main(int argc, char** argv)
 	game.dir = fs::u8path(argv[1]);
 	Half half(game);
 	half.SetFolder(argv[1]);
-	half.SetFileKey("part", "slide");		// Village's key for the slide's row in zones.json
+	// standing in for Village's plugin (the tests' stand-in Village folder): its key for the slide's row in zones.json.
+	// Else a game of its own: it announces itself, and its rows keep their own names.
+	if (std::getenv("PRETEND_AS_VILLAGE")) half.SetFileKey("part", "slide");
+	else if (std::getenv("EVP_GAMES_DIR")) std::printf("[pretend] announced: %s\n", half.Announce("Pretend Game", "pretend_game", 0) ? "yes" : "NO");
 	half.UseDock(true);
 	half.UseShotClock(true);
 	std::error_code ec;

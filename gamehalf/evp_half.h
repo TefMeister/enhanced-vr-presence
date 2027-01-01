@@ -168,6 +168,23 @@ namespace evph
 			dir_ = fs::u8path(utf8);
 			fs::create_directories(dir_, ec);
 		}
+		// Tell the app this game exists (app/Games.cs): one small file in %LOCALAPPDATA%\EnhancedVRPresence\games, so the window
+		// lists the game and finds its folder with nothing written into the app for it. name = as the window shows it;
+		// program = the game's program without ".exe". Call once, after SetFolder. False = could not be written.
+		bool Announce(const std::string& name, const std::string& program, long pid)
+		{
+			if (dir_.empty()) return false;
+			fs::path games;
+			if (const char* named = std::getenv("EVP_GAMES_DIR")) games = fs::u8path(named);		// a test names its own
+			else if (const char* local = std::getenv("LOCALAPPDATA")) games = fs::u8path(local) / "EnhancedVRPresence" / "games";
+			else return false;
+			std::error_code ec;
+			fs::create_directories(games, ec);
+			const std::string folder = fs::absolute(dir_, ec).u8string();
+			const std::string text = "{\"id\":\"" + Escaped(g_.Id()) + "\",\"name\":\"" + Escaped(name) + "\",\"exe\":\"" + Escaped(program) + "\",\"pid\":" + std::to_string(pid) +
+				",\"folder\":\"" + Escaped(folder) + "\"}\n";
+			return WriteWhole(games / (SafeName(g_.Id()) + ".json"), text);
+		}
 		// zones.json's key for a row, when a game's differs from the row's own (Village: "part" -> "slide")
 		void SetFileKey(const std::string& row, const std::string& key) { fileKeys_[row] = key; }
 		// The half's own dock, for a game that has none: a hand inside a row's grip zone with its grip button held

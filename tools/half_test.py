@@ -83,7 +83,7 @@ def zone(s, row):
 
 def part_a(data):
     print("\n--- A: the app's words, spoken by this test ---")
-    game = subprocess.Popen([EXE, data], stdout=open(os.path.join(data, "..", "pretend_out.txt"), "w"))
+    game = subprocess.Popen([EXE, data], stdout=open(os.path.join(data, "..", "pretend_out.txt"), "w"), env=dict(os.environ, PRETEND_AS_VILLAGE="1"))
     time.sleep(1.2)
     check(not os.path.exists(os.path.join(data, "evp_state.json")), "no app: the game part writes no state file")
     w = Words(data); w.start()
@@ -320,7 +320,7 @@ def part_b(work):
     with open(os.path.join(stand, "re8.exe"), "w") as f: f.write("stand-in")
     cmd = os.path.join(stand, "puppet_cmd.json")
     with open(cmd, "w") as f: json.dump({"right": [0.2, 1.4, -0.4, 0, 0], "left": [-0.2, 1.2, -0.3, 0, 0], "lstick": [0, 0], "stop": 0}, f)
-    game = subprocess.Popen([EXE, data], stdout=open(os.path.join(work, "pretend_out_b.txt"), "w"))
+    game = subprocess.Popen([EXE, data], stdout=open(os.path.join(work, "pretend_out_b.txt"), "w"), env=dict(os.environ, PRETEND_AS_VILLAGE="1"))
     app = T.App(os.path.join(stand, "hook"))
     try:
         app.start(os.path.abspath(APP), game=stand, setups=stand, env={"EVP_SIM_DIR": os.path.join(stand, "sim"), "PUPPET_CMD": cmd})
@@ -361,6 +361,60 @@ def part_b(work):
     check("the app is there" in log, "the game part's own log saw the window come", log[-300:])
 
 
+def part_c(work):
+    print("\n--- C: a game that announces itself, picked by its folder; STAY BEHIND ---")
+    sys.path.insert(0, HERE)
+    import evptest as T
+    running = subprocess.run(["tasklist", "/FI", "IMAGENAME eq EnhancedVRPresence.exe", "/NH"], capture_output=True, text=True).stdout
+    if "EnhancedVRPresence.exe" in running:
+        print("SKIP  Enhanced VR Presence is open on this PC (one copy at a time): part C not run")
+        return
+    base = os.path.join(work, "c")
+    shutil.rmtree(base, ignore_errors=True)
+    data, games, setups = os.path.join(base, "my game", "evp"), os.path.join(base, "games"), os.path.join(base, "docs", "setups")
+    for d in (data, games, setups, os.path.join(base, "sim")): os.makedirs(d)
+    cmd = os.path.join(base, "puppet_cmd.json")
+    with open(cmd, "w") as f: json.dump({"right": [0.2, 1.4, -0.4, 0, 0], "left": [-0.2, 1.2, -0.3, 0, 0], "lstick": [0, 0], "stop": 0}, f)
+    env = dict(os.environ, EVP_GAMES_DIR=games)
+    game = subprocess.Popen([EXE, data], stdout=open(os.path.join(base, "pretend_out.txt"), "w"), env=env)
+    time.sleep(1.0)
+    note = os.path.join(games, "pretend.json")
+    ann = json.load(open(note, encoding="utf-8")) if os.path.exists(note) else {}
+    check(ann.get("name") == "Pretend Game" and ann.get("exe") == "pretend_game" and os.path.normcase(ann.get("folder", "")) == os.path.normcase(data), "the game part announces itself: its name, its program, its folder", ann)
+    app = T.App(os.path.join(base, "hook"))
+    try:
+        # the game is NAMED (--game): a test never lets the window follow whatever runs on this PC
+        app.start(os.path.abspath(APP), game=data, setups=setups, env={"EVP_SIM_DIR": os.path.join(base, "sim"), "PUPPET_CMD": cmd, "EVP_GAMES_DIR": games})
+        time.sleep(2.0)
+        s = until(data, lambda s: s["gun"] == 3046, wait=6)
+        check(s is not None and s["gun"] == 3046, "the window takes the announced game's folder: the game part wakes")
+        cs = app.dump()
+        texts = " | ".join(c["text"] for c in cs if c["shown"])
+        check("Pretend Game, in play, LEMI" in texts, "the window's line names the game by the name it announced, and its gun", texts[:200])
+        check(any(c["text"].lower().startswith("game: pretend game") for c in T.many(cs, kind="button")), "the GAME button names it")
+        app.tab(0); time.sleep(0.5)
+        cs = app.dump()
+        app.click(T.one(cs, kind="button", has="slide, right")); time.sleep(0.6)
+        s = until(data, lambda s: s["pretend"]["shown"] == "part")
+        check(s["pretend"]["shown"] == "part", "its rows work as any game's: the slide's row opened")
+        app.click(T.one(app.dump(), kind="button", text="Hand On")); time.sleep(0.6)
+        s = until(data, lambda s: s["pretend"]["held_row"] == "part")
+        check(s["pretend"]["held_row"] == "part", "HAND ON holds the pretend hand on it")
+        behind_file = os.path.join(setups, "behind.txt")   # --setups X keeps the window's own files in X, never in Documents
+        app.click(T.one(app.dump(), kind="button", text="Stay Behind")); time.sleep(0.8)
+        texts = " | ".join(c["text"] for c in app.dump() if c["shown"])
+        check(os.path.exists(behind_file) and open(behind_file).read().strip() == "1" and "staying behind the game" in texts, "STAY BEHIND: kept in its file, said in the window's line", texts[:260])
+        app.click(T.one(app.dump(), kind="button", text="Stay Behind")); time.sleep(0.6)
+        check(open(behind_file).read().strip() == "0", "and off again")
+    finally:
+        try: app.stop()
+        except Exception as e: print("      (the window's close: %s)" % e)
+        time.sleep(2.6)
+        open(os.path.join(data, "stop"), "w").close()
+        try: game.wait(5)
+        except subprocess.TimeoutExpired: game.kill()
+
+
 def main():
     if len(sys.argv) < 2:
         print(__doc__); return 2
@@ -373,6 +427,7 @@ def main():
     part_a(data)
     if "--app" in sys.argv:
         part_b(work)
+        part_c(work)
     print("\n%d PASS, %d FAIL" % (sum(results), len(results) - sum(results)))
     return 0 if all(results) else 1
 

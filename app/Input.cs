@@ -30,6 +30,7 @@ class Input : IDisposable {
 
     // what the window sets
     public volatile bool Flying, Playing;
+    public volatile bool Behind;                          // 2027-01-01 (RE8-371): STAY BEHIND: the camera's keys are read here while the game is in front
     public Action<Action> Post;                           // runs an action on the window's thread (BeginInvoke)
     public Action<int, int> Look, Pan, Slide;             // pixels moved with the middle / left / right button held (FLY, RE8-182)
     public Action<int> Wheel;                             // notches: positive = away from the user = nearer (FLY)
@@ -195,6 +196,12 @@ class Input : IDisposable {
                 return (IntPtr)1;
             }
             if (wasd && Playing && game) {
+                if (down) lock (gate) held.Add(vk);
+                return (IntPtr)1;
+            }
+            // 2027-01-01 (RE8-371, STAY BEHIND): the camera flies and the game is in front: W A S D, Z and X are the camera's
+            // (the window reads them from here, IsHeld) and never reach the game
+            if ((wasd || vk == 0x5A || vk == 0x58) && Flying && Behind && game) {
                 if (down) lock (gate) held.Add(vk);
                 return (IntPtr)1;
             }
