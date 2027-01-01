@@ -775,3 +775,16 @@ building the hold; a measuring switch (fly without hold) finds the one that was 
 **Next for Silent Hill 2:** the grip zones (the pistol's slide and magazine seat first: the only two the plugin owns;
 the long guns' rules live in the pack), which needs the plugin's world-to-room map shared and the app's zone rows
 named for this game.
+
+## Step 18 (2027-01-01, no game run): the game's half written ONCE: `gamehalf/evp_half.h`
+
+**What it is:** steps 1 to 17 and the other games' first steps each wrote the same link, readers and state file again. They are now one
+header a game takes in unchanged, and one class the game fills in (`docs/SHARED-HALF.md`). A new game's steps become: the class's first
+four answers (the link and the fly camera), then one answer per tab.
+**Proven:** `[verified-numerically 2027-01-01, 40 of 40]`, `[verified-live 2027-01-01, the pretend game and the real window, 49 of 49, n=1]`;
+builds with both compilers on this PC. No real game yet.
+**For the universal list:** item 46: *a game part says "fitted" for every row the gun really has; whether the app tuned it is another
+word ("tuned").* Item 47: *after placing a hand, ask where the hands are again before writing the state.* Item 48: *a zone is a shape of
+nodes and links about a middle that may ride a part; "how far in" (0 at the edge, 1 at the middle) is a number every shape can give,
+and the hand's way onto a part is a move played by that number.* Item 49: *prove a new game part against the real window through its
+test hook, not only against its file formats.*

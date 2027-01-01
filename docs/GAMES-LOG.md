@@ -27,8 +27,28 @@ game must supply); what carried over unchanged from another game; what did NOT c
 | Game tab | the MCP Game Bridge in the game | everything | nothing |
 | The state file only while the app is there (2026-12-22) | nothing | the game part writes only while `evp.json` is fresh | nothing |
 | The link as one plain header (2026-12-22, Ashes) | an engine or port we build ourselves | `evp_link.h`: the two files, the freshness rule, a pose into seven numbers, a number from a weapon's name; its own test | where the head enters the game, where the picture is made |
+| **The shared game half** (2027-01-01, `gamehalf/evp_half.h`) | one class: where the head, hands, gun and parts are; how a hand, a part and a finger are placed | the link, freshness, tabs, zones (with nodes), the hand on a row, moves and keys, the pose files and their blend, "free" as a zone, the state file | the class (`docs/SHARED-HALF.md` section 2) |
 
 ## The log
+
+### 2027-01-01 · every game (no game run) · the shared game half, zones shaped with nodes, the grip animation zone (HR-055, RE8-368 to 370)
+
+- **Built:** `gamehalf/evp_half.h` and `evp_half_shapes.h`: the game's side of the app once, for every game; a game fills in one class.
+  `docs/SHARED-HALF.md` is the design, the side-by-side of the six game halves, and Hard Reset Redux's list.
+- **Run:** 40 number checks; the app's words spoken to a pretend game (42 lines); the real window on the pretend game through its test
+  hook (7 lines): it names the gun, lists the rows, HAND ON puts the pretend hand in the row's middle. 49 of 49.
+- **Needed from a game:** only the class. Nothing about files, names or freshness any more.
+- **Carried over into it:** Village's rules as The Darkness and Ashes had copied them (stale = gone, half-written = not yet, rows change
+  without a let-go, only the end of an ease moves inside one move, the spot word per row).
+- **New for every game at once:** a hand in no zone is the spot "free" with its own pose file; a row's zone rides its part by itself;
+  a zone's shape is nodes and links (sphere, stretched, star); a second shape per row says how far in the hand is (the grip animation zone).
+- **Traps:** (1) "fitted" in the state file means "this row can be used on this gun": the app greys a row without it. The first build
+  used the word for "zones.json had a say" and the real window showed every row grey; the spoken-words test could not see that. Run a new
+  game part against the real window, not only against a script. (2) The state was written with the hand's place from BEFORE the app's
+  hold was applied in the same look: ask the game for the hands again after placing one. (3) A test's hand placed "beside the slide" was
+  inside the second slide row: two rows may share a spot word.
+- **Not done:** no game's own half was swapped; kick, body, spheres, the Weapon tab's aim and HAND APPROACH are not in the half yet;
+  the app cannot show or edit nodes yet. Hard Reset Redux is not in the headset, so it cannot use any of this before its port's own steps.
 
 ### 2026-12-28 (evening) · The Darkness (b121 to b126) · the gun's shapes, lengths, solids and the held shot, built and run
 
