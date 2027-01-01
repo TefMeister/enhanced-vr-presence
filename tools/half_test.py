@@ -22,6 +22,12 @@ def check(ok, what, detail=""):
     line = "%s  %s%s" % ("PASS" if ok else "FAIL", what, ("   [" + str(detail) + "]") if detail and not ok else "")
     print(line.encode("ascii", "replace").decode())
     sys.stdout.flush()
+    if not ok:   # kept, with the time: a check that fails once in many runs is named the next time it does
+        try:
+            with open(os.path.join(HERE, "..", "build", "half_test_fails.txt"), "a", encoding="utf-8") as f:
+                f.write("%s  %s  %s\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), "file thread" if os.environ.get("PRETEND_FILE_THREAD") else "plain", line))
+        except OSError:
+            pass
 
 
 def near(a, b, eps=0.002):
@@ -186,11 +192,12 @@ def part_a(data):
 
     write(data, "zones.json", {"default": {"grip": {"r": 0.2}}, "3046": {
         "aim": {"pitch": 5, "yaw": 0, "roll": 0, "x": 0, "y": 0, "z": 0, "size": 10},
-        "slide": {"x": 0, "y": 0, "z": 0, "r": 0.05, "nodes": [{"x": 0, "y": 0, "z": -0.06, "r": 0.02}, {"x": 0, "y": 0, "z": 0.06, "r": 0.02}], "links": [[0, 1]],
+        "slide": {"x": 0, "y": 0, "z": 0, "r": 0.05, "tx": 10, "ty": -20, "tz": 30, "nodes": [{"x": 0, "y": 0, "z": -0.06, "r": 0.02}, {"x": 0, "y": 0, "z": 0.06, "r": 0.02}], "links": [[0, 1]],
                   "anim": [{"x": 0, "y": 0, "z": 0, "r": 0.10}]}}})
     s = until(data, lambda s: zone(s, "part")["nodes"] == 2)
     check(zone(s, "part")["nodes"] == 2 and near(zone(s, "part")["r"], 0.05) and zone(s, "part")["tuned"] and zone(s, "part")["fitted"] and zone(s, "part")["anim"], "zones.json: the slide's row takes its size, its two nodes and an animation zone (file key 'slide')", zone(s, "part"))
     check(near(zone(s, "grip")["r"], 0.2) and near(zone(s, "mag")["r"], 0.12) and not zone(s, "mag")["tuned"] and zone(s, "mag")["fitted"], "'default' sizes the front grip; a row the file does not name keeps the game's numbers")
+    check(zone(s, "part")["turn"] == [10, -20, 30] and zone(s, "grip")["turn"] == [0, 0, 0], "zones.json's turn for the hand held on the slide's row is taken (tx ty tz); a row without one has none", zone(s, "part")["turn"])
     check(s["pretend"]["aim"] and near(s["pretend"]["aim_pitch"], 5) and near(s["pretend"]["aim_size"], 10), "the Weapon tab's aim for this gun is handed to the game", s["pretend"])
 
     slide = [0.02, 1.33, -0.50]
@@ -217,6 +224,7 @@ def part_a(data):
     s = until(data, lambda s: s["pretend"]["held_row"] == "part")
     check(s["pretend"]["held_row"] == "part" and s["lspot"] == "slide", "gripping 7 cm along the slide: inside its stretched grip shape (a 5 cm ball would not reach), so ON the slide", (s["lspot"], s["pretend"]["held_row"]))
     check(not s["pretend"]["nudged"], "a hand ON the row is held, no longer nudged")
+    check(s["pretend"]["held_turn"] == [10, -20, 30], "and the game is handed the row's turn with the hold", s["pretend"]["held_turn"])
     steer(pull=0.5)
     s = until(data, lambda s: near(s["part"]["p"], 0.5) and near(s["lhand_w"][0], slide[0] + 0.01))
     check(s["part"]["by"] == "hand" and near(s["lhand_w"][0], slide[0] + 0.01) and near(s["lhand_w"][2], slide[2] - 0.015), "the player pulls the slide half way: the held hand reads the rack's keys by the pull (1 cm left) and rides the slide", (s["part"], s["lhand_w"][:3]))
@@ -349,6 +357,7 @@ def part_b(work):
         except LookupError as e:
             check(False, "HAND ON found in the window", e)
         cs = app.dump()
+        check(not [c for c in cs if c["kind"] == "slider" and c["shown"] and c.get("right") == "ROLL RIGHT"], "a game that is not on the shared half: no hand-turn sliders shown")
         stat = " | ".join(c["text"] for c in cs if c["shown"] and c["kind"] in ("label", "status", "text"))
         print("      (the window's lines now: %s)" % stat[:400])
     finally:
@@ -404,6 +413,15 @@ def part_c(work):
         check(any("the stock" in c["text"].lower() for c in T.many(app.dump(), kind="button")), "a row this app was never told about (the stock) is listed, by the game's own word")
         def press(words):
             app.click(T.one(app.dump(), kind="button", text=words)); time.sleep(0.5)
+        def slider(right):
+            return next(c for c in app.dump() if c["kind"] == "slider" and c["shown"] and c.get("right") == right)
+        app.set(slider("ROLL RIGHT"), 25); time.sleep(0.3)
+        app.set(slider("SWING RIGHT"), 10); time.sleep(0.3)
+        s = until(data, lambda s: zone(s, "part")["turn"] == [0, -10, 25] and s["pretend"]["held_turn"] == [0, -10, 25])
+        part = json.load(open(os.path.join(data, "zones.json"), encoding="utf-8")).get("3046", {}).get("part", {})
+        check((part.get("tx"), part.get("ty"), part.get("tz")) == (0, -10, 25), "the hand's ROLL and SWING sliders: zones.json gets the row's turn (swing right is the file's minus)", part)
+        check(zone(s, "part")["turn"] == [0, -10, 25] and s["pretend"]["held_turn"] == [0, -10, 25], "the game takes it and the held hand is turned by it at once", (zone(s, "part")["turn"], s["pretend"]["held_turn"]))
+        check(slider("ROLL RIGHT")["value"] == 25 and slider("TIP FORWARD")["value"] == 0, "the sliders show what the file has")
         press("Add Node"); press("Add Node")
         s = until(data, lambda s: zone(s, "part")["nodes"] == 2)
         zj = json.load(open(os.path.join(data, "zones.json"), encoding="utf-8"))

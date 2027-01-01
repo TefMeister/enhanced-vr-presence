@@ -827,3 +827,11 @@ a row's hand turn (`tx` `ty` `tz`), the slow look while the app is away; `tools/
 before guessing. Item 58: *a game part reads its gun's axes from the gun* (a muzzle socket), never from another gun's. Item 59: *a hand is
 never held on the thing it carries.* Item 60: *joints kept in the parent's frame are written on a change, not every frame.* Item 61:
 *a new game's first test is `tools/live_test.py <id>`*: the link, every row held, a pose per row read back from the bones.
+
+## Step 23 (2027-01-01, no game run): the row's hand turn in the window
+
+**What was written:** three sliders on a Grip zones row (`tx` `ty` `tz` in `zones.json`, degrees, this gun's own), shown for a game on the
+shared half; the half's state says each row's turn. **Proven:** `[verified-numerically 2027-01-01]` on the pretend game with the real
+window, 87 of 87 (docs/GAMES-LOG.md, the entry of this date, midday). **A game part has nothing to do:** `Hold::turnDeg` already carries
+the row's turn plus the move's; a game only has to turn the hand by it about the GUN's axes (item 62: *a hold's turn is about the gun's
+x y z, applied over the turn the game's own part has built in, so 0 0 0 always means "as the game had it"*).

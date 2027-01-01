@@ -29,6 +29,7 @@ struct Pretend : Game
 	double appPull = 0, ownPull = 0, trigger = 0, fingers[2][45] = {}, shotSeq = 0, aim[7] = {};
 	bool pulling = false, shotAsked = false, ownGame = false;
 	Vec3 heldAt, nudge;
+	double heldTurn[3] = { 0, 0, 0 };
 	std::string docked, heldRow, shownRow;
 	FireSay lastFire;
 	ShotNow kick;
@@ -102,6 +103,7 @@ struct Pretend : Game
 		if (hold == nullptr) { if (held) givenBack++; held = false; heldRow.clear(); return; }
 		if (!held || heldRow != hold->row) holds++;
 		held = true; heldRow = hold->row; heldAt = hold->inGun;
+		for (int i = 0; i < 3; ++i) heldTurn[i] = hold->turnDeg[i];
 	}
 	void NudgeHand(int side, const Hold* shift) override
 	{
@@ -127,11 +129,11 @@ struct Pretend : Game
 	void KickNow(const ShotNow& now) override { kick = now; kicks++; }
 	std::string MoreState() override
 	{
-		char s[700];
-		std::snprintf(s, sizeof(s), "\"pretend\":{\"holds\":%d,\"given_back\":%d,\"held\":%s,\"held_row\":\"%s\",\"held_at\":[%.4f,%.4f,%.4f],\"pull\":%.4f,\"pulling\":%s,"
+		char s[800];
+		std::snprintf(s, sizeof(s), "\"pretend\":{\"holds\":%d,\"given_back\":%d,\"held\":%s,\"held_row\":\"%s\",\"held_at\":[%.4f,%.4f,%.4f],\"held_turn\":[%.1f,%.1f,%.1f],\"pull\":%.4f,\"pulling\":%s,"
 			"\"shown\":\"%s\",\"shown_nodes\":%d,\"fly\":%s,\"fires\":%d,\"fingers_l\":%s,\"fingers_r\":%s,\"nudged\":%s,\"nudges\":%d,\"nudge\":[%.4f,%.4f,%.4f],"
 			"\"aim\":%s,\"aim_pitch\":%.2f,\"aim_size\":%.2f,\"kicks\":%d,\"kick_back\":%.3f,\"kick_pitch\":%.3f,\"kick_in_shot\":%s},",
-			holds, givenBack, held ? "true" : "false", heldRow.c_str(), heldAt.x, heldAt.y, heldAt.z, Pull(), pulling ? "true" : "false",
+			holds, givenBack, held ? "true" : "false", heldRow.c_str(), heldAt.x, heldAt.y, heldAt.z, heldTurn[0], heldTurn[1], heldTurn[2], Pull(), pulling ? "true" : "false",
 			shownRow.c_str(), shownNodes, flying ? "true" : "false", fires, fingersSet[Left] ? "true" : "false", fingersSet[Right] ? "true" : "false",
 			nudged ? "true" : "false", nudges, nudge.x, nudge.y, nudge.z, aimOn ? "true" : "false", aim[0], aim[6], kicks, kick.kick.back, kick.kick.pitch,
 			kick.in_shot ? "true" : "false");

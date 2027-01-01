@@ -31,6 +31,21 @@ game must supply); what carried over unchanged from another game; what did NOT c
 
 ## The log
 
+### 2027-01-01 (midday) · the app, every game on the shared half (no game run) · a row's HAND TURN, three sliders (SH2-105)
+
+**Why:** a hand held on a row kept whatever angle the controller had; Tefa's poses need the hand to sit right on the part first.
+**What was written:** the Grip zones tab's open row has three more sliders under the node row: `hand: tip` (back / forward, about the gun's
+left-right line, `tx`), `hand: swing` (left / right, about its up, the file's `ty` the other way round, as "right" is -x) and `hand: roll`
+(about the barrel, `tz`), degrees, -180 to 180, each with - / +, Q / E, undo, redo and reset as the other rows. Written to `zones.json`
+for THIS gun, all three together (as x y z are). Shown only for a game on the shared half (the others do not read the keys; the panel is
+that much shorter there). With a node picked the three stay the ROW's. The half says each row's turn in the state (`zones[].turn`), and
+the pretend game says the turn a hold came with (`pretend.held_turn`).
+**Proven** `[verified-numerically 2027-01-01, the pretend game and the real window through its test hook]`: `gamehalf/run_test.bat` 0 fails;
+`tools/half_test.py --app` 87 of 87 plain, and with `PRETEND_FILE_THREAD=1` 87 of 87 six times and 86 of 87 once (the failing line was not
+kept; the script now keeps every failing line with its time in `build/half_test_fails.txt`). A picture of the window with the row open
+(`tools/look_window.py --row`) looked at: the rows fit, nothing overlaps. No real game has taken it yet; nobody has looked at a turned hand.
+**What carries over:** a number a person tunes is shown the way they see it (swing RIGHT is plus), whatever sign the file wants.
+
 ### 2027-01-01 (morning) · Silent Hill 2 (our UEVR plugin sh2vr, b254 to b261) · the FIRST REAL GAME on the shared half (SH2-105)
 
 **The game part:** the plugin's own link was taken out and `gamehalf/` copied in unchanged (`src/evphalf/`). The game fills in one class

@@ -141,10 +141,27 @@ static class Zones {
     public static void SetAxis(Dictionary<string, object> all, string group, string row, string axis) { Child(Child(all, group, true), FileKey(row), true)["axis"] = axis; }
     public static string AxisWords(string axis) { return axis == "y" ? "UP / DOWN" : axis == "x" ? "LEFT / RIGHT" : "ALONG THE BARREL"; }
 
-    // a step on one of the window's directions (0 right, 1 up, 2 forward, 3 size, 4 length), in millimetres, written for this group
+    // 2027-01-01 (a game on the shared half): the HELD HAND'S TURN on this row, degrees, as the window shows it: tip forward (about
+    // the gun's left, "tx"), swing right (about its up, the file's "ty" the other way round, as "right" is -x) and roll right
+    // (about the barrel, "tz"). The game part adds it to the turn it has built in. Written all three together, as the place is.
+    public const int TURN_FIRST = 5, TURN_MAX_DEG = 180;
+    public static double[] TurnDeg(Dictionary<string, object> all, string group, string row) {
+        string k = FileKey(row);
+        Func<string, double> d = a => { double v = Effective(all, group, k, a); return double.IsNaN(v) ? 0 : v; };
+        return new[] { d("tx"), -d("ty"), d("tz") };
+    }
+
+    // a step on one of the window's directions (0 right, 1 up, 2 forward, 3 size, 4 length), in millimetres, written for this group;
+    // 5 6 7: the held hand's turn, in degrees
     public static void Step(Dictionary<string, object> all, string group, string row, int which, double mm, double liveR) {
         string k = FileKey(row);
         var e = Child(Child(all, group, true), k, true);
+        if (which >= TURN_FIRST) {
+            var t = TurnDeg(all, group, row);
+            t[which - TURN_FIRST] = Math.Max(-TURN_MAX_DEG, Math.Min(TURN_MAX_DEG, t[which - TURN_FIRST] + mm));
+            e["tx"] = Math.Round(t[0], 1); e["ty"] = Math.Round(-t[1], 1); e["tz"] = Math.Round(t[2], 1);
+            return;
+        }
         if (which == 4) {
             e["len"] = Math.Round(Math.Max(0, Math.Min(LEN_MAX_MM, LenMm(all, group, row) + mm)) / 1000.0, 4);
             return;
@@ -168,6 +185,12 @@ static class Zones {
         if (e == null) return;
         if (which == 3) { e.Remove("r"); return; }
         if (which == 4) { e.Remove("len"); return; }
+        if (which >= TURN_FIRST) {
+            var t = TurnDeg(all, group, row);
+            t[which - TURN_FIRST] = Layers(group, k).Exists(at => at[0] == "default") && group != "default" ? TurnDeg(all, "default", row)[which - TURN_FIRST] : 0;
+            e["tx"] = Math.Round(t[0], 1); e["ty"] = Math.Round(-t[1], 1); e["tz"] = Math.Round(t[2], 1);
+            return;
+        }
         var p = PlaceMm(all, group, row);
         p[which] = Layers(group, k).Exists(at => at[0] == "default") ? PlaceMm(all, "default", row)[which] : 0;   // a gun that takes no "default": the mod's own
         e["x"] = Math.Round(-p[0] / 1000.0, 4); e["y"] = Math.Round(p[1] / 1000.0, 4); e["z"] = Math.Round(p[2] / 1000.0, 4);
