@@ -106,6 +106,13 @@ measured meaning) and each game converts at its own edge, inside its `Game` clas
 - *The Weapon tab's aim*: zones.json `aim`, the gun's own whole, else "default"'s.
 - *HAND APPROACH* from the app (`move` = `near-<row>`, `near_dir`).
 
+**Added with the first real game (2027-01-01, Silent Hill 2):**
+- *`UseFileThread`:* every file read and the state written from threads of the half's own; the game's frame takes what was last
+  seen. A game whose frame is tight calls it once before the first Tick (measured: 0.62 ms a frame with the app open before, 0.06 after).
+- *`CostMax`:* the longest each part of a Tick took (words, places, files, hands, fingers, state), for the game's own log.
+- *A row's hand turn:* `zones.json` `tx` `ty` `tz` (degrees about the gun's x y z) added to every hold's `turnDeg`.
+- *`tools/live_test.py <game id>`:* the first test of any game on the half, against the game itself.
+
 **Not built yet:** `body.json`, `handzones.json`, `solids.json` (Body, Spheres; collision comes last, Tefa 2027-01-01);
 `"cmd"` (the magazine's let-go) and `magtune`. The Darkness's `vr_*_logic` files are the tested models to lift.
 
@@ -174,7 +181,7 @@ No game's own half was swapped. Village's stays as it is until the others run on
 | Game | State on 2027-01-01 | The step |
 |---|---|---|
 | The Darkness | all ten tabs, on its own copy | nothing must change before February. Lift its tested readers (kick, body, spheres) into the half; swap its link later |
-| Silent Hill 2 | link, Game, Holsters, fly | the first real user: its plugin's `Game` class: the gun's place and each gun's rows, the hand's source swap, the finger joints. Then zones, poses, moves come from the half |
+| Silent Hill 2 | **on the shared half since 2027-01-01 (b261)**: link, Game, Holsters, fly, Grip zones, Hand poses; six guns, seventeen rows | a row's hand turn in the app; Timings (`UseShotClock`, `KickNow`); the app's pull of a part; the app's hold on the rifle's bolt |
 | Fallout | link and fly hold | the same class in the add-on; first FO-120 (any gun in the hand on demand); the hand belongs to TTWVR, so `HoldHand` is the hard one |
 | Hard Reset Redux | nothing; **not in the headset yet** | see below |
 | Village | whole, on its own code | not swapped. New things (nodes, the animation zone, "free" everywhere) reach it by lifting the two headers' maths into its plugin |

@@ -31,6 +31,36 @@ game must supply); what carried over unchanged from another game; what did NOT c
 
 ## The log
 
+### 2027-01-01 (morning) · Silent Hill 2 (our UEVR plugin sh2vr, b254 to b261) · the FIRST REAL GAME on the shared half (SH2-105)
+
+**The game part:** the plugin's own link was taken out and `gamehalf/` copied in unchanged (`src/evphalf/`). The game fills in one class
+(`evplink.cpp`) and two small files: the gun (`evpgun.cpp`: number, name, its own axes, rows, parts, the game's own docks) and the hands
+(`evphand.cpp`: a hold and a shift handed to the arm solve, the finger joints). About 600 lines for six guns and seventeen rows.
+**What it has now:** Grip zones and Hand poses (with the Game, Holsters and Freeze tabs it had): rows per gun riding the gun's own sockets,
+HAND ON, LG in a zone holds the hand, a hand coming in by depth, the spot "free", a pose file per gun and spot, the game in the GAME list.
+**Proven** `[verified-live 2027-01-01, the OpenXR Simulator with VR Bench's robot hands; nobody wore anything]`: `tools/live_test.py
+silent-hill-2` (new: the app's words to a RUNNING game, a pose file per row read back from the bones): six guns, 17 to 21 of 17 to 21 each;
+with `--app`, the real window: 27 of 27 (n=2); the game's own robot test of a real grab: 6 of 6 per row.
+
+**What the first real game taught the half (all fixed in `gamehalf/`, every game gets them):**
+- *It did not build in a C++20 plugin:* `u8path` / `u8string` (now `PathOf` / `Utf8`), and variables named `far`, `in`, `out`: Windows macros.
+- *Reading the app's file inside the game's frame cost up to 1.5 ms* (the app rewrites `evp.json` in place three times a second; the
+  half's new meter named it). `Half::UseFileThread(true)`: the half's own threads read every file and write the state; the frame only
+  takes what was last seen. Silent Hill 2 with the app open: 0.62 ms a frame before, 0.06 after; 2.8 ms at once before, 0.6 after.
+- *The half has its own cost meter* (`CostMax`: the longest each part of a Tick took): the first guess (the state file's write) was wrong.
+- *A look at the files once a second while the app is away* (a play session without the app), unless the files are on their own thread.
+- *A row has its own hand turn* (`zones.json` `tx` `ty` `tz`, degrees about the gun's x y z): a hold gives a place, and a game with no
+  hand-on-gun pose of its own needs a turn as well. No slider in the app yet.
+**What the game part itself had to learn:**
+- *The gun's axes are read, not assumed:* the handgun's barrel is its mesh's +X, the long guns' +Y; b254 had the pistol turned.
+- *A hand cannot be held on the gun it carries:* the gun hangs on that hand, so the hold chases itself (the rifle's bolt, 17 cm off).
+- *Finger joints are written only when something changed:* the arm mesh keeps each joint in its parent's frame, so a pose stays on a
+  moving hand. Written every frame, two pose files cost 0.35 ms a frame in play; on a change only, 0.05.
+- *The room given to the half* is the game's world turned about the up axis and shifted so the two controllers stand where the headset
+  runtime has them: one frame for the gun, its rows and both hands, and no controller turn assumed.
+**Not done:** how the held hand looks (nobody has seen it in a headset); the app's sliders for a row's hand turn; Timings; the app's pull
+of a part beyond the pistol's slide open / shut; the app's hold on the rifle's bolt (the rifle must be locked in the left hand first).
+
 ### 2027-01-01 (late night) · the app, every game · nodes in the Grip zones tab, the animation zone, rows from the game (RE8-370, RE8-369)
 
 - **Built (`app/ZoneNodes.cs`, `TabZones.cs`):** under the open row's tuners: SHAPE (grip zone / animation zone), ◀ NODE / NODE ▶, ADD NODE,

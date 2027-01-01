@@ -815,3 +815,15 @@ an announced game's state, each by the game's own `"label"`), the shared half's 
 **Proven:** `[verified-live 2027-01-01, the pretend game and the real window through its test hook, n=1]`; no real game, and no eye on a shape.
 **For the universal list:** item 55: *a game lists its own rows and names them; the app keeps no list of rows per game.* Item 56: *an old
 key (`len`, `axis`) keeps its meaning in the new reader, so what a person tuned before still holds.*
+
+## Step 22 (2027-01-01, Silent Hill 2 b254 to b261): the shared half in its first real game
+
+**What was written:** in the game: one class and two small files (docs/GAMES-LOG.md, the entry of this date); in the half: `PathOf` / `Utf8`,
+`Files` (`UseFileThread`: every read and the state's write on threads of the half's own), `LateWriter`, `CostMax` (the half's own meter),
+a row's hand turn (`tx` `ty` `tz`), the slow look while the app is away; `tools/live_test.py` (a RUNNING game asked the app's questions).
+**Proven:** `[verified-live 2027-01-01, the OpenXR Simulator with VR Bench, six guns, n=1 each; the handgun n=4]`; `gamehalf`'s own tests
+76 of 76 and `tools/half_test.py --app` 81 of 81, run both with the files read directly and from the thread.
+**For the universal list:** item 57: *the half never touches the disk inside a game's frame* (`UseFileThread`); measure with `CostMax`
+before guessing. Item 58: *a game part reads its gun's axes from the gun* (a muzzle socket), never from another gun's. Item 59: *a hand is
+never held on the thing it carries.* Item 60: *joints kept in the parent's frame are written on a change, not every frame.* Item 61:
+*a new game's first test is `tools/live_test.py <id>`*: the link, every row held, a pose per row read back from the bones.
