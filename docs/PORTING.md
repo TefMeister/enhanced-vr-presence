@@ -879,3 +879,19 @@ hook, so "still" and "right" are both tested without a person.* Item 75: *a thin
 by its own width while it shows and gives the width back after; a scrollbar's width is always counted in (a tall page brings one
 and takes the room).* Item 76: *a game that has taken the half in is one copy behind after any change to `gamehalf/`: say so in
 the log, and make the window fall back on what the older copy says.*
+
+## Step 28 (2027-01-01, Village b330 on the pretend headset): a game on its OWN half takes the shape maths
+
+**What was written:** in Village's plugin `evp_half_shapes.h` (this repo's, copied whole), `zoneshape.h`, `zonenear.h / .cpp`, and a few lines
+each in `leftgrip.cpp`, `approach.cpp`, `puppet.cpp`, `handpose.cpp`; here `ZoneShapesTold` (`app/ZonePicture.cs`), the node row's words
+(`app/ZoneNodes.cs`), `tools/live_village_shape.py`, ten lines in `tools/half_test.py`.
+**Proven:** docs/GAMES-LOG.md, the entry of this date; the game's note `2027-01-01c`.
+**For the universal list:** item 77: *a game part that is not on the shared half takes a NEW thing by lifting the half's header for it whole
+and writing only the reader (its own json) and the place (its own axes); never a second version of the maths.* Item 78: *a key the newer
+game part says and the older one does not is the version sign the window goes by (`zones[].at`); no capability flag is added for it.*
+Item 79: *"a row with none of the new keys behaves exactly as before" is proven twice: the old code path is not left (a reader that answers
+"nothing"), and the old sums written out again in a test agree with the new maths at thousands of points.* Item 80: *where a game's own
+rule differs from the half's (nearest by line instead of by middle; which point of the hand), the game keeps its rule and the difference is
+written down beside the half's.* Item 81: *before a live run, count the helper processes (one set of robot hands); a window test that
+presses every button may have started its own.* Item 82: *a live test that lets the real window write into a real game's tuned file copies
+the file away first, puts it back in a `finally`, and prints the hashes of the folder before and after.*

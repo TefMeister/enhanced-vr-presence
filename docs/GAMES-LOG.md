@@ -31,6 +31,64 @@ game must supply); what carried over unchanged from another game; what did NOT c
 
 ## The log
 
+### 2027-01-01 (evening) · Village (our REFramework plugin, b330) · the plugin takes the shape maths WITHOUT taking the half: nodes, the grip animation zone, the picture (RE8-370, RE8-369)
+
+**Why:** Village is the one game that stays on its own game part (`docs/SHARED-HALF.md` section 5), so what the shared half learned on
+2027-01-01 (zones shaped with nodes, the grip animation zone) had to reach it another way. Step D of the January plan.
+
+**What was done, and how much of it was new code:**
+- **The maths: none.** `gamehalf/evp_half_shapes.h` was copied whole into the plugin (`native/src/evp_half_shapes.h`, one line on top saying
+  where from). The plugin's no-game test runs against that copy.
+- **A reader in the game's own json** (`zoneshape.h`, 130 lines): `ReadShape`'s rules again, on Village's small reader. The one piece that
+  has to be written per game part that is not on the half, because each has its own json reader.
+- **The place** (`zonenear.h / .cpp`, 135 lines): a world point into a row's axes and back, and "the shape a hand comes INTO".
+- **In the game's own zone code:** one `if` (a row with nodes asks `Shape::Holds`), three lines in the approach (depth in a shape where
+  the row has one), five in the app's hand (walk from the shape's edge), and the six state keys per row.
+- **The window:** `ZoneShapesTold`: a game on the half, or Village once a row of its state says `at`. The picture and the node row's
+  "the game has it" go by it. An older Village build says no `at`: no picture, and "this game's part does not take it yet".
+
+**What the app needed FROM THE GAME:** per row `nodes`, `anim`, `at`, `onpart` (and `spot`, `side`): the same six keys the half says.
+**`at` doubles as the version sign**: no new "what can you do" key was needed.
+
+**What carried over unchanged:** the file format (`nodes`, `links`, `anim`, `anim_links` beside x y z r), the node editor, the picture,
+HAND APPROACH's files and slider, the window's tests (the pretend game answering as Village is the stand-in for a Village plugin that
+takes shapes; `evptest.FakeMod` is the older plugin).
+
+**What did NOT carry over, and why** (all three written down in `docs/SHARED-HALF.md` section 3):
+- *Nearest zone.* The half compares the hand's distance to each zone's middle. Village compares to the zone's middle LINE (its stretched
+  zones), so for a shape it is the distance to the shape's spine. A game with tuned stretched zones must keep its own number or every
+  overlap between zones changes hands.
+- *Which point of the hand.* Village measures grip zones from the palm as drawn and the approach's depth from the controller's point,
+  7 cm apart. The animation zone had to pick one for both "in it" and "how deep": the controller's, because the approach moves the
+  drawn hand.
+- *The fingers before the grip zone.* Village took "ready at <spot>" only from the grip zone; a hand in the animation zone needed one
+  more line or its fingers stayed "free" while its place already moved.
+
+**The traps (each cost time today):**
+- **A test sweep of the window starts real helpers.** `tools/alone_test.py` presses every button, one of which starts the game repo's
+  robot hands; stopped early, it left them running, and they fought the robot of the live run (the hand at the hip every second, menu
+  presses lost). Before any live run: one `puppet.py run` in the process list. On the fault list (F-822).
+- **A key that turns the hand swings its measuring point** (2 cm for 20 degrees about the hand's target): a live test of a PLACE uses a
+  key that only shifts.
+- **"The game's screen" can be stale**: Village's top screen stays "GUISaveLoad" all through play; a second run of the menu steps walked
+  the typewriter's SAVE list. The menu driver now asks the mod's own log first.
+- **Line endings:** the game repo's sources are CRLF, the app repo's mixed; a patch script must read, normalise and write back in the
+  file's own ending or "expected 1, found 0".
+
+**Proven:** `[verified-numerically]` the plugin's `zoneshapetest`, 34 checks (today's sphere and stretched-zone verdicts against the lifted
+maths at about 4,900 points a zone). `[verified-live 2027-01-01, the pretend game, n=2]` `tools/half_test.py --app` 117 of 117, plain and
+with `PRETEND_FILE_THREAD=1` (10 new lines: 7 for Village on a plugin that says its shapes, 3 for an older plugin); self-test 173.
+`[verified-live 2027-01-01, Village b330 on the pretend headset, n=1 start]` the game repo's `tools/sim/shapeproof.py` 23 of 23 (a hand
+7 cm along a two-node slide zone is held and LG takes the slide where a sphere as thick does not reach, off / on / off; depth 0.089 /
+0.492 / 0.989 in a 12 cm animation zone with the hand outside the grip zone; a plain sphere's depth is the old sum; the app's HAND
+APPROACH stands 119.2 / 60.2 / 0.9 mm from the slide's joint at frames 0 / 30 / 60), and **`tools/live_village_shape.py`** 8 of 8: the
+REAL window's ADD NODE and animation zone reach the real plugin and it says so back (the game's zones.json copied away and put back).
+`tools/alone_test.py`: its Grip zones and Hand poses tabs only (`--only 0,1`); the whole sweep was stopped for the live run and not run
+again to the end. Nobody has worn it.
+
+**Carries over to the next game that is not on the half (The Darkness):** lift the header, write the reader in the port's own json,
+say the six keys, and the window needs one more name in `ZoneShapesTold`. About 270 lines and a test.
+
 ### 2027-01-01 (later afternoon) · the app, every game on the shared half (no game run) · a PICTURE of a row's shape; the Hand poses tab's spots from the game's own rows (RE8-370, RE8-369, SH2-105)
 
 **Why:** a shape was made by numbers only and checked with the hand, because not every game can draw a shape in its world; and the
