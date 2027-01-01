@@ -915,3 +915,18 @@ brings the game's own tests; it is never retyped.* Item 82: *a sphere in the wor
 its axes), in a file beside the app's; the room's place in the world is the one question the half asks.* Item 83: *the push out of a shape
 is the LAST thing done to a free hand's target, and a hand held on a row is not pushed.* Item 84: *a test starts the app inside a job that
 ends it with the test, and anything that would drive real hardware gets a stand-in by an environment value.*
+
+## Step 30 (2027-01-01, The Darkness test copy b156 on the pretend headset): the second game on its OWN half takes the shape maths, and gets an approach
+
+**What was written:** in the port `src/evp_half_shapes.h` (this repo's, copied whole), `vr_zone_shapes_logic.h`, and a few lines each in
+`vr_gun_parts.cpp / .h`, `vr_zones_link.cpp`, `vr_evp_link.cpp`, `vr_gun_poses.cpp`, and the approach in `vr_one_gun.cpp`; its test
+`tests/zone_shapes`, its run `build-scripts/dk_shapes.py`. Here: `ZoneShapesTold` (`app/ZonePicture.cs`), `ReadyAtRow` (`app/Approach.cs`),
+one line in `app/MainWindow.cs`, `tools/live_darkness_shape.py`.
+**Proven:** docs/GAMES-LOG.md, the entry of this date; the game's note `2027-01-01c`.
+**For the universal list:** item 85: *before lifting "the game's X in the new shape", check the game HAS an X: a recipe written from one
+game names things the next may lack (The Darkness had no hand approach; it was built, not moved).* Item 86: *a game part that finds its
+json by text search must blank nested lists before it looks for a row's own keys, or a new list of objects feeds the row its first
+member's numbers.* Item 87: *"the middle of a row's part" is whatever the game part can say without new research: a joint where it has
+one, else the row's place before the tuning file moved it; the window only needs `at` = the row less that place.* Item 88: *a hand in no
+zone says a spot word ("free"), never the empty word: the pose files and the app's spot list go by it.* Item 89: *a live test waits for
+a value another thread sets on its own beat (the pose picker, five looks a second) instead of reading it at once.*

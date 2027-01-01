@@ -171,7 +171,7 @@ the slide is in no grip zone ("free") and 0.3 deep in a 10 cm animation zone.
   picked node. **The PICTURE is built too (2027-01-01, `app/ZonePicture.cs`)**: beside the tuners, nodes as balls, links as tubes,
   the picked node white, the other shape see-through, the middle and the part's middle marked, the gun's lines with a tick a
   centimetre; still, turned by buttons; for a game on the shared half, **and for Village since its plugin took the shape maths
-  (2027-01-01, step D, below)**. Still owed: the same for The Darkness, once its part takes nodes;
+  (2027-01-01, step D, below)**, **and for The Darkness since its port took it (2027-01-01, step E, below)**;
 - a fast hand: the shift follows the depth at once (no ease in time yet); whether that snaps is for Tefa's eye in a game;
 - what a real hand does at depth 1 (the grip zone takes over: nothing changes for the docked hand).
 
@@ -201,6 +201,22 @@ What Village's state file says per row is the half's own (`nodes`, `anim`, `at`,
 window goes by:** a Village plugin that says it takes shapes (the picture and "the game has it"); an older build says none of it,
 and the window draws no picture and says "this game's part does not take it yet".
 
+### The Darkness takes the maths without taking the half (2027-01-01, step E)
+
+The port stays on its own copy of the link. `evp_half_shapes.h` is in its source whole (`src/evp_half_shapes.h`); around it
+`vr_zone_shapes_logic.h` (the reader by `ReadShape`'s rules on the port's own json, the place, "coming onto a row") and one `if` in
+its dock. It had no HAND APPROACH: that was built with it, in the half's shape (a free hand's depth in the row's animation zone,
+else its grip zone, reads `near-<row>`; the app's walk from the edge by `near_dir`). It says the six keys per row, and a left hand
+in no zone is the spot "free". Where it differs from the half, on purpose:
+1. **Which point of the hand:** the left CONTROLLER's, for the dock and the depth alike.
+2. **The middle of a row's part:** where the port places the row before zones.json's own x y z (the model's place, a pistol's
+   built-in spot), carried back with a locked slide. The port has no joint at hand for every gun.
+3. **"ready at <spot>"** only for a row that has a `near-<row>` move (Village's rule), and a coming hand falls back on the free
+   hand's pose files.
+4. **The magazine well's own rules** (pulled out downward, B's catch at 2.5 reaches) stay on the row's r.
+Nearest zone is by the middles there too: the half's own rule. Proof: the port's `tests/zone_shapes` (55 checks), its
+`dk_shapes.py` on the pretend headset (33 of 33), `tools/live_darkness_shape.py` (8 of 8).
+
 ## 4. The proof with no game
 
 `gamehalf/pretend_game.cpp` fills the list in with one pistol made of numbers (Village's LEMI and its six rows).
@@ -220,7 +236,7 @@ No game's own half was swapped. Village's stays as it is until the others run on
 
 | Game | State on 2027-01-01 | The step |
 |---|---|---|
-| The Darkness | all ten tabs, on its own copy | its link is not swapped before February. Its tested readers (kick, body, spheres) are in the half since step F; next it takes zones shaped with nodes the way Village did (step E) |
+| The Darkness | all ten tabs, on its own copy; **nodes, the grip animation zone and the spot "free" since 2027-01-01 (step E, test copy b156, section 3)** | its link is not swapped before February. Its tested readers (kick, body, spheres) are in the half since step F. A change to `evp_half_shapes.h` is copied into its `src/` again. Still to reach it the same way: a row's hand turn (`tx` `ty` `tz`) |
 | Silent Hill 2 | **on the shared half since 2027-01-01 (b264; its copy of the header is one step behind the window's picture and spot list: take `gamehalf/` in again at its next build)**: link, Game, Holsters, fly, Grip zones (a fixed hand angle per row; the gun hand on the rifle's bolt), Hand poses, Timings (b263), a part's pull on every gun (b264); six guns, seventeen rows | nothing owed to the half; next is the app's own step (a picture of a row's nodes) and Tefa's poses |
 | Fallout | link and fly hold | the same class in the add-on; first FO-120 (any gun in the hand on demand); the hand belongs to TTWVR, so `HoldHand` is the hard one |
 | Hard Reset Redux | nothing; **not in the headset yet** | see below |

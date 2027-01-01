@@ -60,7 +60,7 @@ def main():
         app.tab(0); time.sleep(0.6)
         texts = " | ".join(c["text"] for c in app.dump() if c["shown"])
         check("The Darkness" in texts, "the window knows the game is The Darkness", texts[:160])
-        rows = [c for c in app.dump() if c["shown"] and c["kind"] == "button" and c["text"].strip().lower() == "slide"]
+        rows = [c for c in app.dump() if c["shown"] and c["kind"] == "button" and "slide" in c["text"].lower() and "size" in c["text"].lower()]   # the row's button: "Slide . Size 89 mm"
         if not rows: raise LookupError("no row button named 'slide' among: " + " | ".join(c["text"] for c in app.dump() if c["shown"] and c["kind"] == "button")[:400])
         app.click(rows[0]); time.sleep(1.0)
         p = H.picture(app)

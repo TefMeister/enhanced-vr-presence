@@ -31,6 +31,50 @@ game must supply); what carried over unchanged from another game; what did NOT c
 
 ## The log
 
+### 2027-01-01 (step E, late afternoon) · The Darkness (our port, test copy b156) · the port takes the shape maths WITHOUT taking the half: nodes, the grip animation zone, the spot "free" (DRK-039)
+
+**Why:** The Darkness stays on its own copy of the link until February at least (`docs/SHARED-HALF.md` section 5), so nodes and the grip
+animation zone reached it the way they reached Village in step D. The last building step of the January plan.
+
+**What was done, and how much of it was new code:**
+- **The maths: none.** `gamehalf/evp_half_shapes.h` copied whole into the port (`src/evp_half_shapes.h`, one line on top).
+- **A reader in the game's own json** (`vr_zone_shapes_logic.h`, 190 lines with the place and "coming"): `ReadShape`'s rules on the port's
+  `vr_json_mini.h`. The port's OLD finders (text search for `"x"` inside a row's braces) would have taken a NODE's x for the row's: a row's
+  own numbers are now looked for in the row with everything nested blanked out.
+- **One `if` in the dock** (`vr_gun_parts.cpp`): a row with nodes asks `Shape::Holds`, a row with none runs its reach.
+- **The approach was NOT there to move.** Step D's recipe said "the depth of its approach in the animation zone"; the port had no HAND
+  APPROACH at all (the app's `near-<row>` was taken for a hold key). So it was built: a free hand's depth in a row's shape reads
+  `near-<row>` and shifts and turns the drawn hand; the app's walk from the edge (`near_dir`); the fingers' "ready at <spot>".
+- **The six state keys per row**, and **a hand in no zone is the spot "free"** (it was the empty word: RE8-368 had not reached this game).
+- **The window:** one more name in `ZoneShapesTold`; "ready at" takes The Darkness's own spot word from `zones[].spot` ("pump", "bolt").
+
+**What the app needed FROM THE GAME:** the same six keys; `at` again doubles as the version sign. Nothing new.
+
+**What carried over unchanged:** the file format, the node editor, the picture, HAND APPROACH's files and slider, the live test's shape
+(`tools/live_darkness_shape.py` is `live_village_shape.py` with the game's folder and the row's name changed).
+
+**What did NOT carry over, and why:**
+- *The middle of the part.* Village has the part's JOINT. The port has no joint at hand for every gun; its part's place is where it puts
+  the row BEFORE zones.json's own x y z (the model's place, or a pistol's built-in spot). So `at` = the tuned row less that place, and the
+  animation zone stays on the part however the grip zone is tuned.
+- *"ready at" for every row* (the half): the port says it only for a row that HAS a `near-<row>` move, as Village does, and a coming hand
+  falls back on the free hand's pose files.
+- *Nearest zone* needed nothing: the port already compares middles, the half's own rule.
+
+**The traps:**
+- **A recipe line that names something "as today" must be checked to exist.** The prompt for this step assumed an approach in the port.
+- **A text-search json reader and nested lists:** adding a list of objects to a row silently feeds the row's own keys from the list.
+- **`near` is a macro in a Windows program** (the shapes header's line 19 says so): a variable of that name does not compile.
+- **The first pistol drops out of the pretend hand within a minute** (F-364): a run with an empty zone list is that, not the build.
+- **Two games, one PC:** the run waited for another window's Silent Hill 2 on a PC-side watch of the task list AND the lane claim (the
+  program alone went away for a build swap while the claim stayed).
+
+**Proven:** `[verified-numerically]` the port's `zone_shapes`, 55 checks (today's reach against the lifted maths at 14,930 points);
+`[verified-live 2027-01-01, pretend headset, n=2]` `dk_shapes.py` 33 of 33 (a hand 7 cm along a stretched zone docks where the 2 cm reach
+does not; depth 0.30 / 0.50 / 1.00 in a 10 cm animation zone; the shift by a key; the app's walk 3.94 / 1.97 / 0 units);
+`[verified-live, n=1]` `tools/live_darkness_shape.py` 8 of 8 (the real window's nodes reach the game; the file back to its hash).
+Here: self-test 173, `half_test.py --app` 159 of 159 plain and with the file thread. Not seen: the headset.
+
 ### 2027-01-01 (step F, afternoon) · every game on the shared half (no game run) · the Body tab's file and the Spheres tab's two: body.json, handzones.json, solids.json; the app-alone sweep can no longer start the robot hands (F-822)
 
 **Why:** the last three files every game still wrote its own reader for. Collision is last in Tefa's order, so nothing in any game was
