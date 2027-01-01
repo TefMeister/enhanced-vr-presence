@@ -853,3 +853,16 @@ the state's `rhand_off_cm`; here `tools/live_shot.py`. **Proven:** `[verified-li
 (docs/GAMES-LOG.md, the entry of this date). **For the universal list:** item 66: *the kick is laid on what the gun hangs on, last,
 after every smoothing.* Item 67: *a game says its gun hand's offset from its controller (`rhand_off_cm`: left / up / forward cm in the
 gun's axes); `tools/live_shot.py` proves the Timings tab on it with one command that fires a shot.*
+
+## Step 26 (2027-01-01, Silent Hill 2 b264): the gun hand's own row, and a part's pull on every gun
+
+**What was written:** in the game, `Docked` for two more parts and `Part`'s `pulled` from the real hand; the gun hand placed on its own
+gun's bolt by first locking the gun to the other controller (the game's own mode, entered by the app's hold) and putting its place in the
+hand back after; a table of how each gun's part is shown pulled; the state's `held_reach`. Here `tools/live_pull.py`.
+**Proven:** `[verified-live 2027-01-01, simulator, six guns]` (docs/GAMES-LOG.md, the entry of this date).
+**For the universal list:** item 68: *a row of the GUN hand is placed only after the gun is taken off that hand; its place in the hand
+is read before and put back by the same code after.* Item 69: *a game says a held hand's reach (`held_reach`: the hold from that
+shoulder in arm lengths, left and right, -1 = not held); a hold beyond 1 is not judged by the tests.* Item 70: *every part has a KIND of
+showing: really moved (slide, turn, drop, swing), two places only, or not drawn moved; in the last two the row rides the pull, from the
+part's HOME place.* Item 71: *`PullPart(new, on)` can come before `PullPart(old, off)` in one tick: keep what is shown per part.*
+Item 72: *`tools/live_pull.py <game id>` proves the Moves slider on a running game, row by row.*

@@ -31,6 +31,32 @@ game must supply); what carried over unchanged from another game; what did NOT c
 
 ## The log
 
+### 2027-01-01 (afternoon) · Silent Hill 2 (sh2vr b264) · two more docks, the gun hand on the rifle's bolt, a part's pull on every gun (SH2-105)
+
+**Why:** the rest of the Grip zones and Moves work for that game: two parts the game docks a hand on were not told to the half; the
+app could not put the RIGHT hand on the rifle's bolt (the gun hangs on that hand); the Moves slider only showed the pistol's slide.
+**What was written, in the game:** (1) `Docked` answers for two more parts, and `Part`'s `pulled` is the real hand's pull wherever the
+game's own code has a hand on a part; (2) for the gun hand's row the game first takes the gun OFF that hand (its own "locked in the other
+hand" mode, entered by the app's hold instead of a button) and only then places the hand; the gun's place in the hand is read before and
+put back after; (3) a table of one line per gun and part saying HOW a pull is shown: the part really moved (slid, turned, dropped, swung),
+or drawn in two places only, or not drawn moved at all, in which case the ROW rides the pull so the held hand still travels.
+**In this repo:** `tools/live_pull.py <game id>` (every row with a move: the slider at 0, half, the end, 0; the part pulled by the app,
+where the row went in the gun's axes, the held hand on its hold all the way); `live_test.py`, `live_pull.py` read the new state key
+`held_reach` (a held hand's hold from its shoulder, in arm lengths) and do not judge a hold that is beyond the arm; `live_shot.py` waits
+for a look where the hand has moved. Nothing in `gamehalf/` had to change.
+**Proven** `[verified-live 2027-01-01, the OpenXR Simulator with VR Bench, six guns]`: `live_pull` every line on all six guns (a slide
+12.0 cm, a pump and a bolt 8.0 cm, a knob 4.0 cm and a magazine 12.0 cm read from the parts' own places, a cylinder 3.1 cm out); the
+right hand on the bolt 0.0 cm from its hold once the bolt is inside the arm's reach, the rifle following the left controller and back in
+the right hand 0.3 cm from where it was; `live_shot` on two more guns (loaded by a test command), 11 of 11 each. Nobody has worn it.
+**What carries over:** (1) *the gun hand's own rows need the gun taken off that hand first*; a game with a two-handed or "locked" mode
+already has the way, and the app's hold can enter it. Read the gun's place in the hand BEFORE and put it back yourself: whoever normally
+does that may never have run. (2) *A hold can be out of the arm's reach and that is not a fault of the hold*: say the reach in the state
+(`held_reach`), or a test on a pretend body blames the wrong thing (here: 10.5 cm short at 1.18 arm lengths, 0.0 cm at 0.97).
+(3) *A part the game draws in two places moves its own socket when it flips*: ride the row from the socket's HOME place, or the row
+over-travels (15.6 cm for a 12 cm pull). (4) *The app changes rows without letting go, and the half says the new part's pull BEFORE the
+old part's end*: an end must only end its own part. (5) *A test command handed to another program must carry a path that program can
+open* (a Git Bash `/c/...` path inside a quoted command line is not converted: "no shot came" was the trigger script never starting).
+
 ### 2027-01-01 (early afternoon) · Silent Hill 2 (sh2vr b263) · the Timings tab: a shot's kick on the gun hand, FIRE held on a frame (SH2-105)
 
 **Why:** the guns had no recoil in VR (the gun hangs on the mod's own arm; the game's firing clip is on a hidden body).

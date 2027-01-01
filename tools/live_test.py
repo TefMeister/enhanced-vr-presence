@@ -116,6 +116,9 @@ def part_a(data, info):
                 if t.get("right_not_placed"):
                     side = "r"
                     print("      (the gun hand's row: the game does not move that hand onto its own gun; the spot and the pose still count)")
+                elif off > HELD_OFF_MAX_CM and (t.get("held_reach") or [0, 0])[0 if side == "l" else 1] > 1.0:
+                    # a game may say how far the hold is from that shoulder in arm lengths ("held_reach"): beyond 1 no arm gets there
+                    print("      (the hold is %.2f arm lengths from that shoulder: beyond the arm as the player stands now, the hand ends %.1f cm short; not judged here)" % (t["held_reach"][0 if side == "l" else 1], off))
                 else:
                     H.check(0 <= off <= HELD_OFF_MAX_CM, "the arm's hand really ends there: %.1f cm from the hold" % off, t["held_off_cm"])
             joints = "lj" if side == "l" else "rj"

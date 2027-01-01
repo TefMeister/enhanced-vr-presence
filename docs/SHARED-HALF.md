@@ -112,6 +112,9 @@ measured meaning) and each game converts at its own edge, inside its `Game` clas
 - *`CostMax`:* the longest each part of a Tick took (words, places, files, hands, fingers, state), for the game's own log.
 - *A row's hand turn:* `zones.json` `tx` `ty` `tz` (degrees about the gun's x y z) added to every hold's `turnDeg`. The window's three sliders (`hand: tip / swing / roll`) write them; the state says them back per row (`zones[].turn`). The sense: the right-hand rule in the gun's axes, about x, then y, then z (+tx the top tips forward, +ty the front swings to the gun's left, +tz the top rolls right); 0 0 0 = the game's own built-in turn for that row. A game may say its drawn left hand's axes (`lhand_fingers`, `lhand_palm`: unit, gun axes) so `tools/live_turn.py` can read a hold by numbers.
 - *`tools/live_test.py <game id>`:* the first test of any game on the half, against the game itself.
+- *`held_reach`* (a game's own state key, b264): a held hand's hold from its shoulder in arm lengths, left and right; beyond 1 no arm gets there and the tests do not judge the hand's place.
+- *`tools/live_pull.py <game id>`:* the Moves slider on a running game, row by row: the part pulled by the app, where the row went, the held hand on its hold.
+- *The gun hand's own rows:* `HoldHand(Right, ...)` on the gun that hangs on that hand chases itself. A game places it only after taking the gun off the hand (Silent Hill 2: the rifle locked to the left controller for as long as the app holds the row).
 
 **Not built yet:** `body.json`, `handzones.json`, `solids.json` (Body, Spheres; collision comes last, Tefa 2027-01-01);
 `"cmd"` (the magazine's let-go) and `magtune`. The Darkness's `vr_*_logic` files are the tested models to lift.
@@ -181,7 +184,7 @@ No game's own half was swapped. Village's stays as it is until the others run on
 | Game | State on 2027-01-01 | The step |
 |---|---|---|
 | The Darkness | all ten tabs, on its own copy | nothing must change before February. Lift its tested readers (kick, body, spheres) into the half; swap its link later |
-| Silent Hill 2 | **on the shared half since 2027-01-01 (b263)**: link, Game, Holsters, fly, Grip zones (a fixed hand angle per row), Hand poses, Timings (b263); six guns, seventeen rows | the app's pull of a part; the app's hold on the rifle's bolt |
+| Silent Hill 2 | **on the shared half since 2027-01-01 (b264)**: link, Game, Holsters, fly, Grip zones (a fixed hand angle per row; the gun hand on the rifle's bolt), Hand poses, Timings (b263), a part's pull on every gun (b264); six guns, seventeen rows | nothing owed to the half; next is the app's own step (a picture of a row's nodes) and Tefa's poses |
 | Fallout | link and fly hold | the same class in the add-on; first FO-120 (any gun in the hand on demand); the hand belongs to TTWVR, so `HoldHand` is the hard one |
 | Hard Reset Redux | nothing; **not in the headset yet** | see below |
 | Village | whole, on its own code | not swapped. New things (nodes, the animation zone, "free" everywhere) reach it by lifting the two headers' maths into its plugin |

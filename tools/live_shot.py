@@ -77,9 +77,11 @@ def main():
         s = H.state(data) or s
         H.check(s["fire"]["state"] == "idle" and off_ok(s, 0, 0), "LET GO: the shot runs out, the gun hand is back at its controller", (s["fire"], s.get("rhand_off_cm")))
         # an ordinary shot: watched while it runs
-        # (the state is written a few times a second and a kick is over in a sixth of one: up to three shots until a look catches it)
+        # (the state is written a few times a second and a kick is over in a sixth of one: up to three shots until a look catches it.
+        # The state's hand offset is from the solve one frame BEFORE its kick words: a state written on a shot's very first frame
+        # says the kick and a hand still at rest, so where the game says the hand, a look only counts once the hand has moved)
         seen, shots = [], 0
-        while not seen and shots < 3:
+        while (not seen or (hand and min(f for _, f in seen) > -0.2)) and shots < 3:
             shots += 1
             t0 = time.time()
             th = threading.Thread(target=pull); th.start()
