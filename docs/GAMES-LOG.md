@@ -31,6 +31,19 @@ game must supply); what carried over unchanged from another game; what did NOT c
 
 ## The log
 
+### 2027-01-01 (early afternoon) · Silent Hill 2 (sh2vr b263) · the Timings tab: a shot's kick on the gun hand, FIRE held on a frame (SH2-105)
+
+**Why:** the guns had no recoil in VR (the gun hangs on the mod's own arm; the game's firing clip is on a hidden body).
+**What was written, in the game:** about twenty lines: a count of real shots (the hook it already had) told to `Half::Shot`;
+`UseShotClock(true)`; `KickNow` laid on the gun hand's arm target AFTER the hand's smoothing; `CapTimings`; the state's `rhand_off_cm`.
+**In this repo:** `tools/live_shot.py <game id> --shoot "<command that fires one shot>"`. Nothing in `gamehalf/` had to change.
+**Proven** `[verified-live 2027-01-01, the OpenXR Simulator with VR Bench, the handgun, n=2]`: 11 of 11: the shot held on frame 2 with the
+built-in kick, the drawn hand 2.5 cm back and 0.6 up read from the arm, the gun's forward 7.0 degrees up, the slider, LET GO, an ordinary
+shot, PLAY SLOW. Two guns of the mod's own were empty in the test save: not fired. Nobody has felt it.
+**What carries over:** (1) a game whose mod draws the gun needs three things for Timings: a shot event, the clock on, the kick laid on
+whatever the gun hangs on; (2) the kick goes on AFTER any smoothing of that hand; (3) the game says the gun hand's offset from its
+controller, so the kick is proven on the hand and not only in the words.
+
 ### 2027-01-01 (midday, later) · Silent Hill 2 (sh2vr b262) · a held hand has a fixed angle per zone; the game says where the hand points (SH2-105)
 
 **Why:** the held hand kept the controller's angle from the moment of the hold: a pose on top of it meant nothing the next time.

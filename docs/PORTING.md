@@ -845,3 +845,11 @@ from the gun, the row and numbers; the same three give the same hand every time.
 gun's axes (+x left, y up, z forward), about x, then y, then z; a game in a left-handed world flips each sign, and measures that it did.*
 Item 65: *a game says its drawn hand's fingers and palm directions in the state (`lhand_fingers`, `lhand_palm`, unit, gun axes):
 `tools/live_turn.py` then sets a row's first numbers and `tools/live_test.py` proves the sliders.*
+
+## Step 25 (2027-01-01, Silent Hill 2 b263): Timings on a game whose mod draws the gun
+
+**What was written:** in the game, a shot event to `Half::Shot`, `UseShotClock(true)`, `KickNow` on the gun hand after its smoothing,
+the state's `rhand_off_cm`; here `tools/live_shot.py`. **Proven:** `[verified-live 2027-01-01, simulator, the handgun]` 11 of 11
+(docs/GAMES-LOG.md, the entry of this date). **For the universal list:** item 66: *the kick is laid on what the gun hangs on, last,
+after every smoothing.* Item 67: *a game says its gun hand's offset from its controller (`rhand_off_cm`: left / up / forward cm in the
+gun's axes); `tools/live_shot.py` proves the Timings tab on it with one command that fires a shot.*
