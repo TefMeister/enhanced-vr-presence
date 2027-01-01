@@ -7,8 +7,10 @@
 // a part and a finger are placed. docs/SHARED-HALF.md is the design; docs/PORTING.md has every file's format.
 //
 // Plain C++17, no engine types, no Windows types: it builds into a plugin, a port and an engine we build ourselves.
-// One caller: Half::Tick(seconds) from ONE thread (the game's frame, or a thread of the game part's own; then the
-// game's answers must be safe to ask from that thread).
+// One caller: Half::Tick(seconds) from ONE thread, EVERY FRAME (the game's frame, or a thread of the game part's own
+// that runs as often; then the game's answers must be safe to ask from that thread). The files are looked at twenty
+// times a second; the hands, the fingers and the kick are worked out at every call.
+// A hand the half places (Game::HoldHand) is given in the GUN's axes: the game lays it on the gun every frame.
 //
 // Axes, the same everywhere in this file: metres; the ROOM is +Y up; a gun's own axes are +x = to the gun's LEFT,
 // y = up, z = forward (the app's meaning, measured in Village 2026-11-08). A turn is x y z w.
@@ -30,6 +32,7 @@
 
 #include "evp_half_files.h"
 #include "evp_half_shapes.h"
+#include "evp_half_shot.h"
 
 namespace evph
 {
@@ -112,11 +115,12 @@ namespace evph
 		// WHERE things are, in the room
 		virtual bool Head(Pose* kept, Pose* real) = 0;			// kept = the head the game uses; real = as the headset says (they differ while flying)
 		virtual bool Gun(unsigned* number, std::string* name, Pose* room) = 0;	// false or number 0 = no gun out; room in the gun's axes as above
-		virtual bool Hand(int side, Pose* room) = 0;
+		virtual bool Hand(int side, Pose* room) = 0;			// the CONTROLLER's place (not the drawn hand: the half works that out)
 		virtual void Zones(std::vector<ZoneDef>* out) {}		// the rows of the gun in hand, built-in numbers
 		virtual bool Part(const std::string& part, Pose* inGun, double* pulled) { return false; }	// a moving part now: its place in the gun's axes, 0..1 pulled
 		virtual bool Docked(int side, std::string* row) { return false; }	// the game's own "this hand is on that row" (else the half decides by the zones)
 		virtual double Trigger(int side) { return 0; }			// 0..1
+		virtual bool GripHeld(int side) { return false; }		// that hand's grip button (for the half's own dock, Half::UseDock)
 
 		// HOW things are placed
 		virtual void Fly(bool on) {}							// the head must not walk the body while on
@@ -125,185 +129,33 @@ namespace evph
 		virtual bool Fingers(int side, double out[45]) { return false; }	// as drawn: Index 1-3, Middle, Ring, Pinky, Thumb; the game's own local angles
 		virtual void SetFingers(int side, const double* a45, const bool* has15) {}	// null = the game's own fingers again
 		virtual void ShowZone(const ZoneDef* zone, const Shape* shape, const Pose* gunRoom) {}	// the open row's shape to draw; null = none
-		virtual void Fire(const FireSay& say) {}
+		virtual void NudgeHand(int side, const Hold* shift) {}	// a hand coming onto a row: its drawn hand SHIFTED by shift->inGun and turnDeg from where the controller has it; null = no shift
+		virtual void Aim(const double* seven) {}				// the Weapon tab: pitch yaw roll (degrees), x y z (cm, z forward), size (percent); null = none
+		virtual void Fire(const FireSay& say) {}				// the app's FIRE words, for a game that holds its own firing clip
+		virtual void KickNow(const ShotNow& now) {}			// the half's own shot clock (Half::UseShotClock): the kick to lay on the gun this frame
 		virtual std::string MoreState() { return ""; }			// extra keys for the state file, ready as json ("key":value, ...,)
 		virtual void Log(const std::string& line) {}
 	};
 
-	// ---- zones.json ------------------------------------------------------------------------------------------------------
-	// Per gun number over "default" over the game's built-in numbers. x y z count together once any is set; r by itself.
-	// NEW (RE8-370, an extension older game parts step over): a row may carry "nodes": [ {"x","y","z","r"} ... ] and
-	// "links": [ [0,1], ... ]: its shape as nodes joined by links (see evp_half_shapes.h). And (RE8-369) "anim": the same
-	// two lists for the row's grip animation zone, which rides the row's PART.
-	inline bool ReadShape(const Node* row, const char* nodesKey, const char* linksKey, Shape* out)
-	{
-		const Node* nodes = row ? row->Kid(nodesKey) : nullptr;
-		if (nodes == nullptr || nodes->kind != Node::List || nodes->list.empty()) return false;
-		Shape s;
-		for (const auto& n : nodes->list)
-		{
-			if (n->kind != Node::Obj || (int)s.nodes.size() >= kNodesMax) continue;
-			s.nodes.push_back({ { n->Number("x", 0), n->Number("y", 0), n->Number("z", 0) }, std::max(0.002, n->Number("r", 0.03)) });
-		}
-		const Node* links = row->Kid(linksKey);
-		if (links && links->kind == Node::List)
-			for (const auto& l : links->list)
-			{
-				double ab[2];
-				if (!Numbers(l.get(), 2, ab)) continue;
-				const int a = (int)ab[0], b = (int)ab[1];
-				if (a >= 0 && b >= 0 && a != b && a < (int)s.nodes.size() && b < (int)s.nodes.size()) s.links.push_back({ a, b });
-			}
-		if (s.nodes.empty()) return false;
-		*out = s;
-		return true;
-	}
+}
 
-	struct ZoneNow
-	{
-		ZoneDef def;
-		Vec3 at;				// the middle after zones.json
-		double r = 0.1;
-		bool tuned = false;		// zones.json had a say (the app's "fitted" means something else: the row can be used on this gun)
-		Shape shape;			// the grip zone's shape about `at` (one node = the plain sphere)
-		bool hasAnim = false;
-		Shape anim;				// the grip animation zone about the part's middle
-	};
+#include "evp_half_read.h"
 
-	inline ZoneNow Merged(const ZoneDef& def, const Node* zonesRoot, unsigned gun, const std::string& fileKey)
-	{
-		ZoneNow z;
-		z.def = def; z.at = def.at; z.r = def.r;
-		const Node* layers[2] = { nullptr, nullptr };
-		if (zonesRoot)
-		{
-			const Node* d = zonesRoot->Kid("default");
-			const Node* g = zonesRoot->Kid(std::to_string(gun));
-			layers[0] = d ? d->Kid(fileKey) : nullptr;
-			layers[1] = g ? g->Kid(fileKey) : nullptr;
-		}
-		bool shaped = false;
-		for (const Node* l : layers)
-		{
-			if (l == nullptr || l->kind != Node::Obj) continue;
-			if (l->Kid("x") || l->Kid("y") || l->Kid("z")) { z.at = { l->Number("x", 0), l->Number("y", 0), l->Number("z", 0) }; z.tuned = true; }
-			if (l->Kid("r")) { z.r = std::max(0.005, l->Number("r", z.r)); z.tuned = true; }
-			Shape s;
-			if (ReadShape(l, "nodes", "links", &s)) { z.shape = s; shaped = true; z.tuned = true; }
-			if (ReadShape(l, "anim", "anim_links", &s)) { z.anim = s; z.hasAnim = true; }
-		}
-		if (!shaped) z.shape = Ball(z.r);
-		return z;
-	}
-
-	// ---- tracks.json -----------------------------------------------------------------------------------------------------
-	struct Key { double at = 0; double pos[3] = { 0, 0, 0 }, rot[3] = { 0, 0, 0 }; };
-	inline std::vector<Key> ReadKeys(const Node* tracksRoot, unsigned gun, const std::string& move)
-	{
-		std::vector<Key> out;
-		const Node* g = tracksRoot ? tracksRoot->Kid(std::to_string(gun)) : nullptr;
-		const Node* m = g ? g->Kid(move) : nullptr;
-		if (m == nullptr) return out;
-		const Node* keys = m->Kid("keys");
-		if (keys && keys->kind == Node::List)
-			for (const auto& k : keys->list)
-			{
-				Key e;
-				const Node* at = k->Kid("at");
-				if (at == nullptr || at->kind != Node::Num || !Numbers(k->Kid("pos"), 3, e.pos)) continue;
-				e.at = at->num;
-				if (!Numbers(k->Kid("rot"), 3, e.rot)) e.rot[0] = e.rot[1] = e.rot[2] = 0;
-				out.push_back(e);
-			}
-		if (out.empty())		// the first form: a start and an end, straight
-		{
-			Key a, b;
-			b.at = m->Number("steps", kSteps);
-			if (Numbers(m->Kid("start"), 3, a.pos) && Numbers(m->Kid("end"), 3, b.pos)) { out.push_back(a); out.push_back(b); }
-		}
-		std::sort(out.begin(), out.end(), [](const Key& a, const Key& b) { return a.at < b.at; });
-		return out;
-	}
-	// straight between the keys either side of `step`
-	inline Key AtStep(const std::vector<Key>& keys, double step)
-	{
-		Key o;
-		o.at = step;
-		if (keys.empty()) return o;
-		size_t i = 0;
-		while (i + 1 < keys.size() && keys[i + 1].at <= step) i++;
-		const Key& a = keys[i];
-		const Key& b = keys[i + 1 < keys.size() ? i + 1 : i];
-		double t = b.at > a.at ? (step - a.at) / (b.at - a.at) : 0;
-		t = t < 0 ? 0 : t > 1 ? 1 : t;
-		for (int k = 0; k < 3; ++k) { o.pos[k] = a.pos[k] + (b.pos[k] - a.pos[k]) * t; o.rot[k] = a.rot[k] + (b.rot[k] - a.rot[k]) * t; }
-		return o;
-	}
-
-	// ---- the pose files --------------------------------------------------------------------------------------------------
-	// hand_poser/guns/<name>.json: { "joints": { "L_IndexF1": [a, b, c], ... } }. The angles are the game part's own
-	// local angles: the half never looks inside them, it reads back what the app wrote (PORTING.md item 11).
-	struct Fingers
-	{
-		double a[45] = {};
-		bool has[15] = {};
-		bool any = false;
-	};
-	inline const char* JointName(int k)		// the state file's order
-	{
-		static const char* const names[15] = { "IndexF1", "IndexF2", "IndexF3", "MiddleF1", "MiddleF2", "MiddleF3", "RingF1", "RingF2", "RingF3",
-			"PinkyF1", "PinkyF2", "PinkyF3", "Thumb1", "Thumb2", "Thumb3" };
-		return names[k];
-	}
-	inline bool ReadFingers(const std::string& text, int side, Fingers* out)
-	{
-		auto n = Parse(text);
-		const Node* joints = n ? n->Kid("joints") : nullptr;
-		if (joints == nullptr) return false;
-		Fingers f;
-		for (int k = 0; k < 15; ++k)
-		{
-			double v[3];
-			if (!Numbers(joints->Kid(std::string(side == Left ? "L_" : "R_") + JointName(k)), 3, v)) continue;
-			f.a[k * 3] = v[0]; f.a[k * 3 + 1] = v[1]; f.a[k * 3 + 2] = v[2];
-			f.has[k] = true; f.any = true;
-		}
-		*out = f;
-		return f.any;
-	}
-
-	// The names tried for a hand, first that exists wins. `frame` < 0 = not on a move.
-	//   left / off hand:   "<gun> @ <spot>", then "any gun @ <spot>"        (spot "free" = in no zone: a zone of its own)
-	//   right / gun hand:  "<gun> @ trigger pulled" while pulled, then "<gun>"
-	//   no gun out:        "no gun @ empty hand"
-	inline std::vector<std::string> PoseNames(const std::string& gun, const std::string& spot, bool gunHand, bool triggerPulled)
-	{
-		std::vector<std::string> out;
-		if (gun.empty()) { out.push_back(std::string(kNoGun) + " @ " + kEmptyHand); return out; }
-		if (gunHand && spot.empty())
-		{
-			if (triggerPulled) { out.push_back(gun + " @ " + kTriggerPulled); out.push_back(std::string("any gun @ ") + kTriggerPulled); }
-			out.push_back(gun);
-			return out;
-		}
-		const std::string s = spot.empty() ? kFree : spot;
-		out.push_back(gun + " @ " + s);
-		out.push_back("any gun @ " + s);
-		return out;
-	}
-	// A move's key poses: "<gun> @ <spot> @ <frame>"; frame 0 is the spot's own file.
-	inline std::string KeyPoseName(const std::string& gun, const std::string& spot, int frame)
-	{
-		return frame <= 0 ? gun + " @ " + spot : gun + " @ " + spot + " @ " + std::to_string(frame);
-	}
-	// A file name may not carry these; the app swaps them for '_' the same way.
-	inline std::string SafeName(std::string s)
-	{
-		for (char& c : s) if (c == '\\' || c == '/' || c == ':' || c == '*' || c == '?' || c == '"' || c == '<' || c == '>' || c == '|') c = '_';
-		return s;
-	}
-
+namespace evph
+{
 	// ---- the half itself -------------------------------------------------------------------------------------------------
+	// What a hand is doing on the gun this frame.
+	enum HandKind { kHandFree = 0, kHandReady, kHandDocked, kHandApp, kHandAppNear };
+	struct HandNow
+	{
+		int kind = kHandFree;
+		int row = -1;				// the row it is on / coming onto
+		std::string move;			// the move its place and fingers are read on ("" = none)
+		double frame = 0;			// that move's frame
+		double depth = 0;			// coming onto a row: 0 at the edge .. 1 at the middle
+		bool byGame = false;		// docked by the game's own hand code: the half places nothing
+	};
+
 	class Half
 	{
 	public:
@@ -318,6 +170,14 @@ namespace evph
 		}
 		// zones.json's key for a row, when a game's differs from the row's own (Village: "part" -> "slide")
 		void SetFileKey(const std::string& row, const std::string& key) { fileKeys_[row] = key; }
+		// The half's own dock, for a game that has none: a hand inside a row's grip zone with its grip button held
+		// (Game::GripHeld) is ON that row and is held there (Game::HoldHand) until the button is let go.
+		void UseDock(bool on) { useDock_ = on; }
+		// The half's own shot clock (evp_half_shot.h), for a game with no firing clip of its own: call Shot() when a shot
+		// leaves; the kick comes back through Game::KickNow every frame of it. whole = PLAY SLOW slows the whole game.
+		void UseShotClock(bool on, bool wholeGameSlowed = false) { useClock_ = on; clockWhole_ = wholeGameSlowed; }
+		void Shot(double now) { if (useClock_) clock_.Shot(now, gun_); }
+		void SetSlideFrames(float frames) { slideFrames_ = frames; }		// the gun in hand's own slide is home after this many frames
 
 		bool AppHere() const { return here_; }
 		bool Fly() const { return fly_; }
@@ -325,35 +185,49 @@ namespace evph
 		const std::vector<ZoneNow>& Zones() const { return zones_; }
 		const std::string& Spot(int side) const { return spot_[side]; }
 		const std::string& PoseTaken(int side) const { return poseName_[side]; }
+		const HandNow& Hand(int side) const { return now_[side]; }
 
-		// Every frame (or every few milliseconds from a thread of the game part's own), with a clock in seconds.
+		// EVERY FRAME (or every few milliseconds from a thread of the game part's own), with a clock in seconds.
+		// The files are looked at every kPollSec; the hands, the fingers and the kick are worked out at every call, so a
+		// hand coming onto a part moves with the frame rate and never in steps.
 		void Tick(double now)
 		{
-			if (dir_.empty() || now - lastPoll_ < kPollSec) { EaseFingers(now); return; }
-			const double dt = lastPoll_ < -1e8 ? 0 : now - lastPoll_;
-			lastPoll_ = now;
-			(void)dt;
-			ReadSay();
+			if (dir_.empty()) return;
+			const bool look = now - lastPoll_ >= kPollSec;
+			if (look)
+			{
+				lastPoll_ = now;
+				ReadSay(now);
+			}
 			ReadGun();
-			if (zonesFile_.Look(dir_ / "zones.json") || gunChanged_) MergeZones();
-			if (tracksFile_.Look(dir_ / "tracks.json") || gunChanged_ || move_ != keysMove_) { keys_ = ReadKeys(tracksFile_.root(), gun_, move_); keysMove_ = move_; }
-			ReadOpen();
-			PlaceHand();
+			if (look)
+			{
+				const bool zonesNew = zonesFile_.Look(dir_ / "zones.json");
+				if (zonesNew || gunChanged_) { MergeZones(); ReadAim(); }
+				if (tracksFile_.Look(dir_ / "tracks.json") || gunChanged_) keysBy_.clear();
+				if (kickFile_.Look(dir_ / "kick.json")) { kickGuns_.clear(); if (kickFile_.root()) KickFrom(*kickFile_.root(), &kickGuns_); }
+				if (gunChanged_) poses_.clear(); else RefreshPoses();
+				ReadOpen();
+			}
+			else if (gunChanged_) { MergeZones(); ReadAim(); keysBy_.clear(); poses_.clear(); }
+			StepShot(now);
+			PlaceHands();
 			PickPoses(now);
 			EaseFingers(now);
 			gunChanged_ = false;
-			if (here_ && now - lastState_ >= kStateSec) { lastState_ = now; if (WriteWhole(dir_ / "evp_state.json", StateJson())) writes_++; }
+			if (look && here_ && now - lastState_ >= kStateSec) { lastState_ = now; if (WriteWhole(dir_ / "evp_state.json", StateJson())) writes_++; }
 		}
 
 		// The whole state file's text (public for the tests).
 		std::string StateJson()
 		{
-			std::string out = "{\"game\":\"" + Escaped(g_.Id()) + "\",\"engine\":\"" + Escaped(g_.Engine()) + "\",\"half\":1,\"tabs\":[" + Tabs() + "],";
-			char s[400];
-			const bool held = puppet_ && holdRow_ >= 0;
+			std::string out = "{\"game\":\"" + Escaped(g_.Id()) + "\",\"engine\":\"" + Escaped(g_.Engine()) + "\",\"half\":2,\"tabs\":[" + Tabs() + "],";
+			char s[500];
+			const HandNow& app = now_[appSide_];
+			const bool held = app.kind == kHandApp || app.kind == kHandAppNear;
 			std::snprintf(s, sizeof(s), "\"gun\":%u,\"gunname\":\"%s\",\"puppet\":%s,\"fly\":%s,\"hands\":true,\"lg\":%s,\"mag\":0,\"dock\":%d,\"zone\":\"%s\",",
-				gun_, Escaped(gunName_).c_str(), held ? "true" : "false", fly_ ? "true" : "false", held && lg_ ? "true" : "false", held ? 1 : 0,
-				held ? Escaped(zones_[holdRow_].def.row).c_str() : "");
+				gun_, Escaped(gunName_).c_str(), held ? "true" : "false", fly_ ? "true" : "false", held && lg_ ? "true" : "false",
+				(held || now_[Left].kind == kHandDocked) ? 1 : 0, held ? Escaped(zones_[app.row].def.row).c_str() : "");
 			out += s;
 			// the move
 			std::string rows;
@@ -368,8 +242,26 @@ namespace evph
 				partByApp_ ? "app" : partPulled_ > 0.001 ? "hand" : "none");
 			out += s;
 			out += "\"partmoves\":[" + rows + "],";
+			// a hand coming onto a row
+			for (int side = 0; side < 2; ++side)
+			{
+				const HandNow& h = now_[side];
+				if (h.kind != kHandReady && h.kind != kHandAppNear) continue;
+				std::snprintf(s, sizeof(s), "\"near\":{\"row\":\"%s\",\"move\":\"%s\",\"depth\":%.3f,\"frame\":%.2f,\"wrote\":%s,\"shift\":[%.4f,%.4f,%.4f],\"dir\":[%.3f,%.3f,%.3f]},",
+					Escaped(zones_[h.row].def.row).c_str(), Escaped(h.move).c_str(), h.depth, h.frame, nearWrote_ ? "true" : "false", nearShift_.x, nearShift_.y, nearShift_.z,
+					nearDir_.x, nearDir_.y, nearDir_.z);
+				out += s;
+				break;
+			}
+			// the shot, when the clock is the half's
+			if (useClock_)
+			{
+				std::snprintf(s, sizeof(s), "\"fire\":{\"state\":\"%s\",\"clip\":1,\"frames\":%.1f,\"frame\":%.2f,\"body\":\"\"},\"kick\":{\"back\":%.3f,\"up\":%.3f,\"pitch\":%.3f},",
+					ShotStateName(shot_.state), shot_.frames, shot_.frame, shot_.kick.back, shot_.kick.up, shot_.kick.pitch);
+				out += s;
+			}
 			// the places
-			out += Seven("cam_w", headKept_) + Seven("hmd_room", headKept_) + Seven("fly_w", headReal_) + Seven("gun_w", gunRoom_) + Seven("rhand_w", hand_[Right]) + Seven("lhand_w", hand_[Left]);
+			out += Seven("cam_w", headKept_) + Seven("hmd_room", headKept_) + Seven("fly_w", headReal_) + Seven("gun_w", gunRoom_) + Seven("rhand_w", drawn_[Right]) + Seven("lhand_w", drawn_[Left]);
 			// the hands
 			out += "\"lspot\":\"" + Escaped(spot_[Left]) + "\",\"rspot\":\"" + Escaped(spot_[Right]) + "\",\"lpose\":\"" + Escaped(poseName_[Left]) + "\",\"rpose\":\"" + Escaped(poseName_[Right]) + "\",";
 			for (int side = 0; side < 2; ++side)
@@ -404,6 +296,16 @@ namespace evph
 			if (!g_.Part(z.def.part, &part, &pulled) || !part.ok) return z.at;
 			return Out(part, z.at);
 		}
+		// The shape a hand comes INTO for a row, and its middle in the gun's axes: the row's grip animation zone about the
+		// middle of its part when it has one (RE8-369), else the grip zone itself (Village's approach, RE8-153).
+		const Shape& NearShape(const ZoneNow& z, Vec3* middle)
+		{
+			if (!z.hasAnim) { *middle = Middle(z); return z.shape; }
+			Pose part; double pulled = 0;
+			if (!z.def.part.empty() && g_.Part(z.def.part, &part, &pulled) && part.ok) *middle = part.p;
+			else *middle = z.at;
+			return z.anim;
+		}
 
 	private:
 		Game& g_;
@@ -411,30 +313,47 @@ namespace evph
 		std::map<std::string, std::string> fileKeys_;
 		double lastPoll_ = -1e9, lastState_ = -1e9;
 		int writes_ = 0;
+		bool useDock_ = false, useClock_ = false, clockWhole_ = false;
+		float slideFrames_ = 0;
 		// what the app says
 		bool here_ = false, fly_ = false, puppet_ = false, lg_ = false;
-		std::string zoneSaid_, move_, showHand_, showSpot_, keysMove_;
+		std::string zoneSaid_, move_, showHand_, showSpot_;
 		double step_ = 0;
+		Vec3 nearDirSaid_ = { 1, 0, 0 };
 		FireSay fire_;
 		// the gun
 		unsigned gun_ = 0;
 		std::string gunName_;
 		bool gunChanged_ = false;
-		Pose gunRoom_, headKept_, headReal_, hand_[2];
+		Pose gunRoom_, headKept_, headReal_, hand_[2], drawn_[2];		// hand_: the controllers; drawn_: where the hands are drawn
 		std::vector<ZoneNow> zones_;
-		Watched zonesFile_, tracksFile_;
-		std::vector<Key> keys_;
-		int openRow_ = -1, holdRow_ = -1;
+		Watched zonesFile_, tracksFile_, kickFile_;
+		std::map<std::string, std::vector<Key>> keysBy_;
+		int openRow_ = -1;
 		std::string partName_;
 		bool partOk_ = false, partByApp_ = false;
 		double partPulled_ = 0;
 		std::string pulledPart_;
+		bool aimOn_ = false;
+		double aim_[7] = {};
+		// the shot
+		ShotClock clock_;
+		KickGuns kickGuns_;
+		ShotNow shot_;
+		bool shotWas_ = false;
 		// the hands
-		std::string spot_[2], poseName_[2];
-		long long poseStamp_[2] = { 0, 0 };
+		HandNow now_[2];
+		int appSide_ = Left;
+		int dockRow_[2] = { -1, -1 };			// the half's own dock: the row a hand is held on
+		bool holding_[2] = { false, false }, nudging_[2] = { false, false };
+		bool nearWrote_ = false;
+		Vec3 nearShift_, nearDir_;
+		std::string spot_[2], poseName_[2], poseIdentity_[2];
 		Fingers target_[2], shown_[2], from_[2];
 		double easeFrom_[2] = { -1e9, -1e9 };
 		bool fingersOn_[2] = { false, false };
+		struct PoseFileNow { long long stamp = 0; bool ok = false; Fingers f[2]; bool has[2] = { false, false }; };
+		std::map<std::string, PoseFileNow> poses_;
 
 		std::string Tabs()
 		{
@@ -454,7 +373,7 @@ namespace evph
 		}
 
 		// evp.json: gone or old = everything given back; half-written = as it was.
-		void ReadSay()
+		void ReadSay(double now)
 		{
 			const fs::path file = dir_ / "evp.json";
 			const double age = AgeSec(file);
@@ -477,9 +396,22 @@ namespace evph
 			const Node* show = here ? n->Kid("show_spot") : nullptr;
 			showHand_ = show ? show->Text("hand") : "";
 			showSpot_ = show ? show->Text("spot") : "";
+			double d[3];
+			nearDirSaid_ = { 1, 0, 0 };							// no word: from the gun's left
+			if (here && Numbers(n->Kid("near_dir"), 3, d))
+			{
+				const double len = std::sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+				if (len > 1e-6) nearDirSaid_ = { d[0] / len, d[1] / len, d[2] / len };
+			}
 			FireSay f;
 			if (here) { f.fire = n->Yes("fire"); f.seq = n->Number("fire_seq", 0); f.frame = n->Number("fire_frame", 0); f.slow = n->Number("fire_slow", 0); }
 			if (f.fire != fire_.fire || f.seq != fire_.seq || f.frame != fire_.frame || f.slow != fire_.slow) { fire_ = f; g_.Fire(f); }
+			if (useClock_)
+			{
+				ShotSaid s;
+				s.fire = f.fire; s.seq = f.seq; s.frame = (float)f.frame; s.slow = (float)f.slow; s.whole = clockWhole_;
+				clock_.Say(s, now);
+			}
 			if (fly_ != flyWas) { g_.Fly(fly_); g_.Log(std::string("[EVP] the app says fly ") + (fly_ ? "ON" : "off")); }
 			if (here_ != hereWas) g_.Log(here_ ? "[EVP] the app is there" : "[EVP] the app is gone: everything given back");
 		}
@@ -491,7 +423,7 @@ namespace evph
 			Pose room;
 			if (!g_.Gun(&number, &name, &room)) { number = 0; name.clear(); room = Pose(); }
 			if (number == 0 && !name.empty()) number = GunNumber(name);
-			gunChanged_ = number != gun_;
+			if (number != gun_) gunChanged_ = true;
 			gun_ = number; gunName_ = name; gunRoom_ = room;
 			headKept_ = Pose(); headReal_ = Pose();
 			g_.Head(&headKept_, &headReal_);
@@ -508,13 +440,45 @@ namespace evph
 				auto k = fileKeys_.find(d.row);
 				zones_.push_back(Merged(d, zonesFile_.root(), gun_, k == fileKeys_.end() ? d.row : k->second));
 			}
-			openRow_ = holdRow_ = -1;
+			openRow_ = -1;
+			dockRow_[0] = dockRow_[1] = -1;
+			now_[0] = now_[1] = HandNow();
+		}
+
+		// zones.json "aim": the gun's own, whole, else "default"'s, else none (the Weapon tab; Weapon Poser's seven numbers).
+		void ReadAim()
+		{
+			static const char* const keys[7] = { "pitch", "yaw", "roll", "x", "y", "z", "size" };
+			const Node* root = zonesFile_.root();
+			const Node* aim = nullptr;
+			if (root && gun_ != 0)
+			{
+				const Node* g = root->Kid(std::to_string(gun_));
+				aim = g ? g->Kid("aim") : nullptr;
+				if (aim == nullptr || aim->kind != Node::Obj) { const Node* d = root->Kid("default"); aim = d ? d->Kid("aim") : nullptr; }
+			}
+			double v[7] = {};
+			const bool on = aim != nullptr && aim->kind == Node::Obj;
+			if (on) for (int i = 0; i < 7; ++i) v[i] = aim->Number(keys[i], 0);
+			bool same = on == aimOn_;
+			for (int i = 0; i < 7 && same; ++i) same = v[i] == aim_[i];
+			if (same) return;
+			aimOn_ = on;
+			for (int i = 0; i < 7; ++i) aim_[i] = v[i];
+			g_.Aim(on ? aim_ : nullptr);
 		}
 
 		int RowIndex(const std::string& row) const
 		{
 			for (size_t i = 0; i < zones_.size(); ++i) if (zones_[i].def.row == row) return (int)i;
 			return -1;
+		}
+
+		const std::vector<Key>& KeysOf(const std::string& move)
+		{
+			auto it = keysBy_.find(move);
+			if (it == keysBy_.end()) it = keysBy_.emplace(move, ReadKeys(tracksFile_.root(), gun_, move)).first;
+			return it->second;
 		}
 
 		void ReadOpen()
@@ -533,141 +497,283 @@ namespace evph
 			else g_.ShowZone(nullptr, nullptr, nullptr);
 		}
 
-		// The app's hand on a row, a move's frame laid on; and each hand's spot.
-		void PlaceHand()
+		void StepShot(double now)
 		{
-			const int row = puppet_ && gun_ != 0 ? RowIndex(zoneSaid_) : -1;
-			if (row != holdRow_ && holdRow_ >= 0 && holdRow_ < (int)zones_.size()) g_.HoldHand(zones_[holdRow_].def.side, nullptr);	// the app changes rows without letting go (item 19)
-			holdRow_ = row;
+			if (!useClock_) return;
+			shot_ = clock_.Step(now, gun_, KickKeysFor(kickGuns_, gun_), slideFrames_);
+			if (shot_.in_shot || shotWas_) g_.KickNow(shot_);		// once more after the last frame, so the gun is told "back"
+			shotWas_ = shot_.in_shot;
+		}
+
+		// ---- the hands -------------------------------------------------------------------------------------------------
+		static std::string NearMove(const std::string& row) { return "near-" + row; }
+
+		// What each hand is doing, and the game told where the ones the half places go.
+		void PlaceHands()
+		{
 			std::string pull;
-			partName_.clear(); partOk_ = false; partByApp_ = false; partPulled_ = 0;
-			if (row >= 0)
+			double pull01 = 0;
+			partByApp_ = false;
+			nearWrote_ = false; nearShift_ = Vec3(); nearDir_ = Vec3();
+			const int appRow = puppet_ && gun_ != 0 ? RowIndex(zoneSaid_) : -1;
+			if (appRow >= 0) appSide_ = zones_[appRow].def.side;
+			for (int side = 0; side < 2; ++side)
 			{
-				const ZoneNow& z = zones_[row];
-				const bool moving = !move_.empty() && move_ == z.def.move;
-				const double p01 = moving ? std::min(1.0, std::max(0.0, step_ / kSteps)) : 0;
-				if (moving && !z.def.part.empty()) { pull = z.def.part; g_.PullPart(pull, true, p01); partByApp_ = true; }
-				Hold h;
-				h.row = z.def.row; h.spot = z.def.spot; h.grip = lg_;
-				const Key k = !move_.empty() ? AtStep(keys_, step_) : Key();
-				h.inGun = Middle(z) + Vec3{ k.pos[0], k.pos[1], k.pos[2] };
-				for (int i = 0; i < 3; ++i) h.turnDeg[i] = k.rot[i];
-				if (gunRoom_.ok) { h.room.ok = true; h.room.p = Out(gunRoom_, h.inGun); for (int i = 0; i < 4; ++i) h.room.q[i] = gunRoom_.q[i]; }
-				g_.HoldHand(z.def.side, &h);
+				HandNow h;
+				Hold hold;
+				bool wantHold = false, wantNudge = false;
+				Hold nudge;
+				if (appRow >= 0 && zones_[appRow].def.side == side)
+				{
+					const ZoneNow& z = zones_[appRow];
+					h.row = appRow; h.move = move_; h.frame = std::min((double)kSteps, std::max(0.0, step_));
+					hold.row = z.def.row; hold.spot = z.def.spot; hold.grip = lg_;
+					if (move_ == NearMove(z.def.row))
+					{
+						// HAND APPROACH: on the line from the shape's edge to its middle, the slider walks it in
+						h.kind = kHandAppNear; h.depth = h.frame / kSteps;
+						Vec3 mid;
+						const Shape& shape = NearShape(z, &mid);
+						const double edge = shape.Edge(nearDirSaid_);
+						const Key k = AtStep(KeysOf(move_), h.frame);
+						hold.inGun = mid + nearDirSaid_ * (edge * (1 - h.depth)) + Vec3{ k.pos[0], k.pos[1], k.pos[2] };
+						for (int i = 0; i < 3; ++i) hold.turnDeg[i] = k.rot[i];
+						hold.depth = h.depth;
+						hold.spot = std::string("ready at ") + z.def.spot;
+						nearWrote_ = true; nearShift_ = { k.pos[0], k.pos[1], k.pos[2] }; nearDir_ = nearDirSaid_;
+					}
+					else
+					{
+						h.kind = kHandApp;
+						const bool moving = !move_.empty() && move_ == z.def.move;
+						if (moving && !z.def.part.empty()) { pull = z.def.part; pull01 = h.frame / kSteps; partByApp_ = true; }
+						if (!pull.empty()) g_.PullPart(pull, true, pull01);		// before the middle is asked: the row rides the part
+						const Key k = !move_.empty() ? AtStep(KeysOf(move_), h.frame) : Key();
+						hold.inGun = Middle(z) + Vec3{ k.pos[0], k.pos[1], k.pos[2] };
+						for (int i = 0; i < 3; ++i) hold.turnDeg[i] = k.rot[i];
+					}
+					wantHold = true;
+					dockRow_[side] = -1;
+				}
+				else if (gun_ != 0)
+				{
+					std::string dockRow;
+					const Vec3 at = hand_[side].ok && gunRoom_.ok ? In(gunRoom_, hand_[side].p) : Vec3{ 1e6, 1e6, 1e6 };
+					if (g_.Docked(side, &dockRow) && RowIndex(dockRow) >= 0) { h.kind = kHandDocked; h.row = RowIndex(dockRow); h.byGame = true; dockRow_[side] = -1; }
+					else if (useDock_)
+					{
+						// the half's own dock: sticky while the grip is held. A held hand's own place IS the row's, so "inside"
+						// is asked of the controller only when it is not yet held.
+						if (!g_.GripHeld(side)) dockRow_[side] = -1;
+						else if (dockRow_[side] < 0) dockRow_[side] = Inside(at, side, false);
+						if (dockRow_[side] >= 0) { h.kind = kHandDocked; h.row = dockRow_[side]; }
+					}
+					if (h.kind == kHandDocked)
+					{
+						const ZoneNow& z = zones_[h.row];
+						// a real pull of the part reads the same keys, by how far it is pulled
+						Pose pp; double pulled = 0;
+						if (!z.def.move.empty() && !z.def.part.empty() && g_.Part(z.def.part, &pp, &pulled)) { h.move = z.def.move; h.frame = std::min(1.0, std::max(0.0, pulled)) * kSteps; }
+						if (!h.byGame)
+						{
+							hold.row = z.def.row; hold.spot = z.def.spot; hold.grip = true;
+							const Key k = !h.move.empty() ? AtStep(KeysOf(h.move), h.frame) : Key();
+							hold.inGun = Middle(z) + Vec3{ k.pos[0], k.pos[1], k.pos[2] };
+							for (int i = 0; i < 3; ++i) hold.turnDeg[i] = k.rot[i];
+							wantHold = true;
+						}
+					}
+					else
+					{
+						// coming onto a row: inside its grip animation zone (or its grip zone), not holding
+						const int in = Inside(at, side, true);
+						if (in >= 0)
+						{
+							const ZoneNow& z = zones_[in];
+							Vec3 mid;
+							const Shape& shape = NearShape(z, &mid);
+							h.kind = kHandReady; h.row = in; h.move = NearMove(z.def.row);
+							h.depth = shape.Depth(at - mid);
+							h.frame = h.depth * kSteps;
+							const std::vector<Key>& keys = KeysOf(h.move);
+							if (!keys.empty())
+							{
+								const Key k = AtStep(keys, h.frame);
+								nudge.row = z.def.row; nudge.spot = std::string("ready at ") + z.def.spot; nudge.depth = h.depth;
+								nudge.inGun = { k.pos[0], k.pos[1], k.pos[2] };		// a SHIFT of the drawn hand from where the controller has it
+								for (int i = 0; i < 3; ++i) nudge.turnDeg[i] = k.rot[i];
+								wantNudge = std::fabs(k.pos[0]) + std::fabs(k.pos[1]) + std::fabs(k.pos[2]) + std::fabs(k.rot[0]) + std::fabs(k.rot[1]) + std::fabs(k.rot[2]) > 1e-5;
+								nearWrote_ = wantNudge; nearShift_ = nudge.inGun;
+								const double len = Length(at - mid);
+								if (len > 1e-6) nearDir_ = (at - mid) * (1 / len);
+							}
+						}
+					}
+				}
+				else dockRow_[side] = -1;
+				if (wantHold)
+				{
+					if (gunRoom_.ok) { hold.room.ok = true; hold.room.p = Out(gunRoom_, hold.inGun); for (int i = 0; i < 4; ++i) hold.room.q[i] = gunRoom_.q[i]; }
+					// the app changes rows without letting go (item 19): the game is told once that the old hold ended
+					if (holding_[side] && (now_[side].row != h.row || now_[side].kind != h.kind)) g_.HoldHand(side, nullptr);
+					g_.HoldHand(side, &hold);
+				}
+				else if (holding_[side]) g_.HoldHand(side, nullptr);
+				holding_[side] = wantHold;
+				if (wantNudge) g_.NudgeHand(side, &nudge);
+				else if (nudging_[side]) g_.NudgeHand(side, nullptr);
+				nudging_[side] = wantNudge;
+				now_[side] = h;
+				// where the hand is DRAWN (the state file's place): on its hold, shifted by its nudge, else at its controller
+				drawn_[side] = hand_[side];
+				if (wantHold && hold.room.ok) drawn_[side].p = hold.room.p;
+				else if (wantNudge && gunRoom_.ok && hand_[side].ok) drawn_[side].p = hand_[side].p + Turned(gunRoom_.q, nudge.inGun);
 			}
 			if (pull != pulledPart_) { if (!pulledPart_.empty()) g_.PullPart(pulledPart_, false, 0); pulledPart_ = pull; }
-			// the hands again, now that one may have been placed or given back: the state file says where they ARE
-			for (int side = 0; side < 2; ++side) { hand_[side] = Pose(); g_.Hand(side, &hand_[side]); }
-			// the part the state names: the held row's, else the first row that has one
+			// the part the state names: the row the off hand is on, else the first row that has one
+			partName_.clear(); partOk_ = false; partPulled_ = 0;
+			const int onRow = now_[Left].row >= 0 ? now_[Left].row : now_[Right].row;
 			for (int pass = 0; pass < 2 && partName_.empty(); ++pass)
 				for (size_t i = 0; i < zones_.size(); ++i)
 				{
-					if (zones_[i].def.part.empty() || (pass == 0 && (int)i != row)) continue;
+					if (zones_[i].def.part.empty() || (pass == 0 && (int)i != onRow)) continue;
 					Pose pp; double pulled = 0;
 					partName_ = zones_[i].def.part;
 					partOk_ = g_.Part(partName_, &pp, &pulled);
 					partPulled_ = partOk_ ? pulled : 0;
 					break;
 				}
-			// each hand's spot: the row it is held on, the game's own dock, else the zone it is inside, else "free"
+			// each hand's spot
 			for (int side = 0; side < 2; ++side)
 			{
+				const HandNow& h = now_[side];
 				std::string spot;
 				if (gun_ == 0) spot = kEmptyHand;
-				else
-				{
-					std::string dockRow;
-					int at = -1;
-					if (row >= 0 && zones_[row].def.side == side) at = row;
-					else if (g_.Docked(side, &dockRow)) at = RowIndex(dockRow);
-					else if (side == Left && hand_[side].ok && gunRoom_.ok) at = Inside(In(gunRoom_, hand_[side].p), side);
-					if (at >= 0) spot = zones_[at].def.spot;
-					else spot = side == Left ? kFree : (g_.Trigger(side) > 0.5 ? kTriggerPulled : "grip");
-				}
+				else if (h.kind == kHandApp || h.kind == kHandDocked) spot = zones_[h.row].def.spot;
+				else if (h.kind == kHandAppNear || h.kind == kHandReady) spot = std::string("ready at ") + zones_[h.row].def.spot;
+				else spot = side == Left ? kFree : (g_.Trigger(side) > 0.5 ? kTriggerPulled : "grip");
 				if (!showSpot_.empty() && ((showHand_ == "l" && side == Left) || (showHand_ == "r" && side == Right))) spot = showSpot_;
 				spot_[side] = spot;
 			}
 		}
 
 		// The row whose shape holds the point; of several, the one whose middle is nearest (the nearest-zone rule).
-		int Inside(const Vec3& inGun, int side)
+		// coming = the shape a hand comes INTO (the grip animation zone where a row has one), else the grip zone itself.
+		int Inside(const Vec3& inGun, int side, bool coming)
 		{
 			int best = -1;
 			double bestD = 1e9;
 			for (size_t i = 0; i < zones_.size(); ++i)
 			{
 				if (zones_[i].def.side != side) continue;
-				const Vec3 mid = Middle(zones_[i]);
-				if (zones_[i].shape.Distance(inGun - mid) > 0) continue;
+				Vec3 mid = Middle(zones_[i]);
+				const Shape* shape = &zones_[i].shape;
+				if (coming) shape = &NearShape(zones_[i], &mid);
+				if (shape->Distance(inGun - mid) > 0) continue;
 				const double d = Length(inGun - mid);
 				if (d < bestD) { bestD = d; best = (int)i; }
 			}
 			return best;
 		}
 
+		// ---- the fingers -----------------------------------------------------------------------------------------------
 		fs::path PoseFile(const std::string& name) const { return dir_ / "hand_poser" / "guns" / (SafeName(name) + ".json"); }
 
-		// Which file each hand takes; read again when the name or the file changes.
+		// A pose file's fingers for a hand, or null. Read once and kept; looked at again every poll (RefreshPoses).
+		const Fingers* PoseOf(const std::string& name, int side)
+		{
+			auto it = poses_.find(name);
+			if (it == poses_.end())
+			{
+				PoseFileNow p;
+				LoadPose(name, &p);
+				it = poses_.emplace(name, p).first;
+			}
+			return it->second.has[side] ? &it->second.f[side] : nullptr;
+		}
+		void LoadPose(const std::string& name, PoseFileNow* p)
+		{
+			const fs::path file = PoseFile(name);
+			const long long st = Stamp(file);
+			std::string text;
+			if (st == 0) { *p = PoseFileNow(); return; }
+			if (!ReadAll(file, &text) || !Parse(text)) return;			// half-written: what was read before stays
+			p->stamp = st;
+			for (int side = 0; side < 2; ++side) p->has[side] = ReadFingers(text, side, &p->f[side]);
+		}
+		void RefreshPoses()
+		{
+			for (auto& kv : poses_) if (Stamp(PoseFile(kv.first)) != kv.second.stamp) LoadPose(kv.first, &kv.second);
+		}
+
+		// Which fingers each hand takes this frame.
 		void PickPoses(double now)
 		{
 			if (!(g_.Caps() & CapPoses)) return;
 			for (int side = 0; side < 2; ++side)
 			{
+				const HandNow& h = now_[side];
 				const bool gunHand = side == Right;
-				const bool grip = gunHand && (spot_[side] == "grip" || spot_[side] == kTriggerPulled);
-				std::string taken;
+				const std::string& spot = spot_[side];
+				const bool grip = gunHand && (spot == "grip" || spot == kTriggerPulled);
+				std::string taken, identity;
 				Fingers f;
+				const bool shownOther = !showSpot_.empty() && ((showHand_ == "l" && side == Left) || (showHand_ == "r" && side == Right));
 				// on a move: the key poses either side of the frame, blended
-				const bool onMove = holdRow_ >= 0 && zones_[holdRow_].def.side == side && !move_.empty() && move_ == zones_[holdRow_].def.move;
-				if (onMove && KeyPoses(side, &f, &taken)) { }
+				if (!shownOther && h.row >= 0 && !h.move.empty() && KeyPoses(side, spot, KeysOf(h.move), h.frame, &f, &taken)) identity = gunName_ + " @ " + spot + " @ keys";
 				else
 				{
-					const auto names = gun_ == 0 ? PoseNames("", "", gunHand, false) : PoseNames(gunName_, grip ? "" : spot_[side], gunHand, spot_[side] == kTriggerPulled);
+					const auto names = gun_ == 0 ? PoseNames("", "", gunHand, false) : PoseNames(gunName_, grip ? "" : spot, gunHand, spot == kTriggerPulled);
 					for (const auto& n : names)
 					{
-						std::string text;
-						if (ReadAll(PoseFile(n), &text) && ReadFingers(text, side, &f)) { taken = n; break; }
+						const Fingers* p = PoseOf(n, side);
+						if (p) { f = *p; taken = n; break; }
 					}
+					identity = taken;
 				}
-				const long long st = taken.empty() ? 0 : Stamp(PoseFile(taken)) + (long long)(onMove ? step_ * 7919 : 0);
-				if (taken == poseName_[side] && st == poseStamp_[side]) continue;
-				const bool sameMove = onMove && !poseName_[side].empty() && poseName_[side].rfind(gunName_ + " @ " + spot_[side], 0) == 0;
-				poseName_[side] = taken; poseStamp_[side] = st;
-				from_[side] = shown_[side];
+				poseName_[side] = taken;
+				if (identity != poseIdentity_[side])
+				{
+					// inside one move only the END of the ease moves, or the fingers wait for the part to stop (step 13's trap):
+					// the ease starts again only when the hand takes ANOTHER spot or file
+					poseIdentity_[side] = identity;
+					from_[side] = shown_[side];
+					easeFrom_[side] = now;
+				}
 				target_[side] = f;
-				// inside one move only the END of the ease moves, or the fingers wait for the part to stop (step 13's trap)
-				if (!sameMove) easeFrom_[side] = now;
-				fingersOn_[side] = !taken.empty();
-				if (taken.empty()) g_.SetFingers(side, nullptr, nullptr);
+				const bool on = !taken.empty();
+				if (!on && fingersOn_[side]) g_.SetFingers(side, nullptr, nullptr);
+				fingersOn_[side] = on;
 			}
 		}
 
-		bool KeyPoses(int side, Fingers* out, std::string* taken)
+		// The pose files of the keys either side of `frame` ("<gun> @ <spot> @ <frame>"; frame 0 = the spot's own file),
+		// blended straight. False = none of them is there.
+		bool KeyPoses(int side, const std::string& spot, const std::vector<Key>& keys, double frame, Fingers* out, std::string* taken)
 		{
-			const std::string& spot = zones_[holdRow_].def.spot;
 			int lo = -1, hi = -1;
-			Fingers flo, fhi;
+			const Fingers* flo = nullptr;
+			const Fingers* fhi = nullptr;
 			std::vector<int> frames = { 0 };
-			for (const auto& k : keys_) if (k.at > 0) frames.push_back((int)(k.at + 0.5));
+			for (const auto& k : keys) if (k.at > 0) frames.push_back((int)(k.at + 0.5));
 			for (int fr : frames)
 			{
-				std::string text;
-				Fingers f;
-				if (!ReadAll(PoseFile(KeyPoseName(gunName_, spot, fr)), &text) || !ReadFingers(text, side, &f)) continue;
-				if (fr <= step_ && fr >= lo) { lo = fr; flo = f; }
-				if (fr >= step_ && (hi < 0 || fr < hi)) { hi = fr; fhi = f; }
+				const Fingers* f = PoseOf(KeyPoseName(gunName_, spot, fr), side);
+				if (f == nullptr) continue;
+				if (fr <= frame && fr >= lo) { lo = fr; flo = f; }
+				if (fr >= frame && (hi < 0 || fr < hi)) { hi = fr; fhi = f; }
 			}
-			if (lo < 0 && hi < 0) return false;
-			if (lo < 0) { lo = hi; flo = fhi; }
-			if (hi < 0) { hi = lo; fhi = flo; }
-			const double t = hi > lo ? (step_ - lo) / (hi - lo) : 0;
+			if (flo == nullptr && fhi == nullptr) return false;
+			if (flo == nullptr) { lo = hi; flo = fhi; }
+			if (fhi == nullptr) { hi = lo; fhi = flo; }
+			const double t = hi > lo ? (frame - lo) / (hi - lo) : 0;
 			Fingers f;
 			for (int k = 0; k < 15; ++k)
 			{
-				f.has[k] = flo.has[k] || fhi.has[k];
+				f.has[k] = flo->has[k] || fhi->has[k];
 				for (int i = 0; i < 3; ++i)
 				{
-					const double a = flo.has[k] ? flo.a[k * 3 + i] : fhi.a[k * 3 + i], b = fhi.has[k] ? fhi.a[k * 3 + i] : flo.a[k * 3 + i];
+					const double a = flo->has[k] ? flo->a[k * 3 + i] : fhi->a[k * 3 + i], b = fhi->has[k] ? fhi->a[k * 3 + i] : flo->a[k * 3 + i];
 					f.a[k * 3 + i] = a + (b - a) * t;
 				}
 			}
@@ -681,7 +787,7 @@ namespace evph
 		{
 			for (int side = 0; side < 2; ++side)
 			{
-				if (!fingersOn_[side]) continue;
+				if (!fingersOn_[side]) { shown_[side] = Fingers(); continue; }
 				double t = (now - easeFrom_[side]) / kEaseSec;
 				t = t < 0 ? 0 : t > 1 ? 1 : t;
 				t = t * t * (3 - 2 * t);

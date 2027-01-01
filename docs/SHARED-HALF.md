@@ -44,8 +44,8 @@ Each copy had its own small differences, and each difference was a fault waiting
 
 `gamehalf/evp_half.h` (plain C++17, no engine types, no Windows types) is the left side of the old game parts, once:
 the link, freshness, the tabs list, zones, the app's hand on a row, moves and their keys, the pose files, the state file.
-`gamehalf/evp_half_files.h` is its small json and file rules, `gamehalf/evp_half_shapes.h` a zone's shape (section 3); a game
-includes `evp_half.h` and gets all three. A game writes ONE class:
+`evp_half_files.h` is its small json and file rules, `evp_half_read.h` its readers, `evp_half_shapes.h` a zone's shape
+(section 3), `evp_half_shot.h` a shot's clock and the kick; a game includes `evp_half.h` and gets all five. A game writes ONE class:
 
 | The game fills in | What for | Needed for |
 |---|---|---|
@@ -58,15 +58,22 @@ includes `evp_half.h` and gets all three. A game writes ONE class:
 | `PullPart` | the app pulls a part 0..1 (off = the game's own again) | Moves |
 | `Fingers`, `SetFingers` | the joints as drawn; write them (null = the game's own) | Hand poses |
 | `Docked`, `Trigger` | the game's own "this hand is on that row"; the trigger | spots, when the game has its own dock |
+| `GripHeld` | a hand's grip button | the half's OWN dock (`Half::UseDock`): a game with no hand-on-gun code gets one |
+| `NudgeHand` | shift the drawn hand from where the controller has it | a hand coming onto a row (section 3) |
+| `Aim` | the Weapon tab's seven numbers | Weapon |
+| `KickNow`, and a call to `Half::Shot` when a shot leaves | the kick to lay on the gun this frame | Timings, for a game with no firing clip of its own (`Half::UseShotClock`) |
 | `ShowZone` | the open row's shape to draw | the zone's picture in the game |
 | `Fire` | FIRE, its frame, PLAY SLOW | Timings |
 | `MoreState` | extra keys for the state file | whatever a game has beyond the list |
 
 Everything but the first four has a "does nothing" default, so a new game starts with the link and the fly camera and
 grows one tab at a time; `Caps` says which tabs it answers and the state file's `"tabs"` is made from it.
-The game calls `Half::Tick(seconds)` from ONE thread: its frame, or a thread of its own (then its answers must be safe
-to ask from there). The half looks at the app's files every 50 ms and writes the state four times a second, only while
-the app is there.
+The game calls `Half::Tick(seconds)` from ONE thread, EVERY FRAME: its frame, or a thread of its own that runs as often
+(then its answers must be safe to ask from there). The half looks at the app's files every 50 ms and writes the state
+four times a second, only while the app is there; the hands, the fingers and the kick are worked out at every call, so
+a hand coming onto a part moves with the frame rate, never in steps. A hand the half places is given in the GUN's own
+axes: the game lays it on the gun each frame. `Hand` answers with the CONTROLLER's place; where the hand is drawn
+(held, nudged) the half works out itself for the state file.
 
 **It works in a plugin, a port and an engine we build**, because it asks for nothing but the standard library: no
 handles, no engine maths. Axes are fixed once (metres; the room +Y up; a gun's axes +x LEFT, y up, z forward, Village's
@@ -88,10 +95,19 @@ measured meaning) and each game converts at its own edge, inside its `Game` clas
 - *Not in the half:* the Game tab, Holsters and Collision. They are the MCP Game Bridge's values by naming convention
   (items 6, 9, 13) and already need no code per game.
 
-**Not built yet (OPUS, in this order):** `kick.json` and the kick's keys (Timings beyond FIRE); `body.json`,
-`handzones.json`, `solids.json` (Body, Spheres); `aim` in zones.json (the Weapon tab); `"cmd"` / `"near_dir"` (HAND
-APPROACH); `magtune`. Each is a reader plus one or two lines in `Game`; The Darkness's `vr_*_logic` files are the
-tested models to lift from.
+**Added the same night (2027-01-01, the second sitting):**
+- *The half's own dock* (`UseDock`): a hand inside a row's grip zone with its grip button held is ON the row and stays
+  there until the button is let go, wherever the controller goes. A real pull of the row's part reads the move's keys by
+  how far it is pulled, place and fingers. So a game with no hand-on-gun code of its own (Silent Hill 2, Fallout) has
+  working grip zones from the class alone.
+- *A hand coming onto a row* (section 3): by depth, every frame.
+- *The Timings tab* for a game with no firing clip: `evp_half_shot.h`, LIFTED from The Darkness's tested
+  `vr_shot_clock_logic` with its own 33 tests: FIRE held on a frame, PLAY SLOW, `kick.json`.
+- *The Weapon tab's aim*: zones.json `aim`, the gun's own whole, else "default"'s.
+- *HAND APPROACH* from the app (`move` = `near-<row>`, `near_dir`).
+
+**Not built yet:** `body.json`, `handzones.json`, `solids.json` (Body, Spheres; collision comes last, Tefa 2027-01-01);
+`"cmd"` (the magazine's let-go) and `magtune`. The Darkness's `vr_*_logic` files are the tested models to lift.
 
 ## 3. Shapes with nodes, and the grip animation zone (RE8-370, RE8-369)
 
@@ -117,10 +133,15 @@ In `zones.json`, beside a row's x y z r (older game parts step over the new keys
 **The grip animation zone** is a second shape on the same row, about the middle of the row's PART, so it moves with
 the part. It does not decide whether the hand grips (the grip zone does); it gives one number, **how far in the hand is:
 0 at the outer edge, 1 at the middle**, whatever the shape (`Shape::Depth`: along the line from the middle through the
-hand, how much of the way from the edge the hand has come). The hand's way onto the part is then a move played by that
-number instead of by the slider: keys for the place and turn (`tracks.json`, move `near-<row>`, which the app's HAND
-APPROACH already writes) and key poses for the fingers (`<gun> @ <spot> @ near @ <percent>`).
-Tefa makes it the way he makes a rack today: drag the depth, set the hand and fingers at a few depths.
+hand, how much of the way from the edge the hand has come).
+
+**This is Village's HAND APPROACH (RE8-153) grown, not a second thing.** Village already plays a move by the depth of
+the hand in a row's GRIP zone: `tracks.json` `near-<row>` for the hand's shift and turn (frame 0 at the edge, locked at
+zero so crossing the edge never jumps), and the fingers from `<gun> @ ready at <spot> @ <frame>`. The half does the
+same every frame, and where a row has an animation zone the depth is read in THAT shape, about the middle of the part.
+So the files, the app's HAND APPROACH button and its slider stay as they are; the new zone only changes where the edge
+is. Tefa makes it the way he makes a rack today: HAND APPROACH, drag the slider, set the hand and fingers at a few
+frames. A row with no `near-<row>` keys and no `ready at` pose files does nothing: everything as before.
 
 **Proven** `[verified-numerically 2027-01-01]`: sphere, stretched, tapered, star and two separate balls; depth 0 / 0.5 / 1
 on each; the depth only falls walking out along a star's arm. `[verified-live 2027-01-01, the pretend game, n=1]`: a hand
@@ -130,19 +151,20 @@ the slide is in no grip zone ("free") and 0.3 deep in a 10 cm animation zone.
 **Open, for the build (OPUS) and for Tefa's eye:**
 - the app's side: nodes shown and dragged in the Grip zones tab (add, remove, link), in the app's own 3D view first,
   because not every game can draw a shape in its world;
-- the blend from "controller" to "on the part" by depth: place, turn and fingers together, eased in time as well so a
-  fast hand does not snap;
+- a fast hand: the shift follows the depth at once (no ease in time yet); whether that snaps is for Tefa's eye in a game;
 - what a real hand does at depth 1 (the grip zone takes over: nothing changes for the docked hand).
 
 ## 4. The proof with no game
 
 `gamehalf/pretend_game.cpp` fills the list in with one pistol made of numbers (Village's LEMI and its six rows).
-- `gamehalf/run_test.bat`: 40 number checks of the two headers. `[verified-numerically 2027-01-01, 40 of 40]`
-- `python tools/half_test.py <work folder>`: the app's words spoken by the test, the state read back: 42 lines.
-  `[verified-live 2027-01-01, the pretend game, n=2 full passes]`
+- `gamehalf/run_test.bat`: 40 number checks of the headers, and The Darkness's 33 of the shot clock.
+  `[verified-numerically 2027-01-01, 73 of 73, both compilers on this PC]`
+- `python tools/half_test.py <work folder>`: the app's words spoken by the test, the state read back: 61 lines (the link,
+  the app's hand, moves and key poses, "free", the gun hand, a real hand coming in, gripping and pulling the slide,
+  HAND APPROACH, a shot held and slowed, the kick, the aim). `[verified-live 2027-01-01, the pretend game, n=2 full passes]`
 - `python tools/half_test.py <work folder> --app`: the REAL window on the pretend game, through its test hook: it names
   the gun, lists the rows, a click on the slide's row hands the game that row's shape, HAND ON puts the pretend left
-  hand in the row's middle. 7 lines; 49 of 49 in all. `[verified-live 2027-01-01, app 469caa8, n=1]`
+  hand in the row's middle. 7 lines; 68 of 68 in all. `[verified-live 2027-01-01, app 469caa8, n=2]`
 
 No game's own half was swapped. Village's stays as it is until the others run on this one.
 

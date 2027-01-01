@@ -13,11 +13,17 @@ cl /nologo /EHsc /W3 /std:c++17 /Fo"%OUT%\\" /Fe"%OUT%\evp_half_test.exe" "%HERE
 if errorlevel 1 exit /b 1
 cl /nologo /EHsc /W3 /std:c++17 /Fo"%OUT%\\" /Fe"%OUT%\pretend_game.exe" "%HERE%pretend_game.cpp"
 if errorlevel 1 exit /b 1
+cl /nologo /EHsc /W3 /std:c++17 /Fo"%OUT%\\" /Fe"%OUT%\evp_half_shot_test.exe" "%HERE%evp_half_shot_test.cpp"
+if errorlevel 1 exit /b 1
 goto run
 :gnu
 g++ -std=c++17 -O1 -Wall -static -o "%OUT%\evp_half_test.exe" "%HERE%evp_half_test.cpp"
 if errorlevel 1 exit /b 1
 g++ -std=c++17 -O1 -Wall -static -o "%OUT%\pretend_game.exe" "%HERE%pretend_game.cpp"
 if errorlevel 1 exit /b 1
+g++ -std=c++17 -O1 -Wall -static -o "%OUT%\evp_half_shot_test.exe" "%HERE%evp_half_shot_test.cpp"
+if errorlevel 1 exit /b 1
 :run
 "%OUT%\evp_half_test.exe"
+if errorlevel 1 exit /b 1
+"%OUT%\evp_half_shot_test.exe"

@@ -31,6 +31,22 @@ game must supply); what carried over unchanged from another game; what did NOT c
 
 ## The log
 
+### 2027-01-01 (later) · every game (no game run) · the shared half's own dock, a hand coming in by depth, the shot clock, the aim
+
+- **Built and run on the pretend game (68 of 68, the real window included):** `Half::UseDock` (a game with no hand-on-gun code gets grip
+  zones that hold: inside the zone + the grip button = on the row, sticky until let go; a real pull of the part reads the move's keys);
+  a hand coming onto a row played by how far in it is, every frame; HAND APPROACH from the app; the Weapon tab's aim; the Timings tab
+  for a game without a firing clip (`evp_half_shot.h`).
+- **Needed from a game, new:** `GripHeld`, `NudgeHand`, `Aim`, `KickNow` and a call to `Half::Shot` when a shot leaves. `Hand` now means
+  the CONTROLLER's place; the half works out where the hand is drawn.
+- **Carried over unchanged:** The Darkness's shot clock, lifted whole with its 33 tests (only names and the json reader changed); Village's
+  approach files (`near-<row>`, `<gun> @ ready at <spot> @ <frame>`), so the app needs nothing new for a hand coming in.
+- **Did not carry over:** The Darkness's "kick laid on the gun" maths (its own gun rows): each game lays back / up / muzzle-up itself.
+- **Traps:** (1) the hands were worked out only when the files were looked at (20 times a second): a hand coming in by depth would have
+  moved in steps. Files at 20 a second, hands every frame. (2) A game that answers `Hand` with the DRAWN hand feeds the half its own
+  nudge back: the controller's place is what is asked. (3) "the grip animation zone" is not a new mechanism: Village's HAND APPROACH
+  (RE8-153) already plays a move by depth; the new zone only moves the edge. Look for the existing thing before designing a second one.
+
 ### 2027-01-01 · every game (no game run) · the shared game half, zones shaped with nodes, the grip animation zone (HR-055, RE8-368 to 370)
 
 - **Built:** `gamehalf/evp_half.h` and `evp_half_shapes.h`: the game's side of the app once, for every game; a game fills in one class.

@@ -59,31 +59,39 @@ namespace evph
 		}
 		bool Holds(const Vec3& p) const { return !nodes.empty() && Distance(p) <= 0; }
 
-		// How far in: 0 at the outer edge (and outside), 1 at `middle`. Along the line from the middle through the point,
-		// the edge is looked for from far out inward, so a hollow or a gap between two arms never counts as the edge.
+		// How far the shape reaches from `middle` along a direction (unit length): its OUTER edge there. Looked for from far
+		// out inward, so a hollow or a gap between two arms never counts as the edge. 0 = the shape is not met on that line.
+		double Edge(const Vec3& dir, const Vec3& middle = Vec3()) const
+		{
+			if (nodes.empty()) return 0;
+			const double far = Length(middle) + Reach() + 0.001;
+			double out = far, in = -1;
+			const int kMarch = 48;
+			for (int i = 1; i <= kMarch; ++i)			// from far out toward the middle: the first inside sample
+			{
+				const double s = far - far * i / kMarch;
+				if (Distance(middle + dir * s) <= 0) { in = s; break; }
+				out = s;
+			}
+			if (in < 0) return 0;
+			for (int i = 0; i < 16; ++i)				// then halve onto the edge
+			{
+				const double mid = (in + out) / 2;
+				if (Distance(middle + dir * mid) <= 0) in = mid; else out = mid;
+			}
+			return in;
+		}
+
+		// How far in: 0 at the outer edge (and outside), 1 at `middle`: along the line from the middle through the point,
+		// how much of the way from the edge the point has come.
 		double Depth(const Vec3& p, const Vec3& middle = Vec3()) const
 		{
 			if (nodes.empty() || Distance(p) > 0) return 0;
 			const Vec3 d = p - middle;
 			const double dist = Length(d);
 			if (dist < 1e-6) return 1;
-			const Vec3 dir = d * (1 / dist);
-			double far = dist + Reach();
-			double out = far, in = dist;			// out: known outside; in: known inside (the point itself)
-			const int kMarch = 24;
-			for (int i = 1; i <= kMarch; ++i)			// from far out toward the point: the first inside sample
-			{
-				const double s = far - (far - dist) * i / kMarch;
-				if (Distance(middle + dir * s) <= 0) { in = s; break; }
-				out = s;
-			}
-			for (int i = 0; i < 14; ++i)				// then halve onto the edge
-			{
-				const double mid = (in + out) / 2;
-				if (Distance(middle + dir * mid) <= 0) in = mid; else out = mid;
-			}
-			const double edge = in;
-			if (edge < 1e-6) return 1;
+			const double edge = Edge(d * (1 / dist), middle);
+			if (edge <= dist) return 0;
 			const double depth = 1 - dist / edge;
 			return depth < 0 ? 0 : depth > 1 ? 1 : depth;
 		}

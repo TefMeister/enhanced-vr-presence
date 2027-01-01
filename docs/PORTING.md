@@ -788,3 +788,12 @@ word ("tuned").* Item 47: *after placing a hand, ask where the hands are again b
 nodes and links about a middle that may ride a part; "how far in" (0 at the edge, 1 at the middle) is a number every shape can give,
 and the hand's way onto a part is a move played by that number.* Item 49: *prove a new game part against the real window through its
 test hook, not only against its file formats.*
+
+## Step 19 (2027-01-01, no game run): the shared half grows a dock, the hand's way in, the shot clock and the aim
+
+**What was written:** `gamehalf/evp_half.h` (the hands every frame: the app's hand, the half's own dock, a hand coming onto a row by
+depth), `evp_half_shot.h` (The Darkness's shot clock and kick, lifted with its tests), `evp_half_read.h` (the readers, split off).
+**Proven:** `[verified-numerically 2027-01-01, 73 of 73]`, `[verified-live 2027-01-01, the pretend game and the real window, 68 of 68, n=2]`.
+**For the universal list:** item 50: *files are looked at a few times a second, hands are worked out every frame.* Item 51: *the game
+part is asked for the controller's place; the drawn hand is the answer, never the question.* Item 52: *a game with no hand code of its
+own gets the hold from the shared half: inside the zone and the grip button held = on the row until the button is let go.*
