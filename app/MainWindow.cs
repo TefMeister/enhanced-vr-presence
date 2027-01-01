@@ -526,6 +526,7 @@ partial class MainWindow : Form {
             }
             state = link.Read();
             Zones.GunNow = state.Gun;
+            if (link.Kind == GameKind.Shared) { Zones.GameLabels.Clear(); foreach (var zs in state.Zones) Zones.GameLabels[zs.Id] = zs.Label; }   // 2027-01-01: its rows by its own words
             // 2026-12-26 (EVP-T-035, F-693): the game went away (closed, or back in its menus) with FLY still on: the app kept
             // saying "fly", so the next start of the game hung its holster spots and the pouch from the head it had while
             // loading, and they were dead until FLY was switched off and on. Three readings without the game: flying ends.

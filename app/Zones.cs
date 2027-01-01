@@ -24,7 +24,11 @@ static class Zones {
     static readonly HashSet<int> VILLAGE_BOLT = new HashSet<int> { 3042, 3087 }, VILLAGE_HANDLE = new HashSet<int> { 3049, 3125, 3129, 3048, 3086 },
                                  VILLAGE_PUMP = new HashSet<int> { 3021, 3085, 3036, 3084, 3147 }, VILLAGE_DRUM = new HashSet<int> { 3008, 3116 };
     const int VILLAGE_GM79 = 3023, VILLAGE_WOLFSBANE = 3008;
+    // 2027-01-01: a game that announced itself names its own rows (the state file's "label" per zone; MainWindow keeps them here)
+    public static readonly Dictionary<string, string> GameLabels = new Dictionary<string, string>();
     public static string Label(string row) {
+        string own;
+        if (Link.Current == GameKind.Shared && GameLabels.TryGetValue(row, out own) && own != "") return own;
         if (Link.Current == GameKind.Village) {
             if (row == "part") {
                 if (VILLAGE_BOLT.Contains(GunNow)) return "bolt";

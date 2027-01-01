@@ -149,8 +149,9 @@ on each; the depth only falls walking out along a star's arm. `[verified-live 20
 the slide is in no grip zone ("free") and 0.3 deep in a 10 cm animation zone.
 
 **Open, for the build (OPUS) and for Tefa's eye:**
-- the app's side: nodes shown and dragged in the Grip zones tab (add, remove, link), in the app's own 3D view first,
-  because not every game can draw a shape in its world;
+- the app's side: BUILT the same night (`app/ZoneNodes.cs`): SHAPE, NODE, ADD NODE, REMOVE NODE, LINK under the open row; the
+  sliders move the picked node. Still owed: a PICTURE of the nodes (the app's own 3D view), because not every game can draw
+  a shape in its world; until then a shape is made by numbers and checked with the hand;
 - a fast hand: the shift follows the depth at once (no ease in time yet); whether that snaps is for Tefa's eye in a game;
 - what a real hand does at depth 1 (the grip zone takes over: nothing changes for the docked hand).
 

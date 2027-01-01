@@ -25,6 +25,11 @@ class ZoneSeen {                       // a zone of the gun in hand as the mod m
     public double[] W;                 // its middle in the world
     public double R;                   // its size (metres)
     public bool Fitted;
+    // 2027-01-01 (ZoneNodes.cs, a game part on the shared half): the nodes of its grip shape the game took (1 = a ball),
+    // whether it has a grip animation zone, and the game's own word for the row ("" = none: the window's)
+    public int Nodes = 1;
+    public bool Anim;
+    public string Label = "";
 }
 
 class PartMoveSeen {                   // a Grip zones row whose part has a move (evp_state.json "partmoves", RE8-140)
@@ -345,11 +350,13 @@ partial class Link {
             if (zl != null) foreach (var o in zl) {
                 var z = Json.Obj(o);
                 if (z == null) continue;
-                object id, w, r, f;
+                object id, w, r, f, nn, an, lb;
                 var ww = z.TryGetValue("w", out w) ? Json.Arr(w) : null;
                 if (!z.TryGetValue("id", out id) || Json.Str(id) == null || ww == null || ww.Count < 3) continue;
                 s.Zones.Add(new ZoneSeen { Id = Json.Str(id), W = new[] { Json.Num(ww[0], 0), Json.Num(ww[1], 0), Json.Num(ww[2], 0) },
-                                           R = z.TryGetValue("r", out r) ? Json.Num(r, 0.1) : 0.1, Fitted = !z.TryGetValue("fitted", out f) || Json.Bool(f) });
+                                           R = z.TryGetValue("r", out r) ? Json.Num(r, 0.1) : 0.1, Fitted = !z.TryGetValue("fitted", out f) || Json.Bool(f),
+                                           Nodes = z.TryGetValue("nodes", out nn) ? (int)Json.Num(nn, 1) : 1, Anim = z.TryGetValue("anim", out an) && Json.Bool(an),
+                                           Label = z.TryGetValue("label", out lb) ? (Json.Str(lb) ?? "") : "" });
             }
         } catch (IOException) { } catch (FormatException) { } catch (UnauthorizedAccessException) { }
         return s;

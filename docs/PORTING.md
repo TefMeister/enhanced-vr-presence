@@ -807,3 +807,11 @@ own gets the hold from the shared half: inside the zone and the grip button held
 `[compile-verified]` only for the keys with a game in front.
 **For the universal list:** item 53: *a game part announces itself (name, program, shared folder); the app needs no line per game.*
 Item 54: *every key the app needs must work with the GAME in front; taking the front is a choice the person can switch off.*
+
+## Step 21 (2027-01-01, no game run): the window edits a zone's nodes and its animation zone; rows come from the game
+
+**What was written:** `app/ZoneNodes.cs` (the node row and `ZoneShapes`, the two lists in zones.json), `TabZones.cs` (up to 16 rows read from
+an announced game's state, each by the game's own `"label"`), the shared half's reading of `len` / `axis`.
+**Proven:** `[verified-live 2027-01-01, the pretend game and the real window through its test hook, n=1]`; no real game, and no eye on a shape.
+**For the universal list:** item 55: *a game lists its own rows and names them; the app keeps no list of rows per game.* Item 56: *an old
+key (`len`, `axis`) keeps its meaning in the new reader, so what a person tuned before still holds.*

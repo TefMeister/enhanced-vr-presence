@@ -27,7 +27,7 @@ struct Pretend : Game
 	bool held = false, flying = false, fingersSet[2] = { false, false }, lgrip = false, nudged = false, aimOn = false;
 	int holds = 0, givenBack = 0, shownNodes = 0, fires = 0, nudges = 0, kicks = 0;
 	double appPull = 0, ownPull = 0, trigger = 0, fingers[2][45] = {}, shotSeq = 0, aim[7] = {};
-	bool pulling = false, shotAsked = false;
+	bool pulling = false, shotAsked = false, ownGame = false;
 	Vec3 heldAt, nudge;
 	std::string docked, heldRow, shownRow;
 	FireSay lastFire;
@@ -71,16 +71,18 @@ struct Pretend : Game
 	void Zones(std::vector<ZoneDef>* out) override
 	{
 		// Village's six rows on the LEMI; the gun's axes: +x left, y up, z forward
-		auto row = [out](const char* r, const char* spot, const char* part, Vec3 at, double size, const char* move, const char* title)
+		auto row = [out](const char* r, const char* spot, const char* part, Vec3 at, double size, const char* move, const char* title, const char* label = "")
 		{
-			ZoneDef z; z.row = r; z.spot = spot; z.part = part; z.at = at; z.r = size; z.move = move; z.moveTitle = title; out->push_back(z);
+			ZoneDef z; z.row = r; z.spot = spot; z.part = part; z.at = at; z.r = size; z.move = move; z.moveTitle = title; z.label = label; out->push_back(z);
 		};
 		row("mag", "magazine", "", { 0, -0.12, 0.03 }, 0.12, "", "");
 		row("well", "the well", "", { 0, -0.14, 0.03 }, 0.16, "", "");
-		row("part", "slide", "Slide", { 0, 0, 0 }, 0.14, "slide-rack", "Slide rack");
-		row("slide-left", "slide from the left", "Slide", { 0.04, 0, 0 }, 0.10, "slide-rack", "Slide rack");
+		row("part", "slide", "Slide", { 0, 0, 0 }, 0.14, "slide-rack", "Slide rack", "slide, right");
+		row("slide-left", "slide from the left", "Slide", { 0.04, 0, 0 }, 0.10, "slide-rack", "Slide rack", "slide, left");
 		row("grip", "front grip", "", { 0, -0.04, 0.15 }, 0.10, "", "");
-		row("mag-hc", "magazine", "", { 0, -0.13, 0.03 }, 0.12, "", "");
+		row("mag-hc", "magazine", "", { 0, -0.13, 0.03 }, 0.12, "", "", "big magazine");
+		// as a game of its own: a row this app was never told about
+		if (ownGame) row("stock", "stock", "", { 0, -0.02, -0.20 }, 0.09, "", "", "the stock");
 	}
 	bool Part(const std::string& part, Pose* inGun, double* pulled) override
 	{
@@ -148,7 +150,8 @@ int main(int argc, char** argv)
 	half.SetFolder(argv[1]);
 	// standing in for Village's plugin (the tests' stand-in Village folder): its key for the slide's row in zones.json.
 	// Else a game of its own: it announces itself, and its rows keep their own names.
-	if (std::getenv("PRETEND_AS_VILLAGE")) half.SetFileKey("part", "slide");
+	game.ownGame = !std::getenv("PRETEND_AS_VILLAGE");
+	if (!game.ownGame) half.SetFileKey("part", "slide");
 	else if (std::getenv("EVP_GAMES_DIR")) std::printf("[pretend] announced: %s\n", half.Announce("Pretend Game", "pretend_game", 0) ? "yes" : "NO");
 	half.UseDock(true);
 	half.UseShotClock(true);

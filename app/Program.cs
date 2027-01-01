@@ -12,6 +12,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Collections.Generic;
 using System.Windows.Forms;
 
 static class Program {
@@ -405,6 +406,22 @@ static class Program {
         check(clink.Kind == GameKind.Shared && clink.GameName == "My Game" && clink.DataDir == sharedData && Zones.FileKey("part") == "part" && Setup.GunName(7) == "weapon 7",
               "an announced game: its own name, its shared folder is the data folder, its rows keep their own names in zones.json");
         check(Link.Known().Exists(k => k.Name == "My Game" && !k.Running) && Link.PROCESSES.Contains("no-such-program-evp") && Link.PROCESSES.Contains("re8"), "the game list has it (not running), and its program is among the ones watched");
+        {   // 2027-01-01 (ZoneNodes.cs): a zone's shape as nodes and links in zones.json
+            var za = new Dictionary<string, object>();
+            var two = new List<double[]> { new[] { 0.0, 0, -0.05, 0.02 }, new[] { 0.0, 0, 0.05, 0.03 }, new[] { 0.04, 0, 0, 0.01 } };
+            var joins = new List<int[]> { new[] { 0, 1 }, new[] { 1, 2 } };
+            ZoneShapes.Write(za, "default", "part", "nodes", "links", two, joins);
+            var back = ZoneShapes.Nodes(za, "77", "part", "nodes");
+            check(back.Count == 3 && Math.Abs(back[1][3] - 0.03) < 1e-9 && ZoneShapes.Links(za, "77", "part", "nodes", "links", 3).Count == 2 && ((Dictionary<string, object>)((Dictionary<string, object>)za["default"])["part"]).ContainsKey("nodes"),
+                  "a shape's nodes and links go into zones.json under the row's own name and are read back; a gun without its own takes 'default'");
+            ZoneShapes.RemoveAt(two, joins, 0);
+            check(two.Count == 2 && joins.Count == 1 && joins[0][0] == 0 && joins[0][1] == 1, "a node taken out: its link goes, the link past it counts one down");
+            check(!ZoneShapes.ToggleLink(joins, 1, 0) && joins.Count == 0 && ZoneShapes.ToggleLink(joins, 0, 1), "LINK parts two linked nodes and joins two parted ones, either way round");
+            ZoneShapes.Write(za, "77", "part", "anim", "anim_links", new List<double[]> { new[] { 0.0, 0, 0, 0.2 } }, new List<int[]>());
+            ZoneShapes.Write(za, "default", "part", "nodes", "links", new List<double[]>(), new List<int[]>());
+            check(ZoneShapes.Nodes(za, "77", "part", "anim").Count == 1 && ZoneShapes.Nodes(za, "77", "part", "nodes").Count == 0 && !((Dictionary<string, object>)((Dictionary<string, object>)za["default"])["part"]).ContainsKey("links"),
+                  "the animation zone is a list of its own; a shape with no nodes left is taken out of the file (the ball again)");
+        }
         Environment.SetEnvironmentVariable("EVP_GAMES_DIR", oldGames);
         Link.Announced(true);
         clink.Use(ash);

@@ -19,7 +19,8 @@ results = []
 
 def check(ok, what, detail=""):
     results.append(bool(ok))
-    print("%s  %s%s" % ("PASS" if ok else "FAIL", what, ("   [" + str(detail) + "]") if detail and not ok else ""))
+    line = "%s  %s%s" % ("PASS" if ok else "FAIL", what, ("   [" + str(detail) + "]") if detail and not ok else "")
+    print(line.encode("ascii", "replace").decode())
     sys.stdout.flush()
 
 
@@ -400,6 +401,25 @@ def part_c(work):
         app.click(T.one(app.dump(), kind="button", text="Hand On")); time.sleep(0.6)
         s = until(data, lambda s: s["pretend"]["held_row"] == "part")
         check(s["pretend"]["held_row"] == "part", "HAND ON holds the pretend hand on it")
+        check(any("the stock" in c["text"].lower() for c in T.many(app.dump(), kind="button")), "a row this app was never told about (the stock) is listed, by the game's own word")
+        def press(words):
+            app.click(T.one(app.dump(), kind="button", text=words)); time.sleep(0.5)
+        press("Add Node"); press("Add Node")
+        s = until(data, lambda s: zone(s, "part")["nodes"] == 2)
+        zj = json.load(open(os.path.join(data, "zones.json"), encoding="utf-8"))
+        shape = zj.get("3046", {}).get("part", {})
+        check(zone(s, "part")["nodes"] == 2 and len(shape.get("nodes", [])) == 2 and shape.get("links") == [[0, 1]] and abs(shape["nodes"][1]["z"] - 0.03) < 1e-6,
+              "ADD NODE twice: the ball becomes a node, a second one 3 cm in front, linked; the file says so and the game takes both", shape)
+        press("Remove Node")   # the node just added is the picked one
+        s = until(data, lambda s: zone(s, "part")["nodes"] == 1)
+        check(zone(s, "part")["nodes"] == 1, "REMOVE NODE: one node again")
+        press("Shape: Grip Zone"); press("Add Node")
+        s = until(data, lambda s: zone(s, "part")["anim"])
+        zj = json.load(open(os.path.join(data, "zones.json"), encoding="utf-8"))
+        anim = zj.get("3046", {}).get("part", {}).get("anim", [])
+        check(zone(s, "part")["anim"] and len(anim) == 1 and abs(anim[0]["r"] - 0.21) < 1e-6, "SHAPE: ANIMATION ZONE + ADD NODE: the row gets its animation zone, half as big again as the grip zone (21 cm), and the game has it", anim)
+        info = " | ".join(c["text"] for c in app.dump() if c["shown"] and "node" in c["text"].lower())
+        check("the game has it" in info, "the window says the game has it", info[:300])
         behind_file = os.path.join(setups, "behind.txt")   # --setups X keeps the window's own files in X, never in Documents
         app.click(T.one(app.dump(), kind="button", text="Stay Behind")); time.sleep(0.8)
         texts = " | ".join(c["text"] for c in app.dump() if c["shown"])

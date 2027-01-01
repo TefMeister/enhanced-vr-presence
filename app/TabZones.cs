@@ -17,7 +17,18 @@ partial class MainWindow {
     static readonly string[] ZONE_ROWS = { "mag", "mag-hc", "well", "part", "slide-left", "grip" };
     const int ZONE_HEAD_H = 30, ZONE_ROW_GAP = 4, TUNE_ROW_H = 46, SLIDER_W = 720;
     const int PLACE_MM = 200, SIZE_MIN_MM = 10, SIZE_MAX_MM = 300;
-    readonly SkinButton[] zoneHeads = new SkinButton[ZONE_ROWS.Length];
+    // 2027-01-01 (Tefa: "every imaginable zone in the game"): the six rows above are Village's and the games' written into this
+    // app; a game that announced itself (Games.cs) has the rows ITS state file lists, whatever they are called, up to this many
+    const int ZONE_ROWS_MAX = 16;
+    readonly SkinButton[] zoneHeads = new SkinButton[ZONE_ROWS_MAX];
+    string[] zoneRowsNow = ZONE_ROWS;
+    string RowAt(int i) { return i < zoneRowsNow.Length ? zoneRowsNow[i] : null; }
+    void ZoneRowsRead() {
+        if (link.Kind != GameKind.Shared) { zoneRowsNow = ZONE_ROWS; return; }
+        var ids = new System.Collections.Generic.List<string>();
+        foreach (var z in state.Zones) if (ids.Count < ZONE_ROWS_MAX && !ids.Contains(z.Id)) ids.Add(z.Id);
+        zoneRowsNow = ids.ToArray();
+    }
     SkinPanel zoneTuner;
     // 2026-12-18 (RE8-180): a fifth row, the zone's LENGTH (a stretched zone), and ALONG (which of the gun's axes it stretches on)
     const int ZONE_TUNE_ROWS = 5;
@@ -96,10 +107,10 @@ partial class MainWindow {
     void BuildZonesTab(SkinPanel page) {
         zonePage = page;
         page.Controls.Clear();
-        for (int i = 0; i < ZONE_ROWS.Length; i++) {
-            string row = ZONE_ROWS[i];
-            var h = Small("", 10, 6, 1100, () => PickZone(zonePicked == row ? "" : row), page,
-                "The " + Zones.Label(row).ToUpperInvariant() + " zone. Open it: its sphere lights in the game and its tuners drop down here; HAND ON puts the left hand on it, HAND FREE lets go. Click again to close it.\n\nA NUMBER KEY FOR IT: with it open, press Ctrl + a number (1 ... 0); the row then shows [number], and that number opens it from here or from the game. Each gun has its own numbers.");
+        for (int i = 0; i < ZONE_ROWS_MAX; i++) {
+            int at = i;
+            var h = Small("", 10, 6, 1100, () => { string row = RowAt(at); if (row != null) PickZone(zonePicked == row ? "" : row); }, page,
+                "A zone of the gun in hand. Open it: its sphere lights in the game and its tuners drop down here; HAND ON puts the left hand on it, HAND FREE lets go. Click again to close it.\n\nA NUMBER KEY FOR IT: with it open, press Ctrl + a number (1 ... 0); the row then shows [number], and that number opens it from here or from the game. Each gun has its own numbers.");
             h.TextAlign = ContentAlignment.MiddleLeft;
             h.Height = ZONE_HEAD_H;
             h.Font = Term.Bold(10f);
@@ -109,7 +120,7 @@ partial class MainWindow {
         zoneNone.Font = Term.F(9.5f);
 
         // the tuners of the open row: one panel moved under it
-        zoneTuner = new SkinPanel { Location = new Point(10, 40), Size = new Size(1300, ZONE_TUNE_ROWS * TUNE_ROW_H + 48), Tint = Term.BoxTint };
+        zoneTuner = new SkinPanel { Location = new Point(10, 40), Size = new Size(1300, ZONE_TUNE_ROWS * TUNE_ROW_H + 48 + 34), Tint = Term.BoxTint };
         page.Controls.Add(zoneTuner);
         string[] names = { "left / right", "down / up", "back / front", "size", "length" };
         string[] lefts = { "LEFT", "DOWN", "BACK", "SMALLER", "A BALL" }, rights = { "RIGHT", "UP", "FRONT", "BIGGER", "LONGER" };
@@ -154,6 +165,7 @@ partial class MainWindow {
         zoneInfo = Label("", 1176, by + 5, 118, 20, Term.Dim, zoneTuner);
         zoneInfo.Font = Term.F(9.5f);
         Say(zoneInfo, "What the hand is doing on the open zone, and whose numbers the tuners change.");
+        BuildNodeRow(by + 34);   // 2027-01-01 (ZoneNodes.cs): the shape's nodes
         LayoutZones();
     }
 
@@ -162,14 +174,16 @@ partial class MainWindow {
         if (zonePage == null) return;
         // 2026-12-26 (EVP-T-034): the row heads follow a narrow window (they stayed 1100 wide and ran past its edge)
         int headW = Math.Max(300, Math.Min(1100, zonePage.ClientSize.Width - 20));
-        var sig = new System.Text.StringBuilder(zonePicked + "|" + state.Alive + "|" + headW + "|");
+        ZoneRowsRead();
+        var sig = new System.Text.StringBuilder(zonePicked + "|" + state.Alive + "|" + headW + "|" + link.Kind + "|");
         foreach (var z in state.Zones) sig.Append(z.Id).Append(z.Fitted ? "+" : "-");
         if (sig.ToString() == zoneLayout) return;
         zoneLayout = sig.ToString();
         int y = 6;
         bool any = false;
-        for (int i = 0; i < ZONE_ROWS.Length; i++) {
-            var z = state.Zones.Find(q => q.Id == ZONE_ROWS[i]);
+        for (int i = 0; i < ZONE_ROWS_MAX; i++) {
+            string rowAt = RowAt(i);
+            var z = rowAt == null ? null : state.Zones.Find(q => q.Id == rowAt);
             var h = zoneHeads[i];
             h.Visible = z != null;
             if (z == null) continue;
@@ -178,7 +192,7 @@ partial class MainWindow {
             if (h.Width != headW) h.Width = headW;
             h.Enabled = z.Fitted;
             y += ZONE_HEAD_H + ZONE_ROW_GAP;
-            if (zonePicked == ZONE_ROWS[i]) { zoneTuner.Location = new Point(30, y); y += zoneTuner.Height + ZONE_ROW_GAP; }
+            if (zonePicked == rowAt) { zoneTuner.Location = new Point(30, y); y += zoneTuner.Height + ZONE_ROW_GAP; }
         }
         zoneTuner.Visible = zonePicked != "" && any;
         zoneNone.Visible = !any;
@@ -190,6 +204,7 @@ partial class MainWindow {
 
     // open a zone (or "" = none): the hand onto it, its sphere lit, its tuners under it (D3: the selection)
     void PickZone(string row) {
+        if (row != zonePicked) { zoneNode = zoneNodeBefore = -1; zoneAnim = false; }   // 2027-01-01: another row: the sliders are the zone's again
         zonePicked = row;
         if (row != "") TargetPicked("zone"); else if (mouseTarget == "zone") mouseTarget = "";   // RE8-182: the open zone is what the mouse moves
         if (row == "") {
@@ -243,6 +258,7 @@ partial class MainWindow {
     // 2026-12-09 (RE8-113 V1, Face.cs): the controller's right stick steps ±1 / ±5 mm the same way
     void ZoneStepMm(int which, double mm) {
         if (zonePicked == "" || link.DataDir == null) return;
+        if (NodeStepMm(which, mm)) return;   // 2027-01-01: a node is picked: the step is that node's
         var all = Zones.Load(link.DataDir);
         ZoneRemember(all, which);
         Zones.Step(all, ZoneGroup, zonePicked, which, mm, ZoneLiveR);
@@ -265,6 +281,8 @@ partial class MainWindow {
     void ZoneSet(int which, int mm) {
         if (zonePicked == "" || link.DataDir == null) return;
         var all = Zones.Load(link.DataDir);
+        double[] node; int nodeCount, nodeLinks;
+        if (NodeNow(all, out node, out nodeCount, out nodeLinks)) { if (which <= 3 && Math.Abs(node[which] - mm) >= 0.5) NodeStepMm(which, mm - node[which]); return; }   // 2027-01-01: the picked node's number set outright
         double now = RowMm(all, which);
         if (Math.Abs(now - mm) < 0.5) return;
         ZoneRemember(all, which);
@@ -288,12 +306,13 @@ partial class MainWindow {
     void RefreshZones() {
         if (zoneInfo == null) return;
         LayoutZones();
-        for (int i = 0; i < ZONE_ROWS.Length; i++) {
-            var z = state.Zones.Find(q => q.Id == ZONE_ROWS[i]);
+        for (int i = 0; i < ZONE_ROWS_MAX; i++) {
+            string rowAt = RowAt(i);
+            var z = rowAt == null ? null : state.Zones.Find(q => q.Id == rowAt);
             if (z == null) continue;
-            bool open = zonePicked == ZONE_ROWS[i];
-            int key = state.Gun > 0 ? Hotkeys.NumberFor(state.Gun, ZONE_ROWS[i]) : 0;
-            string t = (open ? "▼   " : "▶   ") + (key > 0 ? "[" + Hotkeys.KeyName(key) + "]  " : "") + Zones.Label(ZONE_ROWS[i]) + (z.Fitted ? "" : "   (not fitted)") + "   ·   size " + (z.R * 1000).ToString("0") + " mm";
+            bool open = zonePicked == rowAt;
+            int key = state.Gun > 0 ? Hotkeys.NumberFor(state.Gun, rowAt) : 0;
+            string t = (open ? "▼   " : "▶   ") + (key > 0 ? "[" + Hotkeys.KeyName(key) + "]  " : "") + Zones.Label(rowAt) + (z.Fitted ? "" : "   (not fitted)") + "   ·   size " + (z.R * 1000).ToString("0") + " mm" + (z.Nodes > 1 ? "   ·   " + z.Nodes + " nodes" : "") + (z.Anim ? "   ·   animation zone" : "");
             if (zoneHeads[i].Text != t) zoneHeads[i].Text = t;
             zoneHeads[i].BackColor = open ? Term.Lit : Term.ButtonBack;
         }
@@ -301,12 +320,19 @@ partial class MainWindow {
         if (zonePicked == "" || link.DataDir == null) return;
         bool dragging = false;
         foreach (var s in zoneSliders) if (s.Capture) dragging = true;
-        string sig = zonePicked + "|" + vrFace + "|" + state.Gun + "|" + state.Zone + "|" + state.Dock + "|" + ZoneLiveR.ToString("0.000") + "|" + System.IO.File.GetLastWriteTimeUtc(System.IO.Path.Combine(link.DataDir, "zones.json")).Ticks;
+        var zoneSeenNow = state.Zones.Find(q => q.Id == zonePicked);   // 2027-01-01: what the game took of the shape is part of what is shown
+        string sig = zonePicked + "|" + zoneNode + "|" + zoneAnim + "|" + (zoneSeenNow == null ? "" : zoneSeenNow.Nodes + "/" + zoneSeenNow.Anim) + "|" + vrFace + "|" + state.Gun + "|" + state.Zone + "|" + state.Dock + "|" + ZoneLiveR.ToString("0.000") + "|" + System.IO.File.GetLastWriteTimeUtc(System.IO.Path.Combine(link.DataDir, "zones.json")).Ticks;
         if (sig == zoneShown) return;
         zoneShown = sig;
         var all = Zones.Load(link.DataDir);
         var p = Zones.PlaceMm(all, ZoneGroup, zonePicked);
         double size = Zones.SizeMm(all, ZoneGroup, zonePicked, ZoneLiveR);
+        // 2027-01-01 (ZoneNodes.cs): a node picked: the four sliders show and move THAT node
+        double[] nodeMm; int nodeCount, nodeLinks;
+        bool onNode = NodeNow(all, out nodeMm, out nodeCount, out nodeLinks);
+        if (onNode) { p = new[] { nodeMm[0], nodeMm[1], nodeMm[2] }; size = nodeMm[3]; }
+        RefreshNodeRow(nodeCount, nodeLinks);
+        zoneSliders[4].Enabled = !onNode;
         zoneValues[0].Text = (p[0] >= 0 ? "right " : "left ") + Math.Abs(p[0]).ToString("0") + " mm";
         zoneValues[1].Text = (p[1] >= 0 ? "up " : "down ") + Math.Abs(p[1]).ToString("0") + " mm";
         zoneValues[2].Text = (p[2] >= 0 ? "front " : "back ") + Math.Abs(p[2]).ToString("0") + " mm";

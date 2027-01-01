@@ -68,7 +68,28 @@ namespace evph
 			if (ReadShape(l, "nodes", "links", &s)) { z.shape = s; shaped = true; z.tuned = true; }
 			if (ReadShape(l, "anim", "anim_links", &s)) { z.anim = s; z.hasAnim = true; }
 		}
-		if (!shaped) z.shape = Ball(z.r);
+		// no nodes: the row's ball, or today's STRETCHED zone (Village RE8-180: "len" metres along "axis" x / y / z, the line
+		// centred on the zone's middle, the size its thickness)
+		if (!shaped)
+		{
+			double len = 0;
+			std::string axis = "z";
+			for (const Node* l : layers)
+			{
+				if (l == nullptr || l->kind != Node::Obj) continue;
+				if (l->Kid("len")) len = l->Number("len", 0);
+				const std::string a = l->Text("axis");
+				if (a == "x" || a == "y" || a == "z") axis = a;
+			}
+			if (!(len > 0.0005)) z.shape = Ball(z.r);
+			else
+			{
+				len = std::min(1.0, len);
+				const Vec3 half = axis == "x" ? Vec3{ len / 2, 0, 0 } : axis == "y" ? Vec3{ 0, len / 2, 0 } : Vec3{ 0, 0, len / 2 };
+				z.shape = Sausage(half * -1.0, half, z.r);
+				z.tuned = true;
+			}
+		}
 		return z;
 	}
 

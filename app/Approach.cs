@@ -46,7 +46,7 @@ static class ApproachMath {
 partial class MainWindow {
     SkinButton zoneApproach;
     bool ApproachOn { get { return ApproachMath.IsApproach(link.Move); } }
-    bool ApproachRow(string row) { return Array.IndexOf(ApproachMath.ROWS, row) >= 0; }
+    bool ApproachRow(string row) { return link.Kind == GameKind.Shared || Array.IndexOf(ApproachMath.ROWS, row) >= 0; }   // a shared-half game: any of its rows
 
     // HAND APPROACH on the open row
     void ZoneApproach() {
@@ -78,6 +78,8 @@ partial class MainWindow {
     // the fingers' spot of an approach (handpose.cpp / approach.cpp spot_of_row)
     static string ReadyAtRow(string row) {
         string part = SpotList.PartOf(row);
+        string own;
+        if (Link.Current == GameKind.Shared && Zones.GameLabels.TryGetValue(row, out own) && own != "") return "ready at " + own;   // 2027-01-01: the game's own spot word
         return part == null ? "" : "ready at " + part;
     }
 }

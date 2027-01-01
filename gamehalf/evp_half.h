@@ -74,6 +74,7 @@ namespace evph
 	{
 		std::string row;			// the row's key: "grip", "part", "well", "mag", "slide-left" ... (zones.json's key, Village's words)
 		std::string spot;			// the hand's spot word there, for the pose files ("front grip", "slide", "magazine" ...)
+		std::string label;			// the row's name in the window ("" = the spot word)
 		std::string part;			// "" = it rides the gun; else the moving part it rides (the game's own name for it)
 		Vec3 at;					// its middle, in the gun's axes (or the part's, see Game::Part), metres
 		double r = 0.10;			// its size
@@ -296,8 +297,8 @@ namespace evph
 			for (const auto& z : zones_)
 			{
 				const Vec3 w = gunRoom_.ok ? Out(gunRoom_, Middle(z)) : Vec3{ 0, 0, 0 };
-				std::snprintf(s, sizeof(s), "%s{\"id\":\"%s\",\"w\":[%.4f,%.4f,%.4f],\"r\":%.4f,\"fitted\":true,\"tuned\":%s,\"nodes\":%d,\"anim\":%s}", first ? "" : ",", Escaped(z.def.row).c_str(),
-					w.x, w.y, w.z, z.r, z.tuned ? "true" : "false", (int)z.shape.nodes.size(), z.hasAnim ? "true" : "false");
+				std::snprintf(s, sizeof(s), "%s{\"id\":\"%s\",\"label\":\"%s\",\"w\":[%.4f,%.4f,%.4f],\"r\":%.4f,\"fitted\":true,\"tuned\":%s,\"nodes\":%d,\"anim\":%s}", first ? "" : ",", Escaped(z.def.row).c_str(),
+					Escaped(z.def.label.empty() ? z.def.spot : z.def.label).c_str(), w.x, w.y, w.z, z.r, z.tuned ? "true" : "false", (int)z.shape.nodes.size(), z.hasAnim ? "true" : "false");
 				out += s;
 				first = false;
 			}

@@ -31,6 +31,27 @@ game must supply); what carried over unchanged from another game; what did NOT c
 
 ## The log
 
+### 2027-01-01 (late night) · the app, every game · nodes in the Grip zones tab, the animation zone, rows from the game (RE8-370, RE8-369)
+
+- **Built (`app/ZoneNodes.cs`, `TabZones.cs`):** under the open row's tuners: SHAPE (grip zone / animation zone), ◀ NODE / NODE ▶, ADD NODE,
+  REMOVE NODE, LINK. While a node is picked the four sliders (left / right, down / up, back / front, size) move and size THAT node.
+  The first ADD NODE turns the shape as it is into nodes (a ball: one; a stretched zone: two, linked), so nothing jumps. Written as
+  `nodes` / `links` and `anim` / `anim_links` beside the row's own numbers in zones.json, for the gun in hand.
+- **The rows come from the game** for a game that announced itself: whatever its state file lists (up to 16), each by the game's own word
+  (`"label"` per zone). The six rows written into the app stay for the six games written into it.
+- **The shared half reads today's stretched zone** (`len`, `axis`: Village RE8-180) as a two-node shape, so a zone stretched in the app
+  before nodes existed means the same in every game.
+- **Run:** the window's self-test (4 new lines, 171 in all); on the pretend game through the test hook: a row the app never heard of is
+  listed; ADD NODE twice, REMOVE NODE, the animation zone made, each read back from zones.json and from the game's state; the window
+  says "the game has it" (81 of 81 with the earlier parts). A picture of the row (`tools/look_window.py --row`).
+- **Not done:** nobody has SEEN a shape: the app has no picture of the nodes yet (its 3D view is the Spheres tab's), and Village's plugin
+  does not take the new keys (it goes on with the ball, and the window says "this game's part does not take it yet"). Undo / redo per
+  row do not cover a node's steps. The Hand poses tab's spot list is still the app's own for an announced game (FOLLOW THE HAND works:
+  it goes by the state's spot).
+- **Traps:** (1) a line that shows what the GAME took must be redrawn when the game's state changes, not only when the file does: the
+  first build said "does not take it yet" for ever. (2) The test pressed NODE ▶ after ADD NODE and walked off the new node onto "the
+  zone itself": after ADD NODE the new node IS the picked one.
+
 ### 2027-01-01 (night) · the app, every game · a game list, games that announce themselves, STAY BEHIND (RE8-371)
 
 - Tefa: *"one ting evp needs is to work on the background, without focus"*; *"so it's possible to choose the game from the list or it

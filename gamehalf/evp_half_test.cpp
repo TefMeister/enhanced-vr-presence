@@ -76,6 +76,11 @@ int main()
 		const ZoneNow own = Merged(def, root.get(), 3046, "slide");
 		check(near(own.at.x, 0.01) && near(own.at.z, 0.03) && near(own.r, 0.2), "the gun's own place wins, the default's size stays");
 		check(own.shape.nodes.size() == 2 && own.shape.links.size() == 1, "its nodes are taken; a link to a node that is not there is dropped");
+		auto old = Parse("{\"3046\":{\"slide\":{\"r\":0.03,\"len\":0.2,\"axis\":\"y\"}},\"default\":{\"slide\":{\"len\":0.1}}}");
+		const ZoneNow stretched = Merged(def, old.get(), 3046, "slide"), byDefault = Merged(def, old.get(), 7, "slide");
+		check(stretched.shape.nodes.size() == 2 && stretched.shape.Holds({ 0, 0.09, 0 }) && !stretched.shape.Holds({ 0, 0, 0.09 }) && !stretched.shape.Holds({ 0, 0.14, 0 }),
+			"today's stretched zone (len 20 cm, axis y) is a tube up and down, centred, with round ends");
+		check(byDefault.shape.nodes.size() == 2 && byDefault.shape.Holds({ 0, 0, 0.05 + 0.13 }) && !byDefault.shape.Holds({ 0, 0.16, 0 }), "a length from 'default' lies along the barrel");
 		check(own.hasAnim && own.anim.nodes.size() == 1 && near(own.anim.Depth({ 0.1, 0, 0 }), 0.5, 0.01), "its animation zone is taken and gives a depth");
 	}
 
