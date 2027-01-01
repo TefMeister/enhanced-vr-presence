@@ -79,7 +79,9 @@ partial class MainWindow {
     static string ReadyAtRow(string row) {
         string part = SpotList.PartOf(row);
         string own;
-        if (Link.Current == GameKind.Shared && Zones.GameLabels.TryGetValue(row, out own) && own != "") return "ready at " + own;   // 2027-01-01: the game's own spot word
+        // 2027-01-01: the game's own spot word (the row's NAME in the window may be another: "slide, right" on the spot "slide")
+        if (Link.Current == GameKind.Shared && Zones.GameSpots.TryGetValue(row, out own) && own != "") return "ready at " + own;
+        if (Link.Current == GameKind.Shared && Zones.GameLabels.TryGetValue(row, out own) && own != "") return "ready at " + own;
         return part == null ? "" : "ready at " + part;
     }
 }

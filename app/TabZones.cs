@@ -178,6 +178,7 @@ partial class MainWindow {
         zoneInfo.Font = Term.F(9.5f);
         Say(zoneInfo, "What the hand is doing on the open zone, and whose numbers the tuners change.");
         BuildNodeRow(by + 34);   // 2027-01-01 (ZoneNodes.cs): the shape's nodes
+        BuildZonePicture(page);  // 2027-01-01 (ZonePicture.cs): and their picture, beside the tuners
         LayoutZones();
     }
 
@@ -187,7 +188,8 @@ partial class MainWindow {
         // 2026-12-26 (EVP-T-034): the row heads follow a narrow window (they stayed 1100 wide and ran past its edge)
         int headW = Math.Max(300, Math.Min(1100, zonePage.ClientSize.Width - 20));
         ZoneRowsRead();
-        var sig = new System.Text.StringBuilder(zonePicked + "|" + state.Alive + "|" + headW + "|" + link.Kind + "|");
+        bool picOn = ZonePicOn && zonePicked != "", picBeside = ZonePicBeside;
+        var sig = new System.Text.StringBuilder(zonePicked + "|" + state.Alive + "|" + headW + "|" + link.Kind + "|" + picOn + picBeside + "|");
         foreach (var z in state.Zones) sig.Append(z.Id).Append(z.Fitted ? "+" : "-");
         if (sig.ToString() == zoneLayout) return;
         zoneLayout = sig.ToString();
@@ -210,9 +212,17 @@ partial class MainWindow {
             if (h.Width != headW) h.Width = headW;
             h.Enabled = z.Fitted;
             y += ZONE_HEAD_H + ZONE_ROW_GAP;
-            if (zonePicked == rowAt) { zoneTuner.Location = new Point(30, y); y += zoneTuner.Height + ZONE_ROW_GAP; }
+            if (zonePicked == rowAt) {
+                zoneTuner.Location = new Point(30, y);
+                // the picture: beside the tuners and as tall as they are; only a window with no room for that has it under them
+                if (picOn && picBeside) zonePic.Bounds = new Rectangle(zoneTuner.Right + ZONE_PIC_GAP, y, ZonePicture.W, zoneTuner.Height);
+                y += zoneTuner.Height + ZONE_ROW_GAP;
+                if (picOn && !picBeside) { zonePic.Bounds = new Rectangle(30, y, Math.Max(200, Math.Min(ZonePicture.W, zonePage.ClientSize.Width - 40)), ZonePicture.UNDER_H); y += ZonePicture.UNDER_H + ZONE_ROW_GAP; }
+            }
         }
         zoneTuner.Visible = zonePicked != "" && any;
+        zonePic.Visible = picOn && any;
+        if (!picOn) ZonePicWiden(false);
         zoneNone.Visible = !any;
         zoneNone.Text = !state.Alive ? "Start the game with a gun in hand: its zones show here." : state.Gun == 0 ? "No gun in hand: take one out and its zones show here." : "This weapon has no grip zones.";   // 2026-12-26: an empty hand read \"This gun has no grip zones\"
         if (!any) y = 40;
@@ -239,6 +249,7 @@ partial class MainWindow {
             Select("zone", row);
         }
         if (link.DataDir != null) { Zones.WriteOpen(link.DataDir, OpenKeyForGame(row)); zoneOpenWritten = ticks; sphereOwner = "zone"; }
+        ZonePicWiden(row != "");   // 2027-01-01: room for the shape's picture beside the tuners
         LayoutZones();
         Refresh2();
     }
@@ -340,7 +351,7 @@ partial class MainWindow {
         bool dragging = false;
         foreach (var s in zoneSliders) if (s.Capture) dragging = true;
         var zoneSeenNow = state.Zones.Find(q => q.Id == zonePicked);   // 2027-01-01: what the game took of the shape is part of what is shown
-        string sig = zonePicked + "|" + zoneNode + "|" + zoneAnim + "|" + (zoneSeenNow == null ? "" : zoneSeenNow.Nodes + "/" + zoneSeenNow.Anim) + "|" + vrFace + "|" + state.Gun + "|" + state.Zone + "|" + state.Dock + "|" + ZoneLiveR.ToString("0.000") + "|" + System.IO.File.GetLastWriteTimeUtc(System.IO.Path.Combine(link.DataDir, "zones.json")).Ticks;
+        string sig = zonePicked + "|" + zoneNode + "|" + zoneAnim + "|" + (zoneSeenNow == null ? "" : zoneSeenNow.Nodes + "/" + zoneSeenNow.Anim + "/" + zoneSeenNow.OnPart + (zoneSeenNow.At == null ? "" : zoneSeenNow.At[0] + "," + zoneSeenNow.At[1] + "," + zoneSeenNow.At[2])) + "|" + (zonePic != null && zonePic.Visible) + "|" + vrFace + "|" + state.Gun + "|" + state.Zone + "|" + state.Dock + "|" + ZoneLiveR.ToString("0.000") + "|" + System.IO.File.GetLastWriteTimeUtc(System.IO.Path.Combine(link.DataDir, "zones.json")).Ticks;
         if (sig == zoneShown) return;
         zoneShown = sig;
         var all = Zones.Load(link.DataDir);
@@ -351,6 +362,7 @@ partial class MainWindow {
         bool onNode = NodeNow(all, out nodeMm, out nodeCount, out nodeLinks);
         if (onNode) { p = new[] { nodeMm[0], nodeMm[1], nodeMm[2] }; size = nodeMm[3]; }
         RefreshNodeRow(nodeCount, nodeLinks);
+        ZonePicShow(all);
         zoneSliders[4].Enabled = !onNode;
         zoneValues[0].Text = (p[0] >= 0 ? "right " : "left ") + Math.Abs(p[0]).ToString("0") + " mm";
         zoneValues[1].Text = (p[1] >= 0 ? "up " : "down ") + Math.Abs(p[1]).ToString("0") + " mm";

@@ -160,6 +160,10 @@ static class Program {
               && spotsL.Contains("ready at front grip") && spotsL.Contains("ready at pouch") && spotsL.Contains("free"), "spots: the left hand's list has the docks, the ready spots, the magazine's, the pouch and free");
         check(spotsL.Count == spotsL.Distinct().Count() && !spotsL.Exists(x => x.Contains("well")) && spotsL.Count <= 14, "spots: no spot twice (mag and mag-hc are one magazine), no well, and it fits the column (" + spotsL.Count + ")");
         check(!SpotList.For(0, true, new[] { "part" }).Contains("magazine in hand"), "spots: a gun with no magazine zone has no magazine spots");
+        // 2027-01-01: a game on the shared half: the list from its own rows
+        var ownRows = new List<string[]> { new[] { "magazine", "l", "1" }, new[] { "slide", "", "1" }, new[] { "magazine", "l", "1" }, new[] { "bolt", "r", "" }, new[] { "", "l", "1" } };
+        check(SpotList.ForShared(0, true, ownRows).SequenceEqual(new[] { "free", "ready at magazine", "magazine", "ready at slide", "slide" }), "spots, a game's own rows: the left hand has free, then each row's way in and its spot, a spot word once");
+        check(SpotList.ForShared(1, true, ownRows).SequenceEqual(new[] { SpotList.GRIP, "trigger pulled", "bolt" }) && SpotList.ForShared(0, false, ownRows).SequenceEqual(new[] { "empty hand" }), "spots, a game's own rows: the gun hand has the grip, the trigger and its own rows; no gun: the empty hand");
         var spotsR = SpotList.For(1, true, null);
         check(spotsR.Count == 2 && spotsR[0] == SpotList.GRIP && spotsR[1] == "trigger pulled", "spots: the right hand's list is the grip and the trigger pulled");
         check(SpotList.For(0, false, null).SequenceEqual(new[] { "empty hand" }) && SpotList.For(1, false, null).SequenceEqual(new[] { "empty hand" }), "spots: with no gun out each hand has its one empty-hand spot");

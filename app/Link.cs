@@ -30,6 +30,11 @@ class ZoneSeen {                       // a zone of the gun in hand as the mod m
     public int Nodes = 1;
     public bool Anim;
     public string Label = "";
+    // 2027-01-01 (ZonePicture.cs): where the row stands in the gun's axes, or on its part when it rides one (null = not told)
+    public double[] At;
+    public bool OnPart;
+    // the hand's spot word on the row (the pose files' name for it) and whose hand goes there ("l" / "r"); "" = not told
+    public string Spot = "", Side = "";
 }
 
 class PartMoveSeen {                   // a Grip zones row whose part has a move (evp_state.json "partmoves", RE8-140)
@@ -350,13 +355,16 @@ partial class Link {
             if (zl != null) foreach (var o in zl) {
                 var z = Json.Obj(o);
                 if (z == null) continue;
-                object id, w, r, f, nn, an, lb;
+                object id, w, r, f, nn, an, lb, atv, op, spv, sdv;
+                var atl = z.TryGetValue("at", out atv) ? Json.Arr(atv) : null;
                 var ww = z.TryGetValue("w", out w) ? Json.Arr(w) : null;
                 if (!z.TryGetValue("id", out id) || Json.Str(id) == null || ww == null || ww.Count < 3) continue;
                 s.Zones.Add(new ZoneSeen { Id = Json.Str(id), W = new[] { Json.Num(ww[0], 0), Json.Num(ww[1], 0), Json.Num(ww[2], 0) },
                                            R = z.TryGetValue("r", out r) ? Json.Num(r, 0.1) : 0.1, Fitted = !z.TryGetValue("fitted", out f) || Json.Bool(f),
                                            Nodes = z.TryGetValue("nodes", out nn) ? (int)Json.Num(nn, 1) : 1, Anim = z.TryGetValue("anim", out an) && Json.Bool(an),
-                                           Label = z.TryGetValue("label", out lb) ? (Json.Str(lb) ?? "") : "" });
+                                           Label = z.TryGetValue("label", out lb) ? (Json.Str(lb) ?? "") : "",
+                                           At = atl != null && atl.Count >= 3 ? new[] { Json.Num(atl[0], 0), Json.Num(atl[1], 0), Json.Num(atl[2], 0) } : null, OnPart = z.TryGetValue("onpart", out op) && Json.Bool(op),
+                                           Spot = z.TryGetValue("spot", out spv) ? (Json.Str(spv) ?? "") : "", Side = z.TryGetValue("side", out sdv) ? (Json.Str(sdv) ?? "") : "" });
             }
         } catch (IOException) { } catch (FormatException) { } catch (UnauthorizedAccessException) { }
         return s;

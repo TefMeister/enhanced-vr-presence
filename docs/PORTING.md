@@ -866,3 +866,16 @@ shoulder in arm lengths, left and right, -1 = not held); a hold beyond 1 is not 
 showing: really moved (slide, turn, drop, swing), two places only, or not drawn moved; in the last two the row rides the pull, from the
 part's HOME place.* Item 71: *`PullPart(new, on)` can come before `PullPart(old, off)` in one tick: keep what is shown per part.*
 Item 72: *`tools/live_pull.py <game id>` proves the Moves slider on a running game, row by row.*
+
+## Step 27 (2027-01-01, no game run): the window draws a row's shape; the spot list comes from the game
+
+**What was written:** `app/ZonePicture.cs` (the picture and its place beside the tuners), `SpotList.ForShared` and its use in
+`TabSpots.cs`; in the half five state keys (`zones[].at`, `.onpart`, `.spot`, `.side`, `lspot_at` / `rspot_at`).
+**Proven:** `[verified-live 2027-01-01, the pretend game, n=2]` 107 of 107 twice (docs/GAMES-LOG.md, the entry of this date).
+**For the universal list:** item 73: *a game part says, per row, where the row stands on its part (`at`, `onpart`) and the hand's
+spot word and side (`spot`, `side`); a window must not guess a pose file's name from a row's NAME.* Item 74: *a picture in a helper
+window is drawn once per change into a bitmap and reports what it drew (counts, the lit node, how often drawn) through the test
+hook, so "still" and "right" are both tested without a person.* Item 75: *a thing added beside a tab's controls widens the window
+by its own width while it shows and gives the width back after; a scrollbar's width is always counted in (a tall page brings one
+and takes the room).* Item 76: *a game that has taken the half in is one copy behind after any change to `gamehalf/`: say so in
+the log, and make the window fall back on what the older copy says.*

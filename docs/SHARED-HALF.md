@@ -114,6 +114,11 @@ measured meaning) and each game converts at its own edge, inside its `Game` clas
 - *`tools/live_test.py <game id>`:* the first test of any game on the half, against the game itself.
 - *`held_reach`* (a game's own state key, b264): a held hand's hold from its shoulder in arm lengths, left and right; beyond 1 no arm gets there and the tests do not judge the hand's place.
 - *`tools/live_pull.py <game id>`:* the Moves slider on a running game, row by row: the part pulled by the app, where the row went, the held hand on its hold.
+- *What a row says about itself (2027-01-01, for the window's picture and spot list):* `zones[].at` and `.onpart` (its place in
+  the gun's axes, or on its part), `.spot` and `.side` (the hand's spot word and whose hand); `lspot_at` / `rspot_at` while the app
+  shows a spot on a hand. The Hand poses tab lists a game's spots from them: "free", each row's "ready at <spot>" and spot, and for
+  the gun hand the grip, the trigger pulled and its own rows. A game's copy of the half from before this says none of it: the
+  window then takes a row's spot from `partmoves[]`, else its name.
 - *The gun hand's own rows:* `HoldHand(Right, ...)` on the gun that hangs on that hand chases itself. A game places it only after taking the gun off the hand (Silent Hill 2: the rifle locked to the left controller for as long as the app holds the row).
 
 **Not built yet:** `body.json`, `handzones.json`, `solids.json` (Body, Spheres; collision comes last, Tefa 2027-01-01);
@@ -159,9 +164,11 @@ on each; the depth only falls walking out along a star's arm. `[verified-live 20
 the slide is in no grip zone ("free") and 0.3 deep in a 10 cm animation zone.
 
 **Open, for the build (OPUS) and for Tefa's eye:**
-- the app's side: BUILT the same night (`app/ZoneNodes.cs`): SHAPE, NODE, ADD NODE, REMOVE NODE, LINK under the open row; the
-  sliders move the picked node. Still owed: a PICTURE of the nodes (the app's own 3D view), because not every game can draw
-  a shape in its world; until then a shape is made by numbers and checked with the hand;
+- the app's side: BUILT (`app/ZoneNodes.cs`): SHAPE, NODE, ADD NODE, REMOVE NODE, LINK under the open row; the sliders move the
+  picked node. **The PICTURE is built too (2027-01-01, `app/ZonePicture.cs`)**: beside the tuners, nodes as balls, links as tubes,
+  the picked node white, the other shape see-through, the middle and the part's middle marked, the gun's lines with a tick a
+  centimetre; still, turned by buttons; for a game on the shared half. Still owed: the same for Village and The Darkness, once
+  their parts take nodes;
 - a fast hand: the shift follows the depth at once (no ease in time yet); whether that snaps is for Tefa's eye in a game;
 - what a real hand does at depth 1 (the grip zone takes over: nothing changes for the docked hand).
 
@@ -184,7 +191,7 @@ No game's own half was swapped. Village's stays as it is until the others run on
 | Game | State on 2027-01-01 | The step |
 |---|---|---|
 | The Darkness | all ten tabs, on its own copy | nothing must change before February. Lift its tested readers (kick, body, spheres) into the half; swap its link later |
-| Silent Hill 2 | **on the shared half since 2027-01-01 (b264)**: link, Game, Holsters, fly, Grip zones (a fixed hand angle per row; the gun hand on the rifle's bolt), Hand poses, Timings (b263), a part's pull on every gun (b264); six guns, seventeen rows | nothing owed to the half; next is the app's own step (a picture of a row's nodes) and Tefa's poses |
+| Silent Hill 2 | **on the shared half since 2027-01-01 (b264; its copy of the header is one step behind the window's picture and spot list: take `gamehalf/` in again at its next build)**: link, Game, Holsters, fly, Grip zones (a fixed hand angle per row; the gun hand on the rifle's bolt), Hand poses, Timings (b263), a part's pull on every gun (b264); six guns, seventeen rows | nothing owed to the half; next is the app's own step (a picture of a row's nodes) and Tefa's poses |
 | Fallout | link and fly hold | the same class in the add-on; first FO-120 (any gun in the hand on demand); the hand belongs to TTWVR, so `HoldHand` is the hard one |
 | Hard Reset Redux | nothing; **not in the headset yet** | see below |
 | Village | whole, on its own code | not swapped. New things (nodes, the animation zone, "free" everywhere) reach it by lifting the two headers' maths into its plugin |

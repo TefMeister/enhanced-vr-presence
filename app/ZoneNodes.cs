@@ -74,6 +74,19 @@ static class ZoneShapes {
         e[key] = nodes.Select(n => (object)new Dictionary<string, object> { { "x", Math.Round(n[0], 4) }, { "y", Math.Round(n[1], 4) }, { "z", Math.Round(n[2], 4) }, { "r", Math.Round(n[3], 4) } }).ToList();
         e[linksKey] = links.Select(l => (object)new List<object> { (double)l[0], (double)l[1] }).ToList();
     }
+    // the row's shape while it has NO nodes, as nodes: the ball (one), or the stretched zone's two ends, linked (what the first
+    // ADD NODE makes of it, and what the picture shows until then)
+    public static List<double[]> Plain(Dictionary<string, object> all, string group, string row, double liveR, List<int[]> links) {
+        var nodes = new List<double[]>();
+        double r = Zones.SizeMm(all, group, row, liveR) / 1000.0, len = Zones.LenMm(all, group, row) / 1000.0;
+        if (len < 0.0005) { nodes.Add(new[] { 0.0, 0, 0, r }); return nodes; }
+        string ax = Zones.Axis(all, group, row);
+        int i = ax == "x" ? 0 : ax == "y" ? 1 : 2;
+        var a = new[] { 0.0, 0, 0, r }; var b = new[] { 0.0, 0, 0, r };
+        a[i] = -len / 2; b[i] = len / 2;
+        nodes.Add(a); nodes.Add(b); links.Add(new[] { 0, 1 });
+        return nodes;
+    }
     // a node taken out: the links to it go, the links past it count one down
     public static void RemoveAt(List<double[]> nodes, List<int[]> links, int at) {
         nodes.RemoveAt(at);
@@ -134,16 +147,8 @@ partial class MainWindow {
         if (nodes.Count >= ZoneShapes.NODES_MAX) { Notice("a shape has at most " + ZoneShapes.NODES_MAX + " nodes"); return; }
         if (nodes.Count == 0) {
             // the shape as it is, as nodes: the ball, or the stretched zone's two ends; the animation zone starts half as big again
-            double r = Zones.SizeMm(all, ZoneGroup, zonePicked, ZoneLiveR) / 1000.0, len = zoneAnim ? 0 : Zones.LenMm(all, ZoneGroup, zonePicked) / 1000.0;
-            if (zoneAnim) nodes.Add(new[] { 0.0, 0, 0, Math.Round(r * 1.5, 4) });
-            else if (len < 0.0005) nodes.Add(new[] { 0.0, 0, 0, r });
-            else {
-                string ax = Zones.Axis(all, ZoneGroup, zonePicked);
-                int i = ax == "x" ? 0 : ax == "y" ? 1 : 2;
-                var a = new[] { 0.0, 0, 0, r }; var b = new[] { 0.0, 0, 0, r };
-                a[i] = -len / 2; b[i] = len / 2;
-                nodes.Add(a); nodes.Add(b); links.Add(new[] { 0, 1 });
-            }
+            if (zoneAnim) nodes.Add(new[] { 0.0, 0, 0, Math.Round(Zones.SizeMm(all, ZoneGroup, zonePicked, ZoneLiveR) / 1000.0 * 1.5, 4) });
+            else nodes = ZoneShapes.Plain(all, ZoneGroup, zonePicked, ZoneLiveR, links);
             zoneNodeBefore = -1; zoneNode = nodes.Count - 1;
         } else {
             int from = zoneNode >= 0 && zoneNode < nodes.Count ? zoneNode : nodes.Count - 1;

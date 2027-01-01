@@ -301,6 +301,7 @@ namespace evph
 			// the places
 			out += Seven("cam_w", headKept_) + Seven("hmd_room", headKept_) + Seven("fly_w", headReal_) + Seven("gun_w", gunRoom_) + Seven("rhand_w", drawn_[Right]) + Seven("lhand_w", drawn_[Left]);
 			// the hands
+			if (!showSpot_.empty()) out += std::string(showHand_ == "r" ? "\"rspot_at\":\"" : "\"lspot_at\":\"") + Escaped(spotAt_[showHand_ == "r" ? Right : Left]) + "\",";
 			out += "\"lspot\":\"" + Escaped(spot_[Left]) + "\",\"rspot\":\"" + Escaped(spot_[Right]) + "\",\"lpose\":\"" + Escaped(poseName_[Left]) + "\",\"rpose\":\"" + Escaped(poseName_[Right]) + "\",";
 			for (int side = 0; side < 2; ++side)
 			{
@@ -314,12 +315,15 @@ namespace evph
 			// the zones
 			out += "\"zones\":[";
 			bool first = true;
+			// per row, beside its place in the room: "at" and "onpart" (where it stands in the gun's axes, or on its part when it
+			// rides one: the window's picture of the shape sets the animation zone's middle by it), "spot" and "side" (the hand's
+			// spot word there and whose hand it is: the Hand poses tab lists a game's spots from them)
 			for (const auto& z : zones_)
 			{
 				const Vec3 w = gunRoom_.ok ? Out(gunRoom_, Middle(z)) : Vec3{ 0, 0, 0 };
-				std::snprintf(s, sizeof(s), "%s{\"id\":\"%s\",\"label\":\"%s\",\"w\":[%.4f,%.4f,%.4f],\"r\":%.4f,\"fitted\":true,\"tuned\":%s,\"nodes\":%d,\"anim\":%s,\"turn\":[%.1f,%.1f,%.1f]}", first ? "" : ",", Escaped(z.def.row).c_str(),
+				std::snprintf(s, sizeof(s), "%s{\"id\":\"%s\",\"label\":\"%s\",\"w\":[%.4f,%.4f,%.4f],\"r\":%.4f,\"fitted\":true,\"tuned\":%s,\"nodes\":%d,\"anim\":%s,\"turn\":[%.1f,%.1f,%.1f],\"at\":[%.4f,%.4f,%.4f],\"onpart\":%s,\"spot\":\"%s\",\"side\":\"%s\"}", first ? "" : ",", Escaped(z.def.row).c_str(),
 					Escaped(z.def.label.empty() ? z.def.spot : z.def.label).c_str(), w.x, w.y, w.z, z.r, z.tuned ? "true" : "false", (int)z.shape.nodes.size(), z.hasAnim ? "true" : "false",
-					z.turn[0], z.turn[1], z.turn[2]);
+					z.turn[0], z.turn[1], z.turn[2], z.at.x, z.at.y, z.at.z, z.def.part.empty() ? "false" : "true", Escaped(z.def.spot).c_str(), z.def.side == Left ? "l" : "r");
 				out += s;
 				first = false;
 			}
@@ -398,7 +402,7 @@ namespace evph
 		bool holding_[2] = { false, false }, nudging_[2] = { false, false };
 		bool nearWrote_ = false;
 		Vec3 nearShift_, nearDir_;
-		std::string spot_[2], poseName_[2], poseIdentity_[2];
+		std::string spot_[2], spotAt_[2], poseName_[2], poseIdentity_[2];
 		Fingers target_[2], shown_[2], from_[2];
 		double easeFrom_[2] = { -1e9, -1e9 };
 		bool fingersOn_[2] = { false, false };
@@ -702,6 +706,7 @@ namespace evph
 				else if (h.kind == kHandApp || h.kind == kHandDocked) spot = zones_[h.row].def.spot;
 				else if (h.kind == kHandAppNear || h.kind == kHandReady) spot = std::string("ready at ") + zones_[h.row].def.spot;
 				else spot = side == Left ? kFree : (g_.Trigger(side) > 0.5 ? kTriggerPulled : "grip");
+				spotAt_[side] = spot;			// where the hand really is, whatever the app shows on it
 				if (!showSpot_.empty() && ((showHand_ == "l" && side == Left) || (showHand_ == "r" && side == Right))) spot = showSpot_;
 				spot_[side] = spot;
 			}

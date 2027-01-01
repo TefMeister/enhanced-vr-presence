@@ -26,6 +26,8 @@ static class Zones {
     const int VILLAGE_GM79 = 3023, VILLAGE_WOLFSBANE = 3008;
     // 2027-01-01: a game that announced itself names its own rows (the state file's "label" per zone; MainWindow keeps them here)
     public static readonly Dictionary<string, string> GameLabels = new Dictionary<string, string>();
+    // and the hand's SPOT word on each of its rows (the pose files are named by it: "<gun> @ <spot>"), MainWindow.SharedSpot
+    public static readonly Dictionary<string, string> GameSpots = new Dictionary<string, string>();
     public static string Label(string row) {
         string own;
         if (Link.Current == GameKind.Shared && GameLabels.TryGetValue(row, out own) && own != "") return own;

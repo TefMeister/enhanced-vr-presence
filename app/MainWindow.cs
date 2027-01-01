@@ -464,7 +464,7 @@ partial class MainWindow : Form {
         int x = Math.Max(area.Left, Math.Min(gameRight, area.Right - Width));
         // the width is the room right of the game (Tefa, 2026-12-06: "a little bit less than half the screen of room to make it
         // wider"); never narrower than the bands need to stay readable, never taller
-        int w = Math.Max(MIN_W, Math.Min(area.Right - x, 1600));
+        int w = Math.Max(MIN_W, Math.Min(area.Right - x, ZonePicOn ? 1600 + ZonePicture.W + ZONE_PIC_GAP : 1600));   // 2027-01-01: room for the shape's picture beside a row's tuners
         x = Math.Max(area.Left, Math.Min(x, area.Right - w));
         SetBounds(x, area.Top, w, Height);
         FitHeight();                                   // the open tab's page, as tall as the screen allows below the top
@@ -526,7 +526,7 @@ partial class MainWindow : Form {
             }
             state = link.Read();
             Zones.GunNow = state.Gun;
-            if (link.Kind == GameKind.Shared) { Zones.GameLabels.Clear(); foreach (var zs in state.Zones) Zones.GameLabels[zs.Id] = zs.Label; }   // 2027-01-01: its rows by its own words
+            if (link.Kind == GameKind.Shared) { Zones.GameLabels.Clear(); foreach (var zs in state.Zones) Zones.GameLabels[zs.Id] = zs.Label; Zones.GameSpots.Clear(); foreach (var zs in state.Zones) Zones.GameSpots[zs.Id] = SharedSpot(zs); }   // 2027-01-01: its rows by its own words
             // 2026-12-26 (EVP-T-035, F-693): the game went away (closed, or back in its menus) with FLY still on: the app kept
             // saying "fly", so the next start of the game hung its holster spots and the pouch from the head it had while
             // loading, and they were dead until FLY was switched off and on. Three readings without the game: flying ends.

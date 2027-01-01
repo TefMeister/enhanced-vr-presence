@@ -358,6 +358,11 @@ def part_b(work):
             check(False, "HAND ON found in the window", e)
         cs = app.dump()
         check(not [c for c in cs if c["kind"] == "slider" and c["shown"] and c.get("right") == "ROLL RIGHT"], "a game that is not on the shared half: no hand-turn sliders shown")
+        check(not [c for c in cs if c["kind"] == "ZonePicture" and c["shown"]], "and no picture of the shape (its part takes no nodes yet)")
+        app.tab(1); time.sleep(0.8)
+        old = [c["text"].lower() for c in T.many(app.dump(), kind="button") if c["text"][:1] in ("\u25cb", "\u25cf")]
+        check(any("magazine in hand" in t for t in old) and any("ready at pouch" in t for t in old), "the Hand poses tab of a game on its own half keeps the spot list it had", old)
+        app.tab(0); time.sleep(0.3)
         stat = " | ".join(c["text"] for c in cs if c["shown"] and c["kind"] in ("label", "status", "text"))
         print("      (the window's lines now: %s)" % stat[:400])
     finally:
@@ -404,9 +409,25 @@ def part_c(work):
         check(any(c["text"].lower().startswith("game: pretend game") for c in T.many(cs, kind="button")), "the GAME button names it")
         app.tab(0); time.sleep(0.5)
         cs = app.dump()
+        # the shape's picture (ZonePicture.cs): what it says it drew, from its tag
+        def pic():
+            found = [c for c in app.dump() if c["kind"] == "ZonePicture" and c["shown"]]
+            if not found: return None
+            c = dict(found[0])
+            c.update(kv.split("=", 1) for kv in c["tag"].split(": ", 1)[-1].split() if "=" in kv)
+            return c
+        def client(cs): return max(c["x"] + c["w"] for c in cs if c["kind"] == "button" and c["shown"] and c["text"].lower() == "sort layout") + 10
+        wide_before, tall_before = client(cs), None
+        check(pic() is None, "no row open: no picture of a shape")
         app.click(T.one(cs, kind="button", has="slide, right")); time.sleep(0.6)
         s = until(data, lambda s: s["pretend"]["shown"] == "part")
         check(s["pretend"]["shown"] == "part", "its rows work as any game's: the slide's row opened")
+        p, cs = pic(), app.dump()
+        tuner = max((c for c in cs if c["kind"] == "panel" and c["shown"] and p and c["parent"] == p["parent"]), key=lambda c: c["h"], default=None) if p else None
+        check(p is not None and p["shape"] == "grip" and p["nodes"] == "1" and p["made"] == "no" and p["picked"] == "0" and p["lit"] == "0" and p["anim"] == "no",
+              "the open row has its shape's picture: the plain ball as one node, nothing picked, no animation zone", p and p["tag"])
+        check(p is not None and tuner is not None and p["x"] >= tuner["x"] + tuner["w"] and p["y"] == tuner["y"] and p["h"] == tuner["h"] and client(cs) > wide_before,
+              "it stands BESIDE the row's tuners, as tall as they are: the window grew wider for it, not taller", p and (p["x"], p["y"], p["w"], p["h"], client(cs), wide_before))
         app.click(T.one(app.dump(), kind="button", text="Hand On")); time.sleep(0.6)
         s = until(data, lambda s: s["pretend"]["held_row"] == "part")
         check(s["pretend"]["held_row"] == "part", "HAND ON holds the pretend hand on it")
@@ -428,6 +449,18 @@ def part_c(work):
         shape = zj.get("3046", {}).get("part", {})
         check(zone(s, "part")["nodes"] == 2 and len(shape.get("nodes", [])) == 2 and shape.get("links") == [[0, 1]] and abs(shape["nodes"][1]["z"] - 0.03) < 1e-6,
               "ADD NODE twice: the ball becomes a node, a second one 3 cm in front, linked; the file says so and the game takes both", shape)
+        p = pic()
+        check(p["nodes"] == "2" and p["links"] == "1" and p["made"] == "yes" and p["picked"] == "2" and p["lit"] == "1", "the picture drew them: two nodes, one link, the picked node (2) lit", p["tag"])
+        press("\u25c0 Node")
+        p = pic()
+        check(p["picked"] == "1" and p["lit"] == "1", "NODE back: node 1 is the lit one", p["tag"])
+        press("View"); p1 = pic()
+        app.click(next(c for c in app.dump() if c["kind"] == "button" and c["shown"] and c["text"] == "\u25b6")); time.sleep(0.4)
+        p2 = pic()
+        check(p1["view"] == "0/0" and p2["view"] == "15/0" and int(p2["drawn"]) == int(p1["drawn"]) + 1, "VIEW sets the shooter's eye, the turn button turns the picture 15 degrees (one new drawing)", (p1["view"], p2["view"]))
+        time.sleep(1.5)
+        check(pic()["drawn"] == p2["drawn"], "a STILL picture: nothing drawn anew in a second and a half with nothing changed", (p2["drawn"], pic()["drawn"]))
+        press("Node \u25b6")
         press("Remove Node")   # the node just added is the picked one
         s = until(data, lambda s: zone(s, "part")["nodes"] == 1)
         check(zone(s, "part")["nodes"] == 1, "REMOVE NODE: one node again")
@@ -438,6 +471,54 @@ def part_c(work):
         check(zone(s, "part")["anim"] and len(anim) == 1 and abs(anim[0]["r"] - 0.21) < 1e-6, "SHAPE: ANIMATION ZONE + ADD NODE: the row gets its animation zone, half as big again as the grip zone (21 cm), and the game has it", anim)
         info = " | ".join(c["text"] for c in app.dump() if c["shown"] and "node" in c["text"].lower())
         check("the game has it" in info, "the window says the game has it", info[:300])
+        p = pic()
+        check(p["shape"] == "anim" and p["nodes"] == "1" and p["anim"] == "yes" and p["animnodes"] == "1" and p["other"] == "over" and p["lit"] == "1",
+              "the picture shows the animation zone as the worked shape, its node lit, the grip zone see-through over it", p["tag"])
+        press("Shape: Animation Zone")
+        p = pic()
+        check(p["shape"] == "grip" and p["anim"] == "yes" and p["other"] == "behind", "SHAPE back: the grip zone worked on, the animation zone drawn behind it in its own colour", p["tag"])
+        at = zone(until(data, lambda s: "at" in zone(s, "part")), "part")
+        check(at.get("onpart") is True and len(at.get("at", [])) == 3, "the game says where the row stands on its part (the picture sets the animation zone's middle by it)", at)
+        press("Close")
+        cs = app.dump()
+        check(pic() is None and client(cs) == wide_before, "the row closed: the picture goes and the window is as wide as it was", (client(cs), wide_before))
+        # the Hand poses tab's spot list from the game's own rows (SpotList.ForShared)
+        import re
+        def spots():
+            out = []
+            for c in T.many(app.dump(), kind="button"):
+                if c["text"][:1] in ("\u25cb", "\u25cf"):
+                    out.append((re.sub(r"^[lrhamf]\d*\s\s", "", c["text"][2:].lower()).replace("\u25c0", "").strip(), c))
+            return out
+        def go_of(c): return next(g for g in T.many(app.dump(), kind="button", text="Go") if g["y"] == c["y"] and g["parent"] == c["parent"])
+        app.tab(1); time.sleep(0.8)
+        app.click(max(T.many(app.dump(), kind="button", text="Left Hand"), key=lambda c: c["y"]))   # the tab's own, not LOOK AT's; time.sleep(0.6)
+        names = [n for n, c in spots()]
+        want = ["free (in no zone)", "ready at magazine", "magazine", "ready at the well", "the well", "ready at slide", "slide", "ready at slide (left)", "slide (from the left)",
+                "ready at front grip", "front grip", "ready at stock", "stock"]
+        check(names == want, "the Hand poses tab lists the GAME's own spots for the left hand: free, then each row's way in and its spot (the stock too; the two magazines once)", names)
+        here = [n for n, c in spots() if "\u25c0" in c["text"]]
+        check(here == ["free (in no zone)"], "the mark stands on where the hand is: free", here)
+        app.click(dict(spots())["slide"]); time.sleep(0.5)
+        s = until(data, lambda s: s["lspot"] == "slide" and s.get("lspot_at") == "free")
+        check(s["lspot"] == "slide" and s.get("lspot_at") == "free" and s["pretend"]["held_row"] == "", "a click on a spot SHOWS it: the game takes the slide's fingers on the hand, says the hand is really free, and holds nothing", (s["lspot"], s.get("lspot_at")))
+        app.click(T.one(app.dump(), kind="button", text="Follow The Hand")); time.sleep(0.5)
+        s = until(data, lambda s: s["lspot"] == "free" and "lspot_at" not in s)
+        check(s["lspot"] == "free" and "lspot_at" not in s, "FOLLOW THE HAND gives the hand back")
+        app.click(go_of(dict(spots())["slide (from the left)"])); time.sleep(0.8)
+        s = until(data, lambda s: s["pretend"]["held_row"] == "slide-left")
+        check(s["pretend"]["held_row"] == "slide-left" and s["lspot"] == "slide from the left", "GO on a row's spot: HAND ON that row, the hand is at the spot", (s["pretend"]["held_row"], s["lspot"]))
+        app.tab(1); time.sleep(0.6)   # GO on a row's spot opens the Grip zones tab (so the row's tuners are at hand)
+        app.click(go_of(dict(spots())["ready at front grip"])); time.sleep(0.8)
+        s = until(data, lambda s: s["lspot"] == "ready at front grip")
+        check(s["lspot"] == "ready at front grip", "GO on a row's way in: HAND APPROACH on that row", s["lspot"])
+        app.tab(1); time.sleep(0.6)
+        app.click(max(T.many(app.dump(), kind="button", text="Right Hand"), key=lambda c: c["y"]))   # the tab's own, not LOOK AT's; time.sleep(0.6)
+        names = [n for n, c in spots()]
+        check(names == ["on the grip", "trigger pulled"], "the gun hand: the grip and the trigger pulled (this pistol has no row for it)", names)
+        app.click(max(T.many(app.dump(), kind="button", text="Left Hand"), key=lambda c: c["y"]))   # the tab's own, not LOOK AT's; time.sleep(0.3)
+        app.tab(0); time.sleep(0.4)
+        press("Close")
         behind_file = os.path.join(setups, "behind.txt")   # --setups X keeps the window's own files in X, never in Documents
         app.click(T.one(app.dump(), kind="button", text="Stay Behind")); time.sleep(0.8)
         texts = " | ".join(c["text"] for c in app.dump() if c["shown"])

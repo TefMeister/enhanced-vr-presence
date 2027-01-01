@@ -31,6 +31,50 @@ game must supply); what carried over unchanged from another game; what did NOT c
 
 ## The log
 
+### 2027-01-01 (later afternoon) · the app, every game on the shared half (no game run) · a PICTURE of a row's shape; the Hand poses tab's spots from the game's own rows (RE8-370, RE8-369, SH2-105)
+
+**Why:** a shape was made by numbers only and checked with the hand, because not every game can draw a shape in its world; and the
+Hand poses tab listed spots for Village only, so on Silent Hill 2 there was nothing to click to pose a zone.
+
+**What is new in the window, for a game on the shared half (a game on its own half keeps what it had):**
+- **The shape's picture** (`app/ZonePicture.cs`), beside the open row's tuners and as tall as they are. Every node a ball of its
+  thickness, every link a tube from one thickness to the other, the PICKED node white with a ring, the nodes numbered as NODE ◀ ▶
+  counts them. The row's OTHER shape is see-through in another colour (the animation zone blue behind the grip zone; while the
+  animation zone is worked on, the grip zone over it). A cross marks the zone's middle, a diamond the PART's middle where the row
+  stands off its part. The gun's lines run from the middle, named RIGHT / UP / FRONT as the sliders count (LEFT at the other end),
+  a tick a centimetre (5 cm on a shape bigger than 30 cm), so a slider's number is read off the picture. The words over it say the
+  row, the shape, the counts and the picked node's numbers.
+- **A still picture:** drawn into a bitmap when something changed (the file, the picked node, the view), copied to the screen after
+  that; its tag counts the drawings and the test holds it still for a second and a half.
+- **Turning it:** ◀ ▶ ▲ ▼ 15 degrees a press, − + the size, VIEW walks five set views (from behind a little right and above, the
+  shooter's eye, the right side, the left side, above). Extras: a left drag turns it, a click on a node picks it.
+- **Wider, never taller:** opening a row widens the window by the picture's width (330 px) to the right, or to the left when the
+  window stands at the screen's right edge, and closing the row puts the width back if nobody changed it meanwhile. Only a window
+  with no room on the screen (or a narrow, wrapped one) has the picture under the tuners. SORT LAYOUT's widest is that much more.
+- **The Hand poses tab's spot list** (`SpotList.ForShared`): the left hand has "free", then per row of the gun in hand "ready at
+  <spot>" and the spot; the gun hand has the grip, the trigger pulled and the rows that are its own (a bolt the right hand works).
+  Two rows on one spot word are one spot. A click SHOWS the spot, GO puts the hand on the row (HAND ON) or walks it in (HAND
+  APPROACH), the mark stands on where the hand is.
+
+**What the game half says now (`gamehalf/evp_half.h`, state keys only, nothing a game must write):** per row `at` and `onpart`
+(where the row stands in the gun's axes, or on its part: the picture sets the animation zone's middle by it), `spot` and `side`
+(the hand's spot word there and whose hand it is); `lspot_at` / `rspot_at` while a spot is shown (where the hand really is).
+**Silent Hill 2's copy of the half (`dev-archive/native/src/evphalf/`) is one step behind until its next build takes the new
+header.** Until then the window falls back: a row's spot word from `partmoves[]`, else the row's name; every row counts as the left
+hand's; the animation zone is drawn on the zone's middle and the picture says so.
+
+**Proven** `[verified-live 2027-01-01, the pretend game, app built from this commit, n=2 passes each]`: `python tools/half_test.py
+<work folder> --app`, plain and with `PRETEND_FILE_THREAD=1`: **107 of 107** each (20 new lines: the picture's counts, the lit node,
+beside the tuners, the window wider and back, VIEW and a turn, the still picture, both shapes; the spot list's thirteen spots in
+order, SHOW, FOLLOW THE HAND, GO on a spot and on a way in, the gun hand's list; a game on its own half keeps its list and has no
+picture). The app's own self-test: 173 of 173. The half's own (`gamehalf/run_test.bat`): no fails. **No real game was started for any of it.**
+Looked at with `tools/look_window.py --row --shape ...` (it now writes a shape first and saves the picture alone at twice the
+size): a two-node stretched zone reads as a capsule, a thick-to-thin one as a cone with round ends, a middle with six tips as a
+star, two nodes not linked as two balls, and the picked node is plainly the white one.
+
+**Left open:** a fault found on the way and NOT from this change (F-821): a narrow window (1000 px) with a row open shows a sideways
+scrollbar. Village and The Darkness get the picture when their parts take nodes (step D).
+
 ### 2027-01-01 (afternoon) · Silent Hill 2 (sh2vr b264) · two more docks, the gun hand on the rifle's bolt, a part's pull on every gun (SH2-105)
 
 **Why:** the rest of the Grip zones and Moves work for that game: two parts the game docks a hand on were not told to the half; the

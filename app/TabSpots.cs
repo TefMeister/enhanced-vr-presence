@@ -74,10 +74,26 @@ partial class MainWindow {
         Refresh2();
     }
 
+    // a shared-half game's row: the hand's spot word there. The game says it (zones[].spot); an older game part says it only for
+    // a row with a move (partmoves[].spot), and for the rest the row's name is the spot word unless the game gave it another
+    string SharedSpot(ZoneSeen z) {
+        if (z.Spot != "") return z.Spot;
+        var pm = state.PartMoves.Find(m => m.Row == z.Id && !string.IsNullOrEmpty(m.Spot));
+        return pm != null ? pm.Spot : z.Label != "" ? z.Label : z.Id;
+    }
+
     // the robot into the spot for real, or null when the app cannot drive it there
     Action SpotGoFor(string spot) {
         if (vrFace || !SpotGunOut) return null;
-        if (poseHand == 1) return spot == "trigger pulled" ? (Action)(() => { int k = Array.IndexOf(PAD_HELD, "rt"); if (!padHeld[k]) PadHold(k); }) : null;
+        if (spot == "trigger pulled" && poseHand == 1) return () => { int k = Array.IndexOf(PAD_HELD, "rt"); if (!padHeld[k]) PadHold(k); };
+        if (link.Kind == GameKind.Shared) {            // 2027-01-01: the game's own rows: a row's spot = HAND ON it, "ready at" it = HAND APPROACH
+            var nearS = poseHand == 0 ? state.Zones.Find(z => z.Fitted && ReadyAtRow(z.Id) == spot) : null;
+            if (nearS != null) { string nrow = nearS.Id; return () => { PickZone(nrow); ApproachStart(nrow); }; }
+            var zoneS = state.Zones.Find(z => z.Fitted && SharedSpot(z) == spot && (z.Side == "r") == (poseHand == 1));
+            if (zoneS != null) { string row = zoneS.Id; return () => { PickZone(row); ZoneHandOn(); }; }
+            return null;
+        }
+        if (poseHand == 1) return null;
         if (spot == SpotList.MAG_IN_HAND) return () => { if (zonePicked != "") PickZone(""); StartMove(); };
         if (spot == SpotList.SPARE) return () => AmmoTrip();
         var near = state.Zones.Find(z => ApproachRow(z.Id) && ReadyAtRow(z.Id) == spot);   // 2026-12-17: "ready at" = HAND APPROACH
@@ -104,10 +120,15 @@ partial class MainWindow {
         bool village = link.Kind == GameKind.Village && state.Alive;
         var zoneIds = new List<string>();
         foreach (var z in state.Zones) zoneIds.Add(z.Id);
-        string key = village + "|" + state.GunName + "|" + SpotGunOut + "|" + poseHand + "|" + string.Join(",", zoneIds);
+        // 2027-01-01: a game on the shared half: its own rows' spots (SpotList.ForShared); a game on its own half keeps its list
+        bool shared = link.Kind == GameKind.Shared && state.Alive;
+        var sharedRows = new List<string[]>();
+        if (shared) foreach (var z in state.Zones) sharedRows.Add(new[] { SharedSpot(z), z.Side, z.Side != "r" && ApproachRow(z.Id) ? "1" : "" });
+        string key = village + "|" + shared + "|" + state.GunName + "|" + SpotGunOut + "|" + poseHand + "|" + string.Join(",", zoneIds);
+        foreach (var r in sharedRows) key += "|" + r[0] + "/" + r[1] + r[2];
         if (key != spotListKey) {
             spotListKey = key;
-            spotRows = village ? SpotList.For(poseHand, SpotGunOut, zoneIds) : new List<string>();
+            spotRows = village ? SpotList.For(poseHand, SpotGunOut, zoneIds) : shared ? SpotList.ForShared(poseHand, SpotGunOut, sharedRows) : new List<string>();
             spotCodes.Clear();
             string gun = SpotGunOut ? state.GunName : SpotList.NO_GUN;
             foreach (string s in spotRows) {
@@ -132,7 +153,7 @@ partial class MainWindow {
         Lit(followButton, !Showing);
         if (all == spotShownText) return;
         spotShownText = all;
-        spotHead.Text = spotRows.Count == 0 ? "SPOTS: in play, Village" : here == null ? "SPOTS   (◀ not known while showing)" : "SPOTS   (click = SHOW)";
+        spotHead.Text = spotRows.Count == 0 ? "SPOTS: in play" : here == null ? "SPOTS   (◀ not known while showing)" : "SPOTS   (click = SHOW)";
         if (spotRows.Count > SPOT_ROWS) spotHead.Text += "  +" + (spotRows.Count - SPOT_ROWS);
         for (int i = 0; i < SPOT_ROWS; i++) {
             bool on = texts[i] != null;

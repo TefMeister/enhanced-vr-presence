@@ -43,6 +43,22 @@ static class SpotList {
         return list;
     }
 
+    // 2027-01-01: a game on the shared half lists its OWN spots. rows: each { the row's spot word, whose hand ("l" / "r"; "" =
+    // the left), "1" when the hand can be walked onto it (HAND APPROACH) }, in the game's order. The left hand: "free" (in no
+    // zone is a zone of its own), then per row "ready at <spot>" and the spot; the gun hand: the grip, the trigger pulled, then
+    // its own rows (a bolt the right hand works). Two rows on one spot word (the magazine and the big one) are one spot.
+    public static List<string> ForShared(int hand, bool gunOut, IEnumerable<string[]> rows) {
+        var list = new List<string>();
+        if (!gunOut) { list.Add(EMPTY); return list; }
+        if (hand == 1) { list.Add(GRIP); list.Add("trigger pulled"); } else list.Add(FREE);
+        foreach (var r in rows ?? Enumerable.Empty<string[]>()) {
+            if (r == null || r.Length < 3 || string.IsNullOrEmpty(r[0]) || (r[1] == "r") != (hand == 1)) continue;
+            if (r[2] == "1" && !list.Contains("ready at " + r[0])) list.Add("ready at " + r[0]);
+            if (!list.Contains(r[0])) list.Add(r[0]);
+        }
+        return list;
+    }
+
     // the pose file a spot is tuned in (the mod's first try, handpose.cpp run_hand): "" = none
     public static string PoseName(string gunName, bool gunOut, int hand, string spot) {
         if (string.IsNullOrEmpty(spot)) return "";
