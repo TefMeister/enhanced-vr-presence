@@ -31,7 +31,7 @@ game must supply); what carried over unchanged from another game; what did NOT c
 
 ## The log
 
-### 2027-01-01 (evening) · Village (our REFramework plugin, b330) · the plugin takes the shape maths WITHOUT taking the half: nodes, the grip animation zone, the picture (RE8-370, RE8-369)
+### 2027-01-01 (step D, mid-afternoon) · Village (our REFramework plugin, b330) · the plugin takes the shape maths WITHOUT taking the half: nodes, the grip animation zone, the picture (RE8-370, RE8-369)
 
 **Why:** Village is the one game that stays on its own game part (`docs/SHARED-HALF.md` section 5), so what the shared half learned on
 2027-01-01 (zones shaped with nodes, the grip animation zone) had to reach it another way. Step D of the January plan.
