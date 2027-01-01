@@ -14,7 +14,7 @@ forward): it names the game, lists the rows, HAND ON holds the hand.
 The test writes only into the game's own shared folder, only files with names of its own, and takes them away again;
 a pose file that is already there is never touched (that row's pose check is skipped and said). 2027-01-01.
 Read this header; do not run it with --help."""
-import json, os, sys, time
+import json, math, os, shutil, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -131,6 +131,47 @@ def part_a(data, info):
         w.say.update(puppet=False, zone="")
         t = H.until(data, lambda t: not t.get("puppet") and t.get("held_off_cm", [-1, -1]) == [-1, -1])
         H.check(not t.get("puppet") and t.get("lspot") in ("free", "empty hand"), "let go: the hand is its controller's again (spot '%s')" % t.get("lspot"), (t.get("puppet"), t.get("lspot")))
+        # a row's hand turn, where the game says its drawn left hand's axes (state "lhand_fingers" / "lhand_palm", unit, in the gun's
+        # axes): the same gun and row give the same hand every time, and zones.json's tz turns it about the barrel by that much
+        row = rows[0]
+        def held():
+            w.say.update(puppet=True, zone=row, lg=True, move="", step=0)
+            H.until(data, lambda t: t.get("zone") == row and t.get("held_off_cm", [-1, -1])[0] >= 0, wait=4)
+            time.sleep(0.9)
+            return H.state(data) or {}
+        def apart(u, v):
+            n = math.sqrt(sum(x * x for x in u) * sum(y * y for y in v)) or 1.0      # the state rounds to three places: not quite unit
+            return math.degrees(math.acos(max(-1.0, min(1.0, sum(x * y for x, y in zip(u, v)) / n))))
+        t = held()
+        if "lhand_palm" in t and t.get("held_off_cm", [-1, -1])[0] >= 0:
+            f0, p0 = t["lhand_fingers"], t["lhand_palm"]
+            w.say.update(puppet=False, zone="", lg=False); time.sleep(0.9)
+            t = held()
+            again = max(apart(f0, t["lhand_fingers"]), apart(p0, t["lhand_palm"]))
+            H.check(again < 2.0, "the hand held on '%s' twice sits at the same angle both times (%.1f degrees apart)" % (row, again), (f0, p0, t["lhand_fingers"], t["lhand_palm"]))
+            zfile, zback = os.path.join(data, "zones.json"), os.path.join(data, "zones.json.live-test-before")
+            had = os.path.exists(zfile)
+            try:
+                if had: shutil.copyfile(zfile, zback)
+                zj = json.load(open(zfile, encoding="utf-8")) if had else {}
+                e = zj.setdefault(str(s["gun"]), {}).setdefault(row, {})
+                was = [e.get("tx", 0), e.get("ty", 0), e.get("tz", 0)]
+                e.update(tx=was[0], ty=was[1], tz=was[2] + 30)
+                with open(zfile, "w", encoding="utf-8") as f: json.dump(zj, f)
+                H.until(data, lambda t: any(z["id"] == row and abs(z.get("turn", [0, 0, 0])[2] - was[2] - 30) < 0.1 for z in t["zones"]), wait=4)
+                time.sleep(0.9)
+                t = H.state(data) or {}
+                c, sn = math.cos(math.radians(30)), math.sin(math.radians(30))
+                want = lambda v: [c * v[0] - sn * v[1], sn * v[0] + c * v[1], v[2]]
+                worst = max(apart(want(f0), t.get("lhand_fingers", f0)), apart(want(p0), t.get("lhand_palm", p0)))
+                H.check(worst < 4.0, "the row's turn in zones.json (roll right 30) rolls the held hand 30 degrees about the barrel (%.1f off)" % worst, (t.get("lhand_fingers"), t.get("lhand_palm")))
+            finally:
+                if had: shutil.move(zback, zfile)
+                elif os.path.exists(zfile): os.remove(zfile)
+        else:
+            print("      (a row's hand turn not tried: the game does not say its hand's axes, or the row '%s' is not the left hand's)" % row)
+        w.say.update(puppet=False, zone="", lg=False)
+        t = H.until(data, lambda t: not t.get("puppet") and t.get("held_off_cm", [-1, -1]) == [-1, -1]) or t
         # the gun hand
         right = PoseFile(data, gun, "r", t.get("rj") or [0.0] * 45)
         if t.get("rspot") == "grip" and t.get("rj") and right.write():

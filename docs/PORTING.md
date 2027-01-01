@@ -835,3 +835,13 @@ shared half; the half's state says each row's turn. **Proven:** `[verified-numer
 window, 87 of 87 (docs/GAMES-LOG.md, the entry of this date, midday). **A game part has nothing to do:** `Hold::turnDeg` already carries
 the row's turn plus the move's; a game only has to turn the hand by it about the GUN's axes (item 62: *a hold's turn is about the gun's
 x y z, applied over the turn the game's own part has built in, so 0 0 0 always means "as the game had it"*).
+
+## Step 24 (2027-01-01, Silent Hill 2 b262): the held hand's angle from the gun, proven by numbers
+
+**What was written:** in the game, a hold's turn = the hand laid on the gun's axes + the row's built-in turn + `Hold::turnDeg`; the state's
+`lhand_fingers` / `lhand_palm`. Here: `tools/live_turn.py`, two lines in `tools/live_test.py`. **Proven:** `[verified-live 2027-01-01,
+simulator, six guns]` (docs/GAMES-LOG.md, the entry of this date). **For the universal list:** item 63: *a held hand's angle is built
+from the gun, the row and numbers; the same three give the same hand every time.* Item 64: *the turn is the right-hand rule in the
+gun's axes (+x left, y up, z forward), about x, then y, then z; a game in a left-handed world flips each sign, and measures that it did.*
+Item 65: *a game says its drawn hand's fingers and palm directions in the state (`lhand_fingers`, `lhand_palm`, unit, gun axes):
+`tools/live_turn.py` then sets a row's first numbers and `tools/live_test.py` proves the sliders.*

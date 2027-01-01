@@ -31,6 +31,20 @@ game must supply); what carried over unchanged from another game; what did NOT c
 
 ## The log
 
+### 2027-01-01 (midday, later) · Silent Hill 2 (sh2vr b262) · a held hand has a fixed angle per zone; the game says where the hand points (SH2-105)
+
+**Why:** the held hand kept the controller's angle from the moment of the hold: a pose on top of it meant nothing the next time.
+**What was written, in the game:** the hold's turn built from the gun (the controller's frame laid on the gun's axes, the row's
+built-in turn, then `Hold::turnDeg`); three numbers a row in the game's row table, four first kinds (over the top, under palm up,
+under the magazine, a fist from the left); the state's `lhand_fingers` / `lhand_palm` (the drawn hand in the gun's axes, from the bones).
+**In this repo:** `tools/live_turn.py <game id> [rows] [--turn tx ty tz]`, and two lines in `tools/live_test.py`.
+**Proven** `[verified-live 2027-01-01, the OpenXR Simulator with VR Bench, six guns, n=1 a row]`: every left-hand row's fingers and
+palm read back where designed, 0.0 cm from the hold; `live_test.py silent-hill-2 --app` 29 of 29. The look of it: nobody has seen it.
+**What went wrong on the way:** the game's first build turned the hand the other way on all three numbers (a left-handed world).
+**What carries over:** (1) a held hand's angle comes from the GUN and numbers, never from where the controller happened to be;
+(2) the turn's sense is the right-hand rule in the gun's axes, x then y then z, and a game proves its signs by measurement;
+(3) a game that says its drawn hand's axes in the state can have every row's hold set and proven by numbers, with no picture.
+
 ### 2027-01-01 (midday) · the app, every game on the shared half (no game run) · a row's HAND TURN, three sliders (SH2-105)
 
 **Why:** a hand held on a row kept whatever angle the controller had; Tefa's poses need the hand to sit right on the part first.
