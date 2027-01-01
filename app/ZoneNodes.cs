@@ -12,7 +12,8 @@
 //   "anim":  [ ... ],                   "anim_links": [ ... ]              the GRIP ANIMATION ZONE: about the middle of the row's
 //                                                                          part; how far IN the hand is plays HAND APPROACH's move
 // Metres, the gun's own axes (+x = LEFT, as the row's own x). A game part that does not know the keys steps over them and
-// goes on with the row's ball (Village's plugin today); one built on the shared game half takes them.
+// goes on with the row's ball; one built on the shared game half takes them, and so does Village's plugin from the build that
+// lifted the shape maths in (2027-01-01, step D: it says each row's "at", which is how the window knows, ZonePicture.cs).
 //
 // THE ROW UNDER THE TUNERS: SHAPE (grip zone / animation zone), the node picker (the zone itself, node 1, node 2 ...),
 // ADD NODE, REMOVE NODE, LINK. While a node is picked the four sliders above (left / right, down / up, back / front, size)
@@ -215,7 +216,8 @@ partial class MainWindow {
         nodeRemove.Enabled = nodeLink.Enabled = NodeOn;
         nodePrev.Enabled = nodeNext.Enabled = count > 0;
         var z = state.Zones.Find(q => q.Id == zonePicked);
-        string seen = z == null ? "" : zoneAnim ? (z.Anim ? "   ·   the game has it" : count > 0 ? "   ·   this game's part does not take it yet" : "")
+        // a game part that never says its rows' shapes (an older Village build, a game on its own half): it takes none of this
+        string seen = z == null ? "" : !ZoneShapesTold ? (count > 0 ? "   ·   this game's part does not take it yet" : "") : zoneAnim ? (z.Anim ? "   ·   the game has it" : count > 0 ? "   ·   this game's part does not take it yet" : "")
                                                 : (count > 0 ? (z.Nodes == count ? "   ·   the game has it" : z.Nodes <= 1 ? "   ·   this game's part does not take it yet" : "") : "");
         string t = count == 0 ? (zoneAnim ? "no animation zone yet: ADD NODE makes one" : "a ball or a stretched zone: ADD NODE turns it into nodes")
                  : count + (count == 1 ? " node, " : " nodes, ") + linkCount + (linkCount == 1 ? " link" : " links") + "   ·   " + (NodeOn ? "the sliders move NODE " + (zoneNode + 1) : "the sliders move the whole zone") + seen;

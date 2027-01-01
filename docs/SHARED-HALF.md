@@ -167,10 +167,36 @@ the slide is in no grip zone ("free") and 0.3 deep in a 10 cm animation zone.
 - the app's side: BUILT (`app/ZoneNodes.cs`): SHAPE, NODE, ADD NODE, REMOVE NODE, LINK under the open row; the sliders move the
   picked node. **The PICTURE is built too (2027-01-01, `app/ZonePicture.cs`)**: beside the tuners, nodes as balls, links as tubes,
   the picked node white, the other shape see-through, the middle and the part's middle marked, the gun's lines with a tick a
-  centimetre; still, turned by buttons; for a game on the shared half. Still owed: the same for Village and The Darkness, once
-  their parts take nodes;
+  centimetre; still, turned by buttons; for a game on the shared half, **and for Village since its plugin took the shape maths
+  (2027-01-01, step D, below)**. Still owed: the same for The Darkness, once its part takes nodes;
 - a fast hand: the shift follows the depth at once (no ease in time yet); whether that snaps is for Tefa's eye in a game;
 - what a real hand does at depth 1 (the grip zone takes over: nothing changes for the docked hand).
+
+### Village takes the maths without taking the half (2027-01-01, step D)
+
+Village's plugin stays on its own code (section 5). The shapes reached it by LIFTING `evp_half_shapes.h` whole: a copy in the
+plugin's source with one line on top saying where it came from, never a second version of the maths. Around it the plugin wrote
+only what is Village's own:
+- **a reader** (`zoneshape.h`) that follows `ReadShape` rule for rule on Village's own small json reader: the same keys, the same
+  limits (32 nodes, 2 mm, 3 cm unsaid), the gun's own list over "default"'s whole;
+- **the place** (`zonenear.h`): a point of the game world into a row's own axes and back (the gun's turn, the mirror for a gun in
+  the left hand), and which shape a hand comes INTO (the animation zone about the part's JOINT, else a grip zone with nodes);
+- **one `if` in the zone loop**: a row with nodes asks `Shape::Holds`; a row with none runs the sums it always ran, untouched.
+  A no-game test writes the old sums out again and holds the lifted maths against them at some 4,900 points per zone.
+
+Three things the half does that Village does differently, on purpose:
+1. **Nearest zone:** the half compares the hand's distance to each zone's MIDDLE; Village compares the distance to the zone's
+   middle LINE (its stretched zones, RE8-180). For a shape that is the distance to its SPINE (nodes' middles and links' middle
+   lines: `zoneshape::spine`), which is Village's number for a sphere and a stretched zone, unchanged.
+2. **Which point of the hand:** Village's grip zones are measured from the PALM as drawn (F-504) and the approach's depth from
+   the CONTROLLER's point. The animation zone is measured from the controller's point for both "in it" and "how deep": the
+   approach shifts the drawn hand, so measuring the drawn hand would feed the shift back into itself.
+3. **A hand in the animation zone but not yet in the grip zone** gets the row's `ready at <spot>` fingers (Village's finger code
+   took that spot only from the grip zone): only when the row has a `near-<row>` move, so a row without one still reads "free".
+
+What Village's state file says per row is the half's own (`nodes`, `anim`, `at`, `onpart`, `spot`, `side`). **`at` is the sign the
+window goes by:** a Village plugin that says it takes shapes (the picture and "the game has it"); an older build says none of it,
+and the window draws no picture and says "this game's part does not take it yet".
 
 ## 4. The proof with no game
 
@@ -194,7 +220,7 @@ No game's own half was swapped. Village's stays as it is until the others run on
 | Silent Hill 2 | **on the shared half since 2027-01-01 (b264; its copy of the header is one step behind the window's picture and spot list: take `gamehalf/` in again at its next build)**: link, Game, Holsters, fly, Grip zones (a fixed hand angle per row; the gun hand on the rifle's bolt), Hand poses, Timings (b263), a part's pull on every gun (b264); six guns, seventeen rows | nothing owed to the half; next is the app's own step (a picture of a row's nodes) and Tefa's poses |
 | Fallout | link and fly hold | the same class in the add-on; first FO-120 (any gun in the hand on demand); the hand belongs to TTWVR, so `HoldHand` is the hard one |
 | Hard Reset Redux | nothing; **not in the headset yet** | see below |
-| Village | whole, on its own code | not swapped. New things (nodes, the animation zone, "free" everywhere) reach it by lifting the two headers' maths into its plugin |
+| Village | whole, on its own code; **nodes and the grip animation zone since 2027-01-01 (step D: `evp_half_shapes.h` lifted whole into the plugin, section 3)** | not swapped. A change to `evp_half_shapes.h` is copied into Village's `native/src/` again (its no-game test runs against the copy). Still to reach it the same way: a row's hand turn (`tx` `ty` `tz`) |
 
 ### Hard Reset Redux: what it has to fill in
 

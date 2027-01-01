@@ -314,6 +314,18 @@ def part_a(data):
     return game.returncode == 0
 
 
+# the shape's picture (ZonePicture.cs): what it says it drew, from its tag; None = no picture shown
+def picture(app):
+    found = [c for c in app.dump() if c["kind"] == "ZonePicture" and c["shown"]]
+    if not found: return None
+    c = dict(found[0])
+    c.update(kv.split("=", 1) for kv in c["tag"].split(": ", 1)[-1].split() if "=" in kv)
+    return c
+
+
+def node_words(app): return " | ".join(c["text"] for c in app.dump() if c["shown"] and "node" in c["text"].lower())
+
+
 def part_b(work):
     print("\n--- B: the real window on the pretend game ---")
     sys.path.insert(0, HERE)
@@ -358,7 +370,37 @@ def part_b(work):
             check(False, "HAND ON found in the window", e)
         cs = app.dump()
         check(not [c for c in cs if c["kind"] == "slider" and c["shown"] and c.get("right") == "ROLL RIGHT"], "a game that is not on the shared half: no hand-turn sliders shown")
-        check(not [c for c in cs if c["kind"] == "ZonePicture" and c["shown"]], "and no picture of the shape (its part takes no nodes yet)")
+        # 2027-01-01, step D: VILLAGE'S PLUGIN TAKES THE SHAPES. This pretend game answers as Village's plugin does from the build that
+        # lifted the shape maths in: it says each row's "at". So the picture and the node row are there for Village too, and the
+        # slide's row is written under Village's own file key ("slide").
+        def press(words):
+            app.click(T.one(app.dump(), kind="button", text=words)); time.sleep(0.5)
+        def slide_row(): return json.load(open(os.path.join(data, "zones.json"), encoding="utf-8")).get("3046", {}).get("slide", {})
+        p = picture(app)
+        check(p is not None and p["shape"] == "grip" and p["nodes"] == "1" and p["made"] == "no" and p["anim"] == "no",
+              "Village, a plugin that says its rows' shapes: the open row has its shape's picture (the plain ball as one node)", p and p["tag"])
+        press("Add Node"); press("Add Node")
+        s = until(data, lambda s: zone(s, "part")["nodes"] == 2)
+        shape = slide_row()
+        check(zone(s, "part")["nodes"] == 2 and len(shape.get("nodes", [])) == 2 and shape.get("links") == [[0, 1]],
+              "Village: ADD NODE twice writes two linked nodes under the file's own key for the slide (\"slide\"), and the game part takes both", shape)
+        check("the game has it" in node_words(app), "Village: the node row says the game has it", node_words(app)[:300])
+        p = picture(app)
+        check(p is not None and p["nodes"] == "2" and p["links"] == "1" and p["made"] == "yes", "Village: the picture drew the two nodes and their link", p and p["tag"])
+        press("Shape: Grip Zone"); press("Add Node")
+        s = until(data, lambda s: zone(s, "part")["anim"])
+        check(zone(s, "part")["anim"] and len(slide_row().get("anim", [])) == 1 and "the game has it" in node_words(app),
+              "Village: SHAPE: ANIMATION ZONE + ADD NODE: the row gets its grip animation zone and the game part has it", slide_row().get("anim"))
+        p = picture(app)
+        check(p is not None and p["shape"] == "anim" and p["anim"] == "yes" and p["other"] == "over", "Village: the picture shows the animation zone as the worked shape, the grip zone over it", p and p["tag"])
+        at = zone(s, "part")
+        check(at.get("onpart") is True and len(at.get("at", [])) == 3, "Village: the game part says where the row stands on its part", at)
+        # and back to the plain ball, so what follows runs on the folder as it was
+        press("Remove Node"); press("Shape: Animation Zone"); press("Node \u25b6"); press("Remove Node"); press("Remove Node")   # the node left stays the picked one
+        s = until(data, lambda s: zone(s, "part")["nodes"] == 1 and not zone(s, "part")["anim"])
+        shape = slide_row()
+        check(zone(s, "part")["nodes"] == 1 and not zone(s, "part")["anim"] and "nodes" not in shape and "anim" not in shape,
+              "Village: every node removed again: the row is its plain ball, in the file and in the game", shape)
         app.tab(1); time.sleep(0.8)
         old = [c["text"].lower() for c in T.many(app.dump(), kind="button") if c["text"][:1] in ("\u25cb", "\u25cf")]
         check(any("magazine in hand" in t for t in old) and any("ready at pouch" in t for t in old), "the Hand poses tab of a game on its own half keeps the spot list it had", old)
@@ -409,13 +451,7 @@ def part_c(work):
         check(any(c["text"].lower().startswith("game: pretend game") for c in T.many(cs, kind="button")), "the GAME button names it")
         app.tab(0); time.sleep(0.5)
         cs = app.dump()
-        # the shape's picture (ZonePicture.cs): what it says it drew, from its tag
-        def pic():
-            found = [c for c in app.dump() if c["kind"] == "ZonePicture" and c["shown"]]
-            if not found: return None
-            c = dict(found[0])
-            c.update(kv.split("=", 1) for kv in c["tag"].split(": ", 1)[-1].split() if "=" in kv)
-            return c
+        def pic(): return picture(app)
         def client(cs): return max(c["x"] + c["w"] for c in cs if c["kind"] == "button" and c["shown"] and c["text"].lower() == "sort layout") + 10
         wide_before, tall_before = client(cs), None
         check(pic() is None, "no row open: no picture of a shape")
@@ -534,6 +570,40 @@ def part_c(work):
         except subprocess.TimeoutExpired: game.kill()
 
 
+def part_d(work):
+    print("\n--- D: the real window on an OLDER Village plugin (it says nothing about shapes) ---")
+    sys.path.insert(0, HERE)
+    import evptest as T
+    stand = os.path.join(work, "stand_old")
+    data = os.path.join(stand, "reframework", "data", "visceral_re8")
+    shutil.rmtree(stand, ignore_errors=True)
+    os.makedirs(data); os.makedirs(os.path.join(stand, "sim"))
+    with open(os.path.join(stand, "re8.exe"), "w") as f: f.write("stand-in")
+    cmd = os.path.join(stand, "puppet_cmd.json")
+    with open(cmd, "w") as f: json.dump({"right": [0.2, 1.4, -0.4, 0, 0], "left": [-0.2, 1.2, -0.3, 0, 0], "lstick": [0, 0], "stop": 0}, f)
+    mod = T.FakeMod(data)          # Village's plugin before step D: zones with no "at", "nodes" or "anim"
+    mod.start()
+    app = T.App(os.path.join(stand, "hook"))
+    try:
+        app.start(os.path.abspath(APP), game=stand, setups=stand, env={"EVP_SIM_DIR": os.path.join(stand, "sim"), "PUPPET_CMD": cmd})
+        time.sleep(2.5)
+        app.tab(0); time.sleep(0.5)
+        app.click(T.one(app.dump(), kind="button", has="slide, right")); time.sleep(0.8)
+        check(picture(app) is None, "an older Village plugin (its rows say no place): no picture of a shape it would not take")
+        app.click(T.one(app.dump(), kind="button", text="Add Node")); time.sleep(0.5)
+        app.click(T.one(app.dump(), kind="button", text="Add Node")); time.sleep(0.8)
+        words = node_words(app)
+        check("does not take it yet" in words and "the game has it" not in words, "... and the node row says so: this game's part does not take it yet", words[:300])
+        check(picture(app) is None, "... still no picture after nodes were added")
+    except LookupError as e:
+        check(False, "the older plugin's window: a control was not found", e)
+    finally:
+        try: app.stop()
+        except Exception as e: print("      (the window's close: %s)" % e)
+        mod.stop()
+        time.sleep(1.0)
+
+
 def main():
     if len(sys.argv) < 2:
         print(__doc__); return 2
@@ -547,6 +617,7 @@ def main():
     if "--app" in sys.argv:
         part_b(work)
         part_c(work)
+        part_d(work)
     print("\n%d PASS, %d FAIL" % (sum(results), len(results) - sum(results)))
     return 0 if all(results) else 1
 

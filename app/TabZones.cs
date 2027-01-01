@@ -185,6 +185,9 @@ partial class MainWindow {
     // the rows top to bottom, the tuners under the open one; the page's height follows, and the window with it (Shell.cs FitHeight)
     void LayoutZones() {
         if (zonePage == null) return;
+        // 2027-01-01 (step D): a game that says only later that it takes shapes (Village's plugin, once its state is read) gets the
+        // picture's room then: wider, never taller (a no-op once it is wide enough or was widened)
+        if (ZonePicOn && zonePicked != "") ZonePicWiden(true);
         // 2026-12-26 (EVP-T-034): the row heads follow a narrow window (they stayed 1100 wide and ran past its edge)
         int headW = Math.Max(300, Math.Min(1100, zonePage.ClientSize.Width - 20));
         ZoneRowsRead();
